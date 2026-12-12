@@ -1,0 +1,2 @@
+import { createServer } from "node:http";
+createServer((_request, response) => { response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); response.end("<!doctype html><html><body>local parser QA</body></html>"); }).listen(4179, "127.0.0.1");

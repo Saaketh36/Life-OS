@@ -1,0 +1,5 @@
+const crypto=await import("node:crypto");const task=await taskSpace(2);const page=task.page("p1");
+const code="const url=URL.createObjectURL(new Blob(['export const x=42'],{type:'text/javascript'}));const m=await import(url);window.blobModuleWorked=m.x;";
+const hash=crypto.createHash("sha256").update(code).digest("base64");
+const html="<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'sha256-"+hash+"' blob:; worker-src blob:; connect-src 'none';\"><script type=\"module\">"+code+"</script>";
+const result=await page.evaluate(html=>new Promise(resolve=>{const f=document.createElement("iframe");f.srcdoc=html;document.body.appendChild(f);setTimeout(()=>resolve({value:f.contentWindow.blobModuleWorked,scripts:f.contentDocument.scripts.length}),1000)}),html);console.log(JSON.stringify(result));

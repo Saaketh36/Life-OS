@@ -1,0 +1,12 @@
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+const source=readFileSync("src/features/finance/data/statementPdfWorkerAssets.generated.ts","utf8");
+const prefix="export const statementPdfWorkerHtml = ";
+const line=source.split("\n").find(value=>value.startsWith(prefix));
+const html=JSON.parse(line.slice(prefix.length,-1));
+const tag="<script type=\"module\">";
+const start=html.indexOf(tag)+tag.length;
+const end=html.indexOf("</script>",start);
+const expected=createHash("sha256").update(html.slice(start,end)).digest("base64");
+const marker="sha256-";const at=html.indexOf(marker)+marker.length;const actual=html.slice(at,html.indexOf("'",at));
+console.log(JSON.stringify({expected,actual,equal:expected===actual,scriptLength:end-start}));

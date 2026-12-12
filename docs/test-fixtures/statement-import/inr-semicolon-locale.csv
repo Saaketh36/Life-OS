@@ -1,0 +1,4 @@
+Datum;Beschreibung;Referenz;Belastung;Gutschrift;Saldo
+01.10.2026;Synthetic test credit;SYN-2000;;50000,00;50000,00
+02.10.2026;Synthetic Café;SYN-2001;1.250,50;;48749,50
+03.10.2026;Synthetic Bonus;SYN-2002;;2.500,00;51249,50

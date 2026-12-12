@@ -1,0 +1,118 @@
+# Shared helpers for the LifeOS-only Android diagnostics. Compatible with Windows PowerShell 5.1.
+$script:LifeOSPackageName = 'com.lifeos.personal'
+$script:LifeOSDefaultAdb = 'C:\Projects\LifeOS\platform-tools\adb.exe'
+$script:LifeOSAdbPath = $null
+
+function Initialize-LifeOSAdb {
+  param([string]$AdbPath = $script:LifeOSDefaultAdb)
+  if (-not (Test-Path -LiteralPath $AdbPath -PathType Leaf)) { throw 'ADB executable was not found; no device command was run.' }
+  $script:LifeOSAdbPath = (Resolve-Path -LiteralPath $AdbPath).Path
+}
+
+function Resolve-LifeOSDevice {
+  param([string]$Serial)
+  if (-not $script:LifeOSAdbPath) { Initialize-LifeOSAdb }
+  $listing = @(& $script:LifeOSAdbPath devices -l 2>$null)
+  if ($LASTEXITCODE -ne 0) { throw 'ADB device discovery failed.' }
+  $devices = @()
+  foreach ($line in $listing) {
+    if ([string]$line -match '^([^\s]+)\s+(device|unauthorized|offline)(?:\s|$)') {
+      $devices += [pscustomobject]@{ Serial = $Matches[1]; State = $Matches[2] }
+    }
+  }
+  if ($Serial) {
+    $selected = @($devices | Where-Object { $_.Serial -eq $Serial })
+    if ($selected.Count -ne 1 -or $selected[0].State -ne 'device') { throw 'The requested Android device is not uniquely authorized.' }
+    return [string]$selected[0].Serial
+  }
+  $authorized = @($devices | Where-Object { $_.State -eq 'device' })
+  if ($authorized.Count -ne 1) { throw 'Connect and authorize exactly one Android device, or pass its serial explicitly.' }
+  return [string]$authorized[0].Serial
+}
+
+function Invoke-LifeOSAdb {
+  param(
+    [Parameter(Mandatory = $true)][string[]]$Arguments,
+    [string]$Serial
+  )
+  $device = Resolve-LifeOSDevice -Serial $Serial
+  $output = @(& $script:LifeOSAdbPath -s $device @Arguments 2>&1)
+  if ($LASTEXITCODE -ne 0) { throw ("ADB operation failed ({0}); raw output suppressed." -f $Arguments[0]) }
+  return @($output | ForEach-Object { [string]$_ })
+}
+
+function Assert-LifeOSInstalled {
+  param([string]$Serial)
+  $paths = @(Invoke-LifeOSAdb -Serial $Serial -Arguments @('shell','pm','path',$script:LifeOSPackageName))
+  if (-not ($paths | Where-Object { $_ -match '^package:' })) { throw 'LifeOS is not installed on the authorized device.' }
+}
+
+function Get-LifeOSVersion {
+  param([string]$Serial)
+  Assert-LifeOSInstalled -Serial $Serial
+  $lines = @(Invoke-LifeOSAdb -Serial $Serial -Arguments @('shell','dumpsys','package',$script:LifeOSPackageName))
+  $versionName = 'unknown'
+  $versionCode = 'unknown'
+  foreach ($line in $lines) {
+    if ($versionName -eq 'unknown' -and [string]$line -match 'versionName=([A-Za-z0-9._+-]+)') { $versionName = $Matches[1] }
+    if ($versionCode -eq 'unknown' -and [string]$line -match 'versionCode=(\d+)') { $versionCode = $Matches[1] }
+  }
+  return [pscustomobject]@{ Package = $script:LifeOSPackageName; VersionName = $versionName; VersionCode = $versionCode }
+}
+
+function Get-LifeOSForegroundPackage {
+  param([string]$Serial)
+  $lines = @(Invoke-LifeOSAdb -Serial $Serial -Arguments @('shell','dumpsys','window','windows'))
+  foreach ($line in $lines) {
+    if ([string]$line -match '\bu\d+\s+([A-Za-z0-9_.]+)\/') { return $Matches[1] }
+  }
+  return ''
+}
+
+function Assert-LifeOSForeground {
+  param([string]$Serial)
+  if ((Get-LifeOSForegroundPackage -Serial $Serial) -ne $script:LifeOSPackageName) {
+    throw 'LifeOS is not the foreground application; no screenshot or UI action was taken.'
+  }
+}
+
+function Write-LifeOSSafeEvidence {
+  param([Parameter(Mandatory = $true)][string]$Directory, [Parameter(Mandatory = $true)][string]$Name, [Parameter(Mandatory = $true)]$Data)
+  $safeNames = @('install','startup','crash-anr','hierarchy','navigation','vault-timing')
+  if ($Name -notin $safeNames) { throw 'Evidence name is not allowlisted.' }
+  $fullDirectory = [System.IO.Path]::GetFullPath($Directory)
+  if ($fullDirectory.StartsWith('\\')) { throw 'Network evidence paths are not allowed.' }
+  if (-not (Test-Path -LiteralPath $fullDirectory -PathType Container)) { New-Item -ItemType Directory -Path $fullDirectory -Force | Out-Null }
+  $path = Join-Path $fullDirectory ($Name + '.json')
+  if (Test-Path -LiteralPath $path) { throw 'Evidence file already exists; choose a new empty directory.' }
+  $json = ConvertTo-Json -InputObject $Data -Depth 6
+  $encoding = New-Object System.Text.UTF8Encoding($false)
+  [System.IO.File]::WriteAllText($path, $json, $encoding)
+  return $path
+}
+
+function Get-LifeOSUiDocument {
+  param([string]$Serial)
+  Assert-LifeOSForeground -Serial $Serial
+  $token = [Guid]::NewGuid().ToString('N')
+  $remotePath = '/data/local/tmp/lifeos-ui-' + $token + '.xml'
+  $localPath = Join-Path ([System.IO.Path]::GetTempPath()) ('lifeos-ui-' + $token + '.xml')
+  try {
+    [void](Invoke-LifeOSAdb -Serial $Serial -Arguments @('shell','uiautomator','dump','--compressed',$remotePath))
+    [void](Invoke-LifeOSAdb -Serial $Serial -Arguments @('pull',$remotePath,$localPath))
+    Assert-LifeOSForeground -Serial $Serial
+    $settings = New-Object System.Xml.XmlReaderSettings
+    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+    $settings.XmlResolver = $null
+    $reader = [System.Xml.XmlReader]::Create($localPath,$settings)
+    try {
+      $document = New-Object System.Xml.XmlDocument
+      $document.XmlResolver = $null
+      $document.Load($reader)
+      return $document
+    } finally { $reader.Dispose() }
+  } finally {
+    Remove-Item -LiteralPath $localPath -Force -ErrorAction SilentlyContinue
+    try { [void](Invoke-LifeOSAdb -Serial $Serial -Arguments @('shell','rm','-f',$remotePath)) } catch { }
+  }
+}

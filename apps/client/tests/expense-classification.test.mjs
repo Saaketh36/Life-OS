@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { canSaveExpenseCategory, confirmExpenseCategorySuggestion, normalizeExpenseText, selectExpenseCategoryManually, stageExpenseCategorySuggestion, suggestExpenseCategory } from '../src/features/finance/domain/expenseClassification.ts';
+
+const categories=[{id:'food',name:'Food',kind:'expense'},{id:'travel',name:'Travel',kind:'expense'},{id:'salary',name:'Salary',kind:'income'}];
+
+test('normalizes merchant text consistently without changing original data',()=>{
+ assert.equal(normalizeExpenseText('  CAFÉ   ₹ 42 '),'café 42');
+});
+test('personal merchant mapping wins and always requires confirmation',()=>{
+ const result=suggestExpenseCategory({description:'CARD UBER TRIP 9281',categories,merchantMappings:[{merchant:'Uber',categoryId:'travel'}]});
+ assert.equal(result.categoryId,'travel');assert.equal(result.source,'merchant_mapping');assert.equal(result.requiresConfirmation,true);
+});
+test('conflicting equally specific merchant rules are withheld',()=>{
+ const result=suggestExpenseCategory({description:'Cafe purchase',categories,merchantMappings:[{merchant:'Cafe',categoryId:'food'},{merchant:'cafe',categoryId:'travel'}]});
+ assert.equal(result.categoryId,null);assert.equal(result.source,'ambiguous');
+});
+test('keyword rules precede the statistical model and ignore inactive or income categories',()=>{
+ const result=suggestExpenseCategory({description:'Weekly metro card',categories,keywordRules:[{phrase:'metro',categoryId:'travel'},{phrase:'card',categoryId:'salary'}]});
+ assert.equal(result.categoryId,'travel');assert.equal(result.source,'keyword_rule');
+});
+test('local multinomial Naive Bayes requires enough examples and abstains on sparse data',()=>{
+ const examples=[
+  ...['pizza burger cafe lunch food meal','restaurant dinner cafe meal food','grocery milk bread food shopping','lunch meal salad restaurant cafe'].map(description=>({description,categoryId:'food'})),
+  ...['metro train bus travel commute station','taxi cab train travel ticket','bus metro commute station travel','flight taxi train ticket commute'].map(description=>({description,categoryId:'travel'})),
+ ];
+ const result=suggestExpenseCategory({description:'metro train station',categories,labeledExamples:examples});
+ assert.equal(result.categoryId,'travel');assert.equal(result.source,'local_naive_bayes');assert.equal(result.requiresConfirmation,true);
+ const sparse=suggestExpenseCategory({description:'metro train',categories,labeledExamples:examples.slice(0,3)});
+ assert.equal(sparse.categoryId,null);assert.equal(sparse.source,'insufficient_examples');
+});
+test('ambiguous and unknown text never silently chooses a category',()=>{
+ const result=suggestExpenseCategory({description:'misc',categories});
+ assert.equal(result.categoryId,null);assert.equal(result.requiresConfirmation,true);
+});
+test('a suggested expense category leaves the current selection unchanged until the user confirms it',()=>{
+ const currentlySelected='food';
+ const review=stageExpenseCategorySuggestion('travel');
+ assert.equal(currentlySelected,'food');
+ assert.equal(review.suggestedCategoryId,'travel');
+ assert.equal(canSaveExpenseCategory(review),false);
+ const confirmed=confirmExpenseCategorySuggestion(currentlySelected,review);
+ assert.equal(confirmed.categoryId,'travel');
+ assert.equal(canSaveExpenseCategory(confirmed.review),true);
+});
+test('a manual category can replace and dismiss a pending suggestion',()=>{
+ const pending=stageExpenseCategorySuggestion('travel');
+ assert.equal(pending.requiresConfirmation,true);
+ const manual=selectExpenseCategoryManually('food');
+ assert.equal(manual.categoryId,'food');
+ assert.equal(manual.review.suggestedCategoryId,null);
+ assert.equal(canSaveExpenseCategory(manual.review),true);
+});

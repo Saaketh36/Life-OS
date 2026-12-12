@@ -1,0 +1,4 @@
+const fs=await import("node:fs/promises");const task=await taskSpace(2);const page=task.page("p1");
+const s=await fs.readFile("C:/Projects/LifeOS/apps/client/src/features/finance/data/statementPdfWorkerAssets.generated.ts","utf8");const html=JSON.parse(s.match(/export const statementPdfWorkerHtml = (.*);\nexport const statementPdfWorkerCspHash/s)[1]);
+const result=await page.evaluate(html=>new Promise(resolve=>{const f=document.createElement("iframe");let loads=0;f.addEventListener("load",()=>loads++);f.srcdoc=html;document.body.appendChild(f);setTimeout(()=>resolve({loads,srcdocLen:f.srcdoc.length,docUrl:f.contentDocument?.URL,htmlLen:f.contentDocument?.documentElement?.outerHTML.length,head:f.contentDocument?.head?.innerHTML.slice(0,150),body:f.contentDocument?.body?.innerHTML.slice(0,150),parser:typeof f.contentWindow.parseStatementFile}),5000)}),html);
+console.log(JSON.stringify(result));

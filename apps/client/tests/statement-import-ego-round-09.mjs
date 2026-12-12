@@ -1,0 +1,3 @@
+const task=await taskSpace(2);const page=task.page("p1");
+const result=await page.evaluate(()=>new Promise(resolve=>{const f=document.createElement("iframe");f.srcdoc="<!doctype html><html><body><script>window.testReady=42</script></body></html>";f.onload=()=>resolve({value:f.contentWindow.testReady,body:f.contentDocument.body.innerHTML,head:f.contentDocument.head.innerHTML});document.body.appendChild(f)}));
+console.log(result)

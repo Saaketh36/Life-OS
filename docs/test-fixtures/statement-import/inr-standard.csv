@@ -1,0 +1,5 @@
+Date,Description,Reference,Debit,Credit,Balance
+2026-10-02,"Synthetic Payroll, Test Division",SYN-1001,,85000.00,135000.00
+2026-10-03,"Synthetic Market, Branch 2",SYN-1002,1250.50,,133749.50
+2026-10-04,"Synthetic transfer to wallet",SYN-1003,5000.00,,128749.50
+2026-10-05,"Synthetic refund ""sample""",SYN-1004,,250.50,129000.00

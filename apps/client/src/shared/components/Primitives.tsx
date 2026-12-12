@@ -1,0 +1,9 @@
+import{type PropsWithChildren}from"react";
+import{Pressable,StyleSheet,Text,View,type TextProps,type ViewStyle}from"react-native";
+import{LinearGradient}from"expo-linear-gradient";
+import{colors,radius,space}from"../theme/tokens";
+export function AppText({children,style,...props}:PropsWithChildren<TextProps>){return <Text {...props} style={[styles.text,style]}>{children}</Text>;}
+export function Card({children,style}:PropsWithChildren<{style?:ViewStyle}>){return <View style={[styles.card,style]}>{children}</View>;}
+export function HeroCard({children}:PropsWithChildren){return <LinearGradient colors={["#40254E","#231D28","#241E29"]} style={styles.hero}>{children}</LinearGradient>;}
+export function ActionButton({label,onPress,secondary=false,disabled=false}:{label:string;onPress?:()=>void;secondary?:boolean;disabled?:boolean}){return <Pressable disabled={disabled} accessibilityRole="button" accessibilityState={{disabled}} onPress={onPress} style={({pressed})=>[styles.button,secondary&&styles.secondary,pressed&&styles.pressed,disabled&&{opacity:.5}]}><AppText style={[styles.buttonText,secondary&&{color:colors.softViolet}]}>{label}</AppText></Pressable>;}
+export const styles=StyleSheet.create({text:{color:colors.text,fontSize:15,lineHeight:23},card:{backgroundColor:colors.surface,borderWidth:1,borderColor:colors.border,borderRadius:radius.card,padding:space.md,gap:8},hero:{borderRadius:radius.hero,padding:space.lg,borderWidth:1,borderColor:"#76508B",gap:10},button:{minHeight:48,paddingHorizontal:space.lg,paddingVertical:12,borderRadius:radius.pill,backgroundColor:colors.accent,alignItems:"center",justifyContent:"center"},secondary:{backgroundColor:colors.elevated,borderColor:colors.border,borderWidth:1},buttonText:{color:"#111111",fontWeight:"700"},pressed:{opacity:.78,transform:[{scale:.99}]}});

@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {calculateSevenDayForecast} from '../src/features/finance/domain/sevenDayForecast.ts';
+
+const asOf=new Date('2026-11-26T12:00:00.000Z');
+function history(){
+ const rows=[];
+ for(let offset=28;offset>=1;offset--){
+  const date=new Date(Date.UTC(2026,10,26-offset)).toISOString().slice(0,10);
+  rows.push({kind:'expense',status:'posted',amount_minor:'10000',occurred_at:`${date}T08:00:00.000Z`});
+  rows.push({kind:'income',status:'posted',amount_minor:'3000',occurred_at:`${date}T09:00:00.000Z`});
+ }
+ return rows;
+}
+
+test('forecasts seven local calendar days from exact paise using a four-week weekday baseline',()=>{
+ const transactions=history();transactions.push({kind:'transfer',status:'posted',amount_minor:'900000',occurred_at:'2026-11-25T10:00:00Z'},{kind:'expense',status:'void',amount_minor:'500000',occurred_at:'2026-11-25T11:00:00Z'});
+ const result=calculateSevenDayForecast({transactions,actualBalanceMinor:'200000',timezone:'Asia/Kolkata',asOf,completeHistory:true});
+ assert.equal(result.status,'available');assert.equal(result.coverage_days,28);assert.equal(result.transactions_used,56);assert.equal(result.days.length,7);
+ assert.equal(result.history_start,'2026-10-29');assert.equal(result.history_end,'2026-11-25');
+ assert.equal(result.days[0].date,'2026-11-27');assert.equal(result.days[0].expected_net_minor,'-7000');assert.equal(result.days[0].projected_balance_minor,'193000');
+ assert.equal(result.days[6].projected_balance_minor,'151000');assert.match(result.message,/not included/);
+});
+test('withholds forecast when history is incomplete or sparse',()=>{
+ const incomplete=calculateSevenDayForecast({transactions:history(),actualBalanceMinor:'200000',timezone:'Asia/Kolkata',asOf,completeHistory:false});
+ assert.equal(incomplete.status,'insufficient_history');assert.equal(incomplete.days.length,0);
+ const sparse=calculateSevenDayForecast({transactions:history().slice(0,4),actualBalanceMinor:'200000',timezone:'Asia/Kolkata',asOf,completeHistory:true});
+ assert.equal(sparse.status,'insufficient_history');assert.match(sparse.message,/12 posted/);
+});
+test('rejects malformed money and timezone input',()=>{
+ assert.throws(()=>calculateSevenDayForecast({transactions:[{kind:'expense',status:'posted',amount_minor:'9e3',occurred_at:'2026-11-25T00:00:00Z'}],actualBalanceMinor:'100',timezone:'Asia/Kolkata',asOf,completeHistory:true}));
+ assert.throws(()=>calculateSevenDayForecast({transactions:[],actualBalanceMinor:'100',timezone:'Not/A_Zone',asOf,completeHistory:true}));
+});

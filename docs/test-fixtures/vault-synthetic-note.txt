@@ -1,0 +1,4 @@
+LifeOS Digital Vault synthetic note fixture
+Fixture code: VAULT-SYNTHETIC-2026-12
+Use only for runtime testing. This is not personal information.
+Unicode check: café — नमस्ते — 🔐

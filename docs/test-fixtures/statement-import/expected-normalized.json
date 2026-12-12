@@ -1,0 +1,42 @@
+{
+  "fixture": "inr-standard.csv",
+  "currency": "INR",
+  "dateZone": "Asia/Kolkata",
+  "openingBalanceMinor": "5000000",
+  "closingBalanceMinor": "12900000",
+  "expectedLedgerRows": [
+    { "date": "2026-10-02", "direction": "income", "amountMinor": "8500000", "reference": "SYN-1001" },
+    { "date": "2026-10-03", "direction": "expense", "amountMinor": "125050", "reference": "SYN-1002" },
+    { "date": "2026-10-04", "direction": "expense-or-transfer-candidate", "amountMinor": "500000", "reference": "SYN-1003" },
+    { "date": "2026-10-05", "direction": "income-or-refund-candidate", "amountMinor": "25050", "reference": "SYN-1004" }
+  ],
+  "netLedgerChangeMinor": "7900000",
+  "statementBalanceReconciliation": "5000000 + 8500000 - 125050 - 500000 + 25050 = 12900000",
+  "localeFixture": {
+    "fixture": "inr-semicolon-locale.csv",
+    "dateOrder": "day-first",
+    "decimalConvention": "dot thousands separator, comma decimal separator",
+    "expectedLedgerRows": [
+      { "date": "2026-10-01", "direction": "income", "amountMinor": "5000000", "reference": "SYN-2000" },
+      { "date": "2026-10-02", "direction": "expense", "amountMinor": "125050", "reference": "SYN-2001" },
+      { "date": "2026-10-03", "direction": "income", "amountMinor": "250000", "reference": "SYN-2002" }
+    ],
+    "closingBalanceMinor": "5124950"
+  },
+  "ambiguousDateFixture": {
+    "fixture": "ambiguous-date.csv",
+    "dateValue": "03/04/2026",
+    "acceptedResult": "require explicit date-order selection; never guess"
+  },
+  "transferPairFixture": {
+    "fixtures": ["transfer-bank-a.csv", "transfer-bank-b.csv"],
+    "date": "2026-10-10",
+    "amountMinor": "250000",
+    "acceptedResult": "suggest a pair for owner confirmation; one transfer record if confirmed"
+  },
+  "notes": [
+    "The transfer-looking debit remains an expense candidate until the owner confirms a paired owned account; never infer a transfer from its description alone.",
+    "The refund credit remains an income/refund candidate; category semantics require manual review.",
+    "Amounts are exact integer INR paise, not floating-point values."
+  ]
+}
