@@ -523,7 +523,9 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     console.log("Reporting month correction coalesced two wake events and preserved privacy");
     // Full navigation below restores the native constructor.
     await page.setViewportSize({ width: 320, height: 740 });
-    await page.goto(origin + "/finance?action=Add%20expense");
+    await page.goto(origin + "/quick-add");
+    await button("Add expense").click();
+    await page.waitForURL(url => url.pathname === "/finance" && url.searchParams.get("action") === "Add expense");
     for (const width of [320, 360, 412]) {
       await page.setViewportSize({ width, height: 740 });
       for (const kind of ["expense", "income", "transfer"]) {

@@ -60,3 +60,7 @@ Check database/storage/build quotas monthly and before bulk imports. Alert local
 
 Target finance backup RPO 24 hours and restore RTO 4 hours once an operator routine exists; these are goals, not achieved guarantees. Before that routine is proven, daily-use release is blocked. Keep encrypted rolling copies (7 daily, 4 weekly where disk permits), and quarterly restore drills plus a drill before major migrations. A stopped personal laptop can miss a backup; expose actual last successful capture time. No paid backup service or unattended schedule is assumed.
 
+
+## Configured sign-in checks
+
+Run `node scripts/web/check-signed-out.mjs DIRECTORY` with the same public variables used to export the configured site. Set LIFEOS_BROWSER_TOOLS to a directory with playwright-core installed. The check launches an isolated Edge context, serves the local files by intercepting requests and fails if a protected route does not show sign-in or tries an external request. Test live hosting and authenticated redirects separately after approval.

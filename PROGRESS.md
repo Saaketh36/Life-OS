@@ -1178,3 +1178,6 @@ Dismiss and restore now reread saved owner history before applying a change. The
 ## 2026-12-20 22:30:03 IST · Preview 78dbac37 follow-up
 
 Owner confirmed biometric cancellation kept the Vault locked, retry succeeded and returning from Home relocked it. On-device merchant, keyword and training example selection passed without saving. Existing classification controls measured approximately 45 dp. EAS archive matched all 125 client files. Free Android quota showed 7 of 15 consumed before the approved preview.
+
+## 2026-12-20 22:36:29 IST · Web release candidate
+Configured client export passed the package guard. Direct entry to Quick Add failed to show sign-in and raised a page error. Wrapped the shortcut in AuthBoundary. The updated configured export passed 17 direct signed-out routes in Edge with requests intercepted. The separate synthetic browser suite exercised signed-in Quick Add and three widths. TypeScript and 228 client tests passed. No authenticated production exercise or publication. Android preview ba6ea2a8 was submitted before the shortcut fix.

@@ -3,7 +3,13 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { AppText, Card } from "@/shared/components/Primitives";
 import { colors } from "@/shared/theme/tokens";
-export default function QuickAdd() {
+import { AuthBoundary } from "@/features/auth/AuthBoundary";
+
+export default function QuickAddRoute() {
+  return <AuthBoundary><QuickAdd /></AuthBoundary>;
+}
+
+function QuickAdd() {
   const [visible, setVisible] = useState(true);
   function close() {
     setVisible(false);

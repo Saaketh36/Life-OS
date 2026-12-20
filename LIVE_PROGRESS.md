@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-20 22:30:03 IST
+Last updated 2026-12-20 22:36:29 IST
 
 **Phase** · Statement import rehearsal and V1 release checks
 
-**Current task** · Submit one approved free Android preview and verify in-place upgrade
+**Current task** · Verify and install Android preview ba6ea2a8 when ready
 
 **Status** · Isolated PostgreSQL 17.12 restore and migration 012 passed. Hosted 012 not applied.
 
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — preview installed, acceptance pending
 
 ## Latest tests
+
+- 2026-12-20 22:34:18 IST · Configured Edge direct entry to Quick Add raised a page error before sign-in. Added the shared session check after preview submission. All 17 configured signed-out routes, synthetic signed-in Quick Add and 228 tests passed.
+
+- 2026-12-20 22:32:26 IST · Preview submitted. Configured local web candidate passed the export guard with 73 files and 28 HTML pages. No publication.
 
 - 2026-12-20 22:30:03 IST · All three Android classification modes selected correctly. Preview archive matched 125 client files. Owner approved one free build and in-place installation.
 
