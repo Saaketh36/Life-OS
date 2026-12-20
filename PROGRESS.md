@@ -1157,3 +1157,6 @@ Owner paused until tomorrow. Project linked and read-only preflight passed. Wind
 
 ## 2026-12-20 21:43:18 IST · Statement 012 backup retry
 Windows PowerShell failed before login on Get-FileHash. PowerShell 7 with Microsoft.PowerShell.Utility loaded reached interactive psql using -BeforeStatement012 -UseLinkedSessionPooler. Offline archive checks, checkpoint round trip, 14 negative cases and two invalid option combinations passed. No migration performed.
+
+## 2026-12-20 21:53:24 IST · Hosted pre-012 application backup verified
+Owner completed the read-only session pooler backup with both TLS legs confirmed. PostgreSQL 17 archive decompression succeeded. Recomputed digest matched the manifest and checkpoint. Linked project, candidate and verification SQL matched. Linked dry run listed only 202612020012_finance_statement_import.sql with no roles or seeds. Managed Auth and Storage payloads are outside this archive. Isolated application restore and approval remain pending.

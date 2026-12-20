@@ -1,12 +1,12 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-20 21:43:18 IST
+Last updated 2026-12-20 21:53:24 IST
 
 **Phase** · Statement import rehearsal and V1 release checks
 
-**Current task** · Verify the private pre-012 backup through the session pooler
+**Current task** · Rehearse migration 012 on an isolated restore and finish application acceptance
 
-**Status** · Interactive Windows PowerShell stopped before login at Get-FileHash. PowerShell 7 prerequisites passed. Direct host unavailable on this network. Session pooler TCP reachable. Backup and migration unverified.
+**Status** · Hosted application backup verified. Linked dry run lists only 012. Migration not applied.
 
 ## Phase checklist
 
@@ -28,7 +28,9 @@ Checks require full acceptance. Partial implementations stay open.
 
 ## Latest tests
 
-- 2026-12-20 21:43:18 IST · PowerShell 7 linked session pooler reached psql. Checkpoint tests and conflicting option rejection passed. Awaiting backup verification.
+- 2026-12-20 21:53:24 IST · Verified archive SHA-256, decompression, project, candidate and verifier against the checkpoint. Hosted preflight passed.
+
+- 2026-12-20 21:43:18 IST · PowerShell 7 linked session pooler reached psql. Checkpoint tests and conflicting option rejection passed.
 
 - 2026-12-20 21:41:21 IST · Client regression passed 228/228 and TypeScript passed.
 
@@ -65,11 +67,11 @@ Checks require full acceptance. Partial implementations stay open.
 
 - Vault, classification and forecast changes await a later approved APK.
 - Recovery, hosted interruption, owner isolation and final accessibility checks remain open.
-- Project linked and preflight passed. Backup verification, migration approval and publication remain separate gates.
+- Project linked and preflight passed. Isolated restore, application checks and explicit migration approval remain open.
 
 ## Owner actions
 
-- When available, enter the database password privately in the backup script. Never share credentials.
+- Keep the private backup and checkpoint together outside Git. Review rollout evidence before approving migration.
 - Do not repeat Vault setup. Keep recovery material and credentials private.
 
 Detailed evidence is in [PROGRESS.md](PROGRESS.md) and [V1 validation](docs/architecture/V1_VALIDATION.md).
