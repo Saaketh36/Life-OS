@@ -751,7 +751,7 @@ const styles = StyleSheet.create({
   page: { width: "100%", maxWidth: 980, alignSelf: "center", padding: 20, paddingBottom: 48, gap: 14 },
   title: { fontSize: 28, fontWeight: "700" }, section: { fontSize: 18, fontWeight: "600" }, muted: { color: colors.secondaryText },
   error: { color: colors.error }, warning: { color: colors.warning }, good: { color: colors.success },
-  input: { minHeight: 46, borderWidth: 1, borderRadius: 12, borderColor: colors.border, color: colors.text, paddingHorizontal: 12 },
+  input: { minHeight: 48, borderWidth: 1, borderRadius: 12, borderColor: colors.border, color: colors.text, paddingHorizontal: 12 },
   short: { flex: 1, minWidth: 175 }, amount: { flex: 1, minWidth: 140 },
   row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 18, backgroundColor: colors.elevated, paddingVertical: 8, paddingHorizontal: 11 },

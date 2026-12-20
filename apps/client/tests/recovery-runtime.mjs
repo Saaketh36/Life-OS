@@ -523,6 +523,19 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     console.log("Reporting month correction coalesced two wake events and preserved privacy");
     // Full navigation below restores the native constructor.
     await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto(origin + "/finance?action=Add%20expense");
+    for (const width of [320, 360, 412]) {
+      await page.setViewportSize({ width, height: 740 });
+      for (const kind of ["expense", "income", "transfer"]) {
+        const control = button(kind);
+        await control.waitFor();
+        const box = await control.boundingBox();
+        assert.ok(box.width >= 48 && box.height >= 48 && box.x >= 0 && box.x + box.width <= width,
+          "Quick Add " + kind + " target at " + width + "px");
+      }
+    }
+    console.log("Quick Add targets passed at 320, 360 and 412px");
+    await page.setViewportSize({ width: 320, height: 740 });
     await page.goto(origin + "/finance-history");
     await text("Page 1 · 1 record").waitFor();
     const item = page.getByText(/Lengthy synthetic purchase/);

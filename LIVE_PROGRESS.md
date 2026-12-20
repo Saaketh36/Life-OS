@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-20 22:06:52 IST
+Last updated 2026-12-20 22:22:18 IST
 
 **Phase** · Statement import rehearsal and V1 release checks
 
-**Current task** · Configured application checks and physical Android acceptance
+**Current task** · Await owner biometric check and updated preview approval
 
 **Status** · Isolated PostgreSQL 17.12 restore and migration 012 passed. Hosted 012 not applied.
 
@@ -28,9 +28,13 @@ Checks require full acceptance. Partial implementations stay open.
 
 ## Latest tests
 
+- 2026-12-20 22:22:18 IST · Raised selected Finance, Vault and import controls to 48 dp minimum height. Edge Quick Add checks passed at 320, 360 and 412 px. TypeScript and Android Hermes export passed. Installed APK predates changes.
+
+- 2026-12-20 22:19:01 IST · Preview 78dbac37 matched. Three cold launches, navigation, locked Vault, import resume, Back and keyboard dismissal passed. Transaction choices measured 158 px at 560 dpi, about 45 dp.
+
 - 2026-12-20 22:06:52 IST · Stale reminder regression reproduced on the previous export and passed after the fix. TypeScript, 228 client tests and fresh synthetic Edge suite passed.
 
-- 2026-12-20 22:03:36 IST · Android prebuild passed package, backup rules, native KDF linkage and SQLCipher checks. Physical device not detected.
+- 2026-12-20 22:03:36 IST · Android prebuild passed package, backup rules, native KDF linkage and SQLCipher checks. OnePlus subsequently connected.
 
 - 2026-12-20 22:02:56 IST · Restored application archive, pre/post 012 checks passed with unchanged protected data. Managed dependencies simulated. Drill removed and source hash verified. Edge synthetic recovery and 1,000-item Vault checks passed.
 

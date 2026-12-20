@@ -1169,3 +1169,8 @@ Owner completed the read-only session pooler backup with both TLS legs confirmed
 
 ## 2026-12-20 22:06:52 IST · Reminder history preservation
 Dismiss and restore now reread saved owner history before applying a change. The Edge regression simulates a completed second-tab save after the dashboard loaded. The previous bundle lost that entry. The revised bundle preserved it and passed the full synthetic browser suite. Concurrent writes are not serialized across tabs. TypeScript and 228 client tests passed. Android runtime acceptance remains open.
+
+## 2026-12-20 22:22:18 IST · OnePlus preview and tap targets
+- Verified installed package against 78dbac37. Pre-test exit history contained 16 records, zero crash or ANR reasons. Home, Finance and Vault exposed selected state. Three cold activity launches took 224, 174 and 178 ms. These measure activity launch only. Signed-in Home returned after restart. No app data cleared.
+- Statement Import remained on screen after background and resume. System Back returned to Finance. Quick Add expense opened, decimal keyboard appeared and Back dismissed it. No amount entered or transaction saved. Financial reports loaded and the forecast screen opened. Forecast accuracy not assessed. Vault remained locked on entry.
+- At 560 dpi and font scale 1, expense, income and transfer measured 158 physical px high (45.1 dp). Increased Finance choices and section headers, Vault choices, recurring chips and import input minimums. Synthetic Edge suite passed with new three-width assertions. TypeScript and Android Hermes export passed. Retest the updated app on a new approved APK. Owner biometric sequence requested.

@@ -845,7 +845,7 @@ function SelectRows({
 }
 const s = StyleSheet.create({
   formHeader: {
-    minHeight: 44,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -879,7 +879,8 @@ const s = StyleSheet.create({
     marginBottom: 12,
   },
   choice: {
-    minHeight: 44,
+    minHeight: 48,
+    minWidth: 48,
     paddingHorizontal: 14,
     paddingVertical: 10,
     backgroundColor: colors.elevated,
