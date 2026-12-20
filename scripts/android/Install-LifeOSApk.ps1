@@ -27,16 +27,20 @@ $badging = @(& $aaptPath dump badging $resolvedApk 2>$null)
 if ($LASTEXITCODE -ne 0) { throw 'aapt could not read this APK; no install was attempted.' }
 $packageLine = $badging | Where-Object { [string]$_ -match "^package:\s+name='([^']+)'" } | Select-Object -First 1
 if (-not $packageLine -or [string]$packageLine -notmatch "^package:\s+name='com\.lifeos\.personal'") { throw 'APK identity is not com.lifeos.personal; no install was attempted.' }
+$Serial = Resolve-LifeOSDevice -Serial $Serial
 $before = Get-LifeOSVersion -Serial $Serial
 $apkHash = (Get-FileHash -LiteralPath $resolvedApk -Algorithm SHA256).Hash.ToUpperInvariant()
 [void](Invoke-LifeOSAdb -Serial $Serial -Arguments @('install','-r',$resolvedApk))
 $after = Get-LifeOSVersion -Serial $Serial
+$installedHash = Get-LifeOSInstalledApkHash -Serial $Serial
+if ($installedHash -cne $apkHash) { throw 'The installed APK differs from the selected file. Stop device testing.' }
 $result = [pscustomobject]@{
   package = $after.Package
   previousVersion = $before.VersionName
   installedVersion = $after.VersionName
   installedVersionCode = $after.VersionCode
   apkSha256 = $apkHash
+  installedApkVerified = $true
   installMode = 'in-place update (-r)'
   applicationDataCleared = $false
 }

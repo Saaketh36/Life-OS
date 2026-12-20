@@ -1,5 +1,5 @@
 import type { Transaction } from "@/features/finance/data/financeRepository";
-import { getReportingPeriod, isValidTimezone } from "../../shared/utils/reportingPeriod.ts";
+import { getReportingPeriod, isValidTimezone, reportingDateFormatter } from "../../shared/utils/reportingPeriod.ts";
 import { withRequestDeadline } from "../../shared/utils/withRequestDeadline.ts";
 
 export type DashboardData = {
@@ -126,6 +126,19 @@ export function createDashboardLoader(
     if (summaryResult.error) {
       throw new Error("Dashboard could not be refreshed. Check your connection and retry.");
     }
-    return parseDashboardData(summaryResult.data);
+    const data = parseDashboardData(summaryResult.data);
+    if (data.profile.reporting_timezone !== profileResult.data.reporting_timezone
+      || data.summary.timezone !== data.profile.reporting_timezone) {
+      throw new Error("Reporting timezone changed. Refresh to load the correct period.");
+    }
+    return data;
   };
+}
+
+// Check locally while Home is visible. Only a change of reporting day warrants
+// another read, including a clock correction that moves the calendar backward.
+export function reportingDayChanged(timezone: string, loadedAt: Date) {
+  const format = reportingDateFormatter(timezone);
+  const day = format(loadedAt);
+  return (now: Date) => format(now) !== day;
 }

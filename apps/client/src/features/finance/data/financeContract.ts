@@ -47,14 +47,29 @@ function timezone(value: unknown): value is string {
   catch { return false; }
 }
 
-function parseTransaction(value: unknown): Transaction | null {
+type ForecastRow = Pick<Transaction, "id" | "kind" | "amount_minor" | "occurred_at" | "status">;
+
+function parseMovement(value: unknown): ForecastRow | null {
   if (!isRecord(value) || typeof value.id !== "string" || !value.id
     || !(value.kind === "income" || value.kind === "expense" || value.kind === "transfer")
     || !timestamp(value.occurred_at)
-    || !(value.note === null || typeof value.note === "string")
     || !(value.status === "posted" || value.status === "void")) return null;
+  return {
+    id: value.id, kind: value.kind, status: value.status, occurred_at: value.occurred_at as string,
+    amount_minor: minor(value.amount_minor, "transactions", "amount_minor"),
+  };
+}
+
+export function parseForecastRows(value: unknown): ForecastRow[] {
+  if (!Array.isArray(value)) return invalid("forecast", "transactions");
+  return value.map(row => parseMovement(row) ?? invalid("forecast", "transaction"));
+}
+
+function parseTransaction(value: unknown): Transaction | null {
+  const movement = parseMovement(value);
+  if (!movement || !isRecord(value) || !(value.note === null || typeof value.note === "string")) return null;
   const parsedRevision = revision(value.revision);
-  return parsedRevision === null ? null : { ...value, amount_minor: minor(value.amount_minor, "transactions", "amount_minor"), revision: parsedRevision } as Transaction;
+  return parsedRevision === null ? null : { ...value, ...movement, note: value.note, revision: parsedRevision };
 }
 
 function parseAccount(value: unknown): Account | null {

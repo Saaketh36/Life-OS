@@ -66,3 +66,75 @@ Classical machine learning and statistical forecasting are approved for V1. SLMs
 ## V2 boundary
 
 Defer configurable Automation Engine features, SLM integration, agentic personal assistant, Intelligent Digital Vault, RAG and advanced ML forecasting. Do not begin detailed V2 planning or model selection during V1 implementation.
+
+## 12 December 2026 — current checklist (supersedes earlier status)
+
+- [x] Vault Android crash source correction and static regression
+- [ ] Fixed APK and full Vault runtime acceptance
+- [ ] Statement Import implementation verification, isolated 012 regression, device/browser tests and approved deployment
+- [x] Home budget threshold evaluation and session dismissal
+- [ ] Remaining reminders, preferences, history and unified dashboard
+- [ ] Offline sync, UI polish, hardening and release verification
+
+### Local verification, 12 December
+
+- [x] Isolated PostgreSQL 16.6 suite through draft 012
+- [x] Offline Edge extraction of synthetic text PDF and numeric XLSX
+- [x] In-app recurring expense and savings milestone evaluation
+- [ ] End-to-end import runtime, production approval and physical release checks
+
+- [x] Edge Vault crypto smoke with synthetic keys and wrong-owner rejection
+- [x] PostgreSQL post-import edit conflict regression
+- [x] Active account zero/negative balance alerts and revision-guarded reminder toggle
+- [ ] Configured browser and physical-device acceptance, durable dismissal history, offline queue, release verification
+
+- [x] Device-local Finance dismissal history and restore, synthetic Edge reload test
+- [x] Home refresh and on-demand seven-day estimate using the Finance forecast
+- [ ] Native persistence acceptance, spending anomaly evaluation and remaining dashboard analytics
+
+- [x] Responsive Home summary and Finance navigation, visible void state and browser draft retention check
+- [ ] Physical Android navigation, text scaling and keyboard acceptance on the updated screens
+
+### 13 December · local engineering
+
+- [x] Android expense outbox and dated Finance snapshot implementation, pending totals and sign-out review
+- [x] Seven local SQLite replay and failure scenarios
+- [x] Home spending review with a conservative comparison of closed months
+- [ ] Verify owner changes and forced storage errors without risking user data
+- [ ] Configured runtime and release gates above remain open
+
+### 13 December · physical and local integration evidence
+
+- [x] OnePlus 13R signed-in Home, Finance and Vault tab selection
+- [x] SQLite restart, committed-response loss and replay against isolated PostgreSQL
+- [x] Quick Add amount visible on three actions at two exported web widths
+- [ ] Android recovery and cross-client compatibility
+- [x] OnePlus offline expense persisted through restart and synced as one posted test record
+- [ ] Verify owner isolation, storage failure and account changes on device
+
+### 13 December · recovery and device smoke tests
+
+- [x] Existing preview opened all ten Finance routes and forecast details on OnePlus
+- [x] Synthetic login retry without password replay, stale Vault refresh and import rollback recovery
+- [x] Preview manifest disables backup and packaged SQLCipher markers are present for all four ABIs
+- [x] Preview 6f702a53 compiled, installed with matching hash, retained sign-in and passed all three Quick Add keyboard checks
+- [x] Native Vault setup completed in preview 6f702a53 through server initialization and owner-confirmed recovery key display
+
+### 14 December · Statement Import native review
+
+- [x] Verify synthetic PDF and XLSX mapping and row count with the OnePlus WebView worker
+- [x] Check picker cancellation and background clearing on device
+- [x] OnePlus preview 644e5b3b allowed CSV selection and displayed all six columns
+- [ ] Verify local terminal newline fix in a future preview
+- [ ] Complete authorized hosted import acceptance after migration and backup approvals
+
+- [x] Owner verified repeated Vault locking and passphrase unlock on tab changes and app reopen on OnePlus 644e5b3b
+
+### 14 December · pre-release checks after the picker build
+
+- [x] Verify actual UTF-8 CSV export and account/category/date filters in local Edge using synthetic Finance rows
+- [x] Check Vault PDF, PNG and Unicode note with isolated browser Storage, interrupted response, manual retry and cleanup
+- [x] Verify expiry review stays in the unlocked view and cancellation sends no metadata update
+- [x] Compare monthly income and expense bars on a single scale and hide results when report dates change
+- [ ] Verify binary transport on Android in a candidate newer than 041f105d
+- [ ] Complete authorized hosted synthetic interoperability and post-cleanup inventory after a fresh empty baseline

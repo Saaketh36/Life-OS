@@ -1,9 +1,9 @@
 # LifeOS implementation progress
 
-Updated 2 December 2026 (Asia/Kolkata).
+Updated 14 December 2026 (Asia/Kolkata).
 
 ## Current checkpoint
-Secure Digital Vault is the active roadmap milestone. The independent source audit and fixes are in the [Vault security report](docs/architecture/VAULT_SECURITY_REPORT.md). For current checks and release blockers, see the dated checkpoint at the end of this file. The intervening entries record the historical implementation and owner-reported Finance rollout.
+Android Vault file transfer is the next physical acceptance gate. The latest release checkpoint is at the end of this log. The independent source audit and fixes are in the [Vault security report](docs/architecture/VAULT_SECURITY_REPORT.md). For current checks and release blockers, see the dated checkpoint at the end of this file. The intervening entries record the historical implementation and owner-reported Finance rollout.
 
 ## Implemented
 - Expo Router Android/web source, black/purple tokens, shared controls, login/recovery screens and missing-configuration states.
@@ -858,3 +858,299 @@ Continue by completing the import UI/repository and Finance integration, then va
 ### Exact continuation point
 
 Resume with the current worktree intact. First rerun `supabase/tests/run_local_finance.ps1` against draft migration 012, then continue importer implementation and validation; stop at the migration and release approval gate. Keep Android P0 open and do not begin Smart Reminders.
+
+## 12 December 2026 — local V1 recovery
+
+Working checkout C:\Projects\Life-OS, base 6995c82. The new owner directive supersedes the December 5 pause. Continue independent V1 work while retaining release gates.
+
+- Phase 3 P0 DV-BUG-001 remains open. VAULT_BUGS.md records build 9 crashing on the unsupported status accessibility role. The live-region fix passed source regression. ADB unavailable on PATH and at historical project location. Physical setup, interoperability, biometrics, restore and hosted Storage still need proof on an approved fixed build.
+- Phase 3.5 has a Finance entry point, statement-import.tsx, repository, review code and statement_import_assertions.sql beyond the old checkpoint. Draft 012 remains local. Last recorded production history 001–011, no live recheck. Next run supabase/tests/run_local_finance.ps1 with isolated PostgreSQL 16 (missing psql, createdb and configured cluster). Validate parser, import and rollback in browsers and Android before release.
+- Independent Phase 4/5 work in apps/client/app/(main)/home.tsx, _layout.tsx, automation.tsx, src/features/dashboard/budgetAlerts.ts and tests/budget-alerts.test.mjs. Home shows net cash flow and up to three 80/100% warnings, with session dismissal. Hiding amounts survives refresh and conceals budget labels and progress. Legacy Automation route redirects home. Remaining work includes durable owner preferences/history, other rules, dashboard integration and runtime UI review.
+- From apps/client, node --test --test-concurrency=1 tests/budget-alerts.test.mjs tests/dashboard-data.test.mjs tests/money.test.mjs tests/vault-setup-progress-accessibility.test.mjs passed 12/12. Node 24, temporary npm under %TEMP%\lifeos-tools\package\bin\npm-cli.js. Verify npm ci completion before typecheck, full tests and exports. No deployment, EAS submission or publishing authorized.
+
+## 12 December 2026 — isolated database and browser recovery
+
+- npm ci completed (555 packages, ignored install scripts). TypeScript and 160/160 client tests passed, zero skipped. Local Node 24 from apps/client, run node node_modules/typescript/bin/tsc --noEmit and node --test --test-concurrency=2 tests/*.test.mjs.
+- Added optional PostgresBin and Cluster parameters to supabase/tests/run_local_finance.ps1. Local PostgreSQL 16.6 synthetic regression passed through draft 012, including Finance and Vault checks, owner isolation, source claims, exact reconciliation, paired transfers, replay and rollback. Server stopped. Reproduce from repository root in PowerShell with the isolated TEMP cluster only (do not pipe pg_ctl startup through a redirected PowerShell stream):
+  & ./supabase/tests/run_local_finance.ps1 -PostgresBin "$env:TEMP/lifeos-tools/pgsql/bin" -Cluster "$env:TEMP/lifeos-tools/fixture16"
+- Production 001–011 status remains historical. No hosted changes. Before 012 deployment require current project and quota checks, verified backup, dry run, explicit approval, preservation and access postchecks.
+- Fixed Windows PDF fixture offset corruption via .gitattributes. Removed unused direct PDF.js extraction in statementImport.ts that broke Hermes. Repaired the unclosed CSP attribute and opaque-origin module worker startup in scripts/generate-statement-pdf-assets.mjs and regenerated statementPdfWorkerAssets.generated.ts. Classic worker bootstrap imports bundled modules asynchronously, awaiting the nested PDF worker before dispatch. Keep sandbox and restrictive CSP. Edge ignores navigate-to.
+- Actual headless Edge offline sandbox extracted one PDF page and five XLSX rows with the synthetic payroll entry. tests/statement-import-ego-runtime.mjs now exports verifyStatementWorker(page) and resolves assets locally. This tests extraction only. Full pick, review, import and rollback UI, cap-size runs, other browsers and Android WebView remain open.
+- Home now includes recurring expenses due through seven days and savings milestones (financeAlerts.ts, finance-alerts.test.mjs). Tested DST boundaries, exclusion of transfers and inactive records, exact large targets and deduplication. Further work includes preferences/history, low balances, privacy-safe Vault expiry, offline support and UI validation.
+- ADB available at %TEMP%\lifeos-tools\platform-tools\adb.exe. No device attached, owner confirmed unavailable. DV-BUG-001 physical P0 open. Build 9 contains the old crash. No cloud build authorized.
+
+### 12 December — integration verification
+
+- Verified the corrected worker loader in emitted web JavaScript and Android Hermes bytecode. Separate exports passed (28 web routes, Android 8.2 MB). The browser worker regression passed again in offline Edge, including numeric XLSX date 46297 and amount 85000. The temporary Playwright runner is %TEMP%\lifeos-tools\browser\run.mjs, launched from apps/client.
+- Actual Edge Vault crypto smoke using an in-memory instrumented local export, synthetic credentials and no hosted session: 600,000 iterations, create, passphrase unlock, recovery unlock and wrong-owner rejection passed. Temporary runner %TEMP%\lifeos-tools\browser\vault.mjs. No hosted storage or Android result inferred.
+- Added a post-import edit conflict test in statement_import_assertions.sql. Rejected rollback preserved the posted revision, amount and batch. finance_assertions.sql now checks preference isolation, successful update and stale revision rejection. Reran the entire isolated PostgreSQL suite through 012 successfully.
+- Home now retrieves user_preferences and uses the existing revision-guarded update_preferences RPC. A missing preference response hides balances and suppresses alerts. Account reminders start at zero or below for active accounts, with full reminder expansion. Files: home.tsx, dashboardRepository.ts, preferences.ts, financeAlerts.ts and related tests. TypeScript and 163/163 client tests passed. Hosted UI behavior still pending.
+- Next focus: validate dashboard preferences with a configured test session, add owner-scoped reminder history, improve privacy-safe expiry projection, validate full import flow on isolated infrastructure. Evaluate offline storage and queue security per docs/architecture/OFFLINE_SYNC.md before enabling offline writes. Device unavailable. Preserve production and build approval gates.
+
+## 12 December — dashboard reminder history and forecast
+
+- apps/client/src/features/dashboard/reminderHistory.ts and useReminderHistory.ts persist the latest 20 owner-scoped Finance dismissal fingerprints and timestamps on this device for 30 days. Home reconstructs only active events and supports restore. No Vault or raw Finance metadata in the stored record. Browser history is device-local and subject to browser storage clearing. Concurrent browser tab edits are not merged.
+- apps/client/app/(main)/home.tsx combines reminders, adds explicit refresh, and loads the existing forecast on demand with range and insufficient-history handling. Updated docs/architecture/AUTOMATION.md and tests/reminder-history.test.mjs.
+- Client TypeScript passed. 166/166 client tests passed, zero skips, including the worker CSP regression. Web static export passed (28 routes). Headless Edge at 360 px with synthetic in-memory repository responses verified dismissal, reload, restore, forecast abstention and hiding reminder labels and forecast. No hosted auth or database session was exercised. Prior combined Android/web export predates history changes. ADB device unavailable.
+- Keep 012 undeployed. See STATEMENT_IMPORT.md for the migration procedure. Next: test on native SecureStore, extend dashboard analytics, evaluate reliable spending anomalies and complete offline design and implementation. Physical Vault P0, end-to-end imports, account setup, UI and release acceptance remain open.
+
+## Home and Finance presentation checkpoint
+
+- Updated apps/client/app/(main)/_layout.tsx, home.tsx and finance.tsx. Added src/features/finance/components/FinanceTools.tsx and ActivityRow.tsx. Home groups monthly cash flow and links directly to history and budgets. Finance places balances before ten grouped destinations. Expandable forms keep drafts in the parent and force pending retries open. Recent activity labels voids, respects reporting dates when available and hides Home activity details in privacy mode. The bounded recent query is labeled accordingly.
+- Direct Lucide icon imports reduced the measured Android Hermes payload from 8,238,641 to 5,785,439 bytes between the prior combined export and this build. This measures bytecode only.
+- TypeScript, 166/166 client tests, Android Hermes and static web export (28 routes) passed. Edge at 360 and 1280 px confirmed ten distinct Finance links, 52 px minimum row height, draft retention across collapse and no horizontal page overflow. Synthetic Edge Home checks passed for dismissal/reload/restore, forecast abstention, void styling, reporting-day rollover and privacy. Temporary browser runners in %TEMP%\lifeos-tools\browser (activity.mjs and nav-final.mjs) target the local activity-final export. No live account or Android device exercised.
+- Remaining V1 work includes configured end-to-end testing, physical Android gates, offline durability and replay, other screens, insights, hardening and release preparation. Keep migration 012 and all publication and build gates pending.
+
+## 13 December 2026 · Finance offline support and dashboard
+
+- Implemented Android SQLCipher expense storage, owner isolation, encrypted snapshot fallback, replay leases, delayed retries, sign-out review and visible unconfirmed totals. See docs/architecture/OFFLINE_SYNC.md for limits.
+- Home offers the previous completed month against six earlier months using the server reporting date and timezone. An increase must exceed every prior month, reach 150% of the median and have six nonzero baseline months with interquartile range at most half the median. This is a descriptive rule on recorded data. Missing real-world transactions cannot be detected.
+- TypeScript and all 176 tests passed, including seven file-backed SQLite cases and three spending review cases. Android Hermes and 28 static web routes exported locally. Checked platform separation of cipher code. Edge at 360px with synthetic repository results passed dismissal, reload, restore, forecast abstention, spending comparison and privacy.
+- Updated cross-spawn and scoped overrides for fingerprint/minimatch and css-select/css-what. Local npm audit returned zero findings. Recheck overrides on SDK upgrades.
+- No live migrations, builds, deployment or real documents. Updated APK, physical Vault and offline acceptance, configured integration, recovery testing and production approvals remain open.
+
+### Recovery drills · 13 December
+
+- Added an isolated PostgreSQL custom archive restore to supabase/tests/run_local_finance.ps1. A fresh template0 target matched migration 010 Finance data, history and policies, plus a portable digest over public routine signatures, definitions, owners and ACLs. In-place checks still verify OIDs. Full local suite passed through draft 012, including concurrent Vault reservations. This synthetic test does not establish hosted recovery or Storage object recovery.
+- In Edge, a synthetic encrypted note and metadata round-tripped through serialization and recovery-key unlock after wiping the original key. Alteration of payload, metadata or wrapped entry key was rejected separately. Native directory export/import still needs device acceptance.
+- Owner authorized one free internal Android preview only if free usage is verified. Check account and existing active builds before submission. No installation, publication or production authorization.
+
+### Preview preflight and tracking · 13 December
+
+- Follow AGENTS.md and update LIVE_PROGRESS.md during work. This file remains the detailed recovery log.
+- The installed EAS CLI reads ignore rules at the repository root. Added root .easignore to include client sources and exclude unrelated material. Tested with the CLI copy filter against 112 included files and explicit exclusion probes. No source upload performed.
+- Added apps/client/scripts/check-android-prebuild.mjs. Expo SDK 58 on Windows stalled while matching package paths. The disposable child normalizes absolute glob separators. This change does not patch installed dependencies or the EAS environment. Verified generated Kotlin package paths, allowBackup=false, SecureStore backup rules and expo.sqlite.useSQLCipher=true. Installed SDK-aligned expo-system-ui before the live tracker request to honor dark mode. Audit clean. See scripts/android/README.md for native acceptance steps.
+- Reproduced the same normalized keyword for दाल and दिल. Updated local tokenization to retain combining marks inside words and reject isolated marks. All 13 classification/profile tests passed, including synthetic held-out and abstention checks. These do not predict real-world accuracy.
+- EAS CLI 27.11.0 is available via node "$env:TEMP/lifeos-tools/eas/node_modules/eas-cli/bin/run" in PowerShell. It returned Not logged in. After owner login use account:usage mandava_saak --non-interactive and build:list --platform android --limit 20 --json --non-interactive. Confirm correct project, preview environment, absence of active builds and free capacity before using the one authorized submission. Keep draft 012 gated.
+- Final post-normalization run passed TypeScript, 178 tests with no skips, 28 static web routes and Android Hermes export. EAS session recheck still requires owner login. One preview authorization remains unused.
+
+### Android preview · 13 December 2026
+
+- Login confirmed. Free plan, nine prior finished builds, correct project and both preview variable names verified. Submitted once with owner approval. EAS build 9ba84651-c6d7-438f-9f80-32edc84351b7 errored after an 80-byte upload. No installable APK. The earlier file-only filter check missed exclusion of parent directories. EAS makeShallowCopyAsync reproduced zero copied files.
+- Corrected root .easignore to match directory paths without trailing slashes. EAS build:inspect --platform android --profile preview --stage archive produced 112 client files (2,430,168 bytes), matching every expected SHA-256. scripts/android/Test-LifeOSBuildArchive.ps1 accepted that copy and rejected the old empty one. Run this PowerShell 7 check with -Archive pointing at a fresh inspection before each preview submission.
+- Post-failure usage was still 2/15 Android with zero overage. The original authorization covered one submission only. A new free retry was requested.
+
+### End-of-day preview checkpoint · 13 December 2026
+
+- Owner approved one corrected retry. A fresh EAS archive inspection verified 112 expected files and hashes, 2,430,168 bytes. Quota and queue checks passed before submission. The 1.3 MB upload completed and EAS finished Android preview df024983-db12-4f49-ab06-fe13821a47d7 using existing signing credentials. https://expo.dev/accounts/mandava_saak/projects/lifeos/builds/df024983-db12-4f49-ab06-fe13821a47d7
+- Free usage after completion was 3/15 Android, zero overage. Authorization used. Do not resubmit. No device install, hosted migration or publication. Next session resume with the existing artifact and device acceptance when available.
+- Local output/LifeOS-preview-df024983.apk verified, 128175316 bytes. SHA-256 bcbc1281ff1689758a57c9b6d3514ad5f47dcefdd7af5ad2bdbaf04fea24f1b7. ZIP integrity passed. Compiled package com.lifeos.personal v0.1.0 code 1, backups disabled, extraction rules present, ARM64 libexpo-sqlite.so and JS cipher markers found. No device test or signer verification yet. Paused at owner request.
+- 13 December · Owner authorized in-place installation. Google build-tools 37 archive checksum verified, aapt confirmed package. Signed preview df024983 installed with adb install -r on OnePlus CPH2691. No uninstall or app data clear. Device base APK SHA-256 matched the downloaded preview. Android am start cold time 192 ms. Reached sign-in screen. Await private login for authenticated checks. No further build required.
+- Sign-in blocked. Confirmed bundled host matches project records. Phone and computer failed to resolve it. Google and Cloudflare DNS both returned NXDOMAIN while supabase.com resolved on phone. Dashboard status unknown. Check for paused project, then recheck DNS and Auth health before user retries. No credentials or hosted changes involved.
+- Supabase restoration confirmed by owner. Public DNS recovered, device resolved host and connected to TCP 443, Auth health returned HTTP 200 with the bundled public key via normal DNS. Owner signed in privately. Home, Finance and Vault labels verified via ADB. No credential capture or data writes in this check.
+
+### 13 December · physical checks and follow-up changes
+
+- Updated Test-LifeOSNavigation.ps1 to locate unique accessible tab buttons after a Finance heading caused a false negative. A new evidence directory preserved the first report. Home, Finance and Vault all passed.
+- Physical Quick Add opened the selected kind below the visible area. Updated finance.tsx and quick-add.tsx to prioritize the form and keep retry identity. Headless Edge confirmed the amount field in view for all three actions at both 360 and 1280 pixels. Change has not been installed on Android.
+- Vault setup remained alive through derivation, then the phone slept. See docs/architecture/VAULT_BUGS.md. No raw logs or secrets kept. Added local module modules/lifeos-vault-kdf, checkedAndroidKdf.ts, adapter routing and a foreground derivation wake guard. No changes to protocol, rounds, server or backup format.
+- TS, 181 tests, Android Hermes, 28 static routes, disposable native prebuild and module discovery passed. Edge synthetic Vault recovery and three tamper checks passed. Native runtime still needs build approval. No new build submitted.
+
+### 13 December · local integration verification
+
+- Added supabase/tests/offline_replay.mjs and opt-in -IncludeOfflineReplay to run_local_finance.ps1. Full isolated PostgreSQL suite through draft 012 passed, including the backup restore and SQLite integration test. After commit, simulated response loss, SQLite restart and replay, both receipts referenced the same posting. The other synthetic owner saw zero matches.
+- Follow-up archive inspection (vault-native-archive) verified all 117 files. Expo reported 3/15 Android slots used and no active builds. One additional preview requires explicit permission. Keep the current phone screen private while recovery state is unknown.
+
+### 13 December · OnePlus follow-up and preview 6f702a53
+
+- On df024983, Home showed cached Finance during a temporary resolution failure. Vault exposed Retry alongside stale setup controls. A successful retry returned to unconfigured setup. No key entry or initialization attempted. Home forecast details opened and comparison was withheld for insufficient history. All ten Finance routes opened and returned. This checks navigation only.
+- Physical Quick Add focused the amount field behind the IME (keyboard top 2037, field 2255–2479). Added Android keyboard avoidance and tab hiding. The login connection probe uses only the public key with an eight-second deadline and never resends credentials. Failed Vault refreshes now hide stale actions without dropping a one-time key.
+- Corrected Statement Import handling of Supabase error=null, transport uncertainty, mismatched receipts, corruption and same-ID retry. Local tests cover commit response loss and guarded rollback. No hosted migration or import. apps/client/tests/recovery-runtime.mjs exports verifyRecovery(browser,root) for isolated Playwright with a synthetic export configured for lifeos-test.supabase.co and a dummy publishable key. Edge passed keyboard focus, login recovery, stale Vault setup suppression and pending rollback after storage failure.
+- TypeScript passed, 192 tests passed without skips, Hermes and 28 static routes exported with synthetic settings. Normal preview archive matched 118 client inputs. Expo Free had 3 Android builds used, zero overage and no active builds. Owner approved one submission. Internal preview 6f702a53-d972-4054-ac4a-3cc38105e113 started with frozen credentials. No automatic resubmission. Android P0 remains open until setup completes through save.
+- Edge CSV flow passed on a synthetic one-row file. A failed reply followed by manual retry produced identical request bodies, without the raw file name, reference or transaction description. Reload reconciled an existing receipt with no further confirmation. The regression lives in apps/client/tests/recovery-runtime.mjs and requires only an externally supplied browser and isolated export.
+- scripts/android/Install-LifeOSApk.ps1 pins the resolved device and calls Get-LifeOSInstalledApkHash to compare SHA-256 after installation. Read-only verification against the previous df024983 file and the installed OnePlus base.apk passed. The helper intentionally accepts only a single base APK.
+- EAS 6f702a53-d972-4054-ac4a-3cc38105e113 finished. Downloaded output/LifeOS-preview-6f702a53.apk (128188744 bytes, SHA-256 1AAA822D24FBDFFD4FDA2A1CA34C562BD8C1FE698FEAEAB0BC02BBB4E71C713D). aapt verified com.lifeos.personal 0.1.0 code 1. Native compilation succeeded. USB update requested with install -r while OnePlus was asleep. Verify installed hash before runtime tests.
+- OnePlus 13R in-place update succeeded and the installed base.apk matches the downloaded SHA-256 exactly. App data left intact. Home remained authenticated. All three Quick Add choices (expense, income, transfer) showed the amount at y743–967 before and after focus, fully above the IME top at y2037. Back dismissed the keyboard. No values entered or saved. Vault showed setup. Stopped hierarchy checks and armed the allowlisted stage collector before private input.
+- DV-BUG-001 resolved on preview 6f702a53. OnePlus native passphrase KDF 1259 ms, wraps 15 and 12 ms, owner recheck 18 ms and initialize_rpc completed in 659 ms. Owner confirmed the one-time key appeared. Do not rerun initialization. No private key or screen captured. Continue with private unlock, cross-client compatibility, recovery and outstanding safety gates.
+
+### 13 December · post-setup unlock follow-up
+
+- Owner reported a generic error on Unlock Vault using the passphrase after setup. See DV-BUG-002. The messaging fix is local only. Never assume the passphrase was incorrect. Owner requested to retry privately and report only the result. Leave hierarchy collection off until explicitly back on a safe non-secret screen.
+- TypeScript, all 193 tests without skips, Android Hermes and 28 web routes passed. Edge using synthetic credentials passed setup, acknowledgement, tab lock, safe failure and correct retry on the exported UI. Neither Android unlock nor cross-platform access to the hosted test Vault is established by those checks.
+- Test-LifeOSApkStorage.ps1 passed in PowerShell 7 against preview 6f702a53. Android allowBackup is false. Legacy, cloud and device-transfer XML only include shared preferences and exclude SecureStore. All four native SQLite libraries include SQLCipher, cipher_version and cipher_integrity_check markers. Windows PowerShell 5.1 script launch was disabled by local execution policy. No policy was changed. Device database isolation and offline receipt replay remain pending.
+- APK policy checker negative tests passed using in-memory changes to aapt output. It rejected enabled backup, changed SecureStore exclusion and inclusion of the database domain. No APK or phone content was changed.
+
+### 13 December · intermittent project connectivity during unlock
+
+- The later connection message coincided with failed get_vault_envelope and get_vault_usage calls. Both PC and OnePlus temporarily failed to resolve the project host even though the general Supabase site responded. Public DNS resolvers agreed and a TLS-verified request with the public app key returned 200. No DNS settings were changed.
+- On the switch to cellular, Vault reads failed again at 16:19:27 and 16:19:29 IST. An independent phone probe also failed resolution immediately afterward. Once cellular validated, six consecutive HTTPS checks from the OnePlus returned 200 between 16:20:01 and 16:20:20 IST. This confirms reachability only. It does not establish that the earlier generic unlock error was caused by DNS.
+- Locally mapped PostgREST status zero on envelope and usage reads to a clear connection message. No write retry added. TypeScript, Hermes and 28 web routes passed. Intercepted Edge tests simulated a DNS failure and verified explicit retry, no accidental initialization, and synthetic unlock. The installed preview still uses the old messages.
+
+### 13 December · OnePlus Vault reopened
+
+- Owner confirmed Vault opens again after the intermittent connection failure. No further setup is needed. The report does not establish which unlock method was used. Keep recovery, repeated lock cycles and cross-client compatibility separate. Continue in English.
+- Fixed Get-LifeOSCrashAnr.ps1 to count primary reason codes only. Synthetic records with misleading subreason values passed. The phone showed 16 package exit records, three crashes on 2 December and zero ANR exits. No recorded crash or ANR since the 13 December preview update. Screen inspection stayed off.
+
+### 13 December · signed Android preview offline acceptance
+
+- Owner approved temporary mobile data interruption and one fictional INR 1 Finance posting in the dedicated test account. No real payment. The first preflight could not see the offline banner because the view was scrolled. Restored connectivity without submitting. With the view at top, confirmed offline copy and no pre-existing pending card, saved once to the device, then observed exactly one INR 1 pending item before and after force-stop and relaunch without a default network. After mobile data was restored the pending and cached indicators disappeared. History filtered to the unique synthetic note showed exactly one record, posted for INR 1. Verified twice. No other test writes authorized. Original mobile data on and Wi-Fi off restored. Home selected.
+- Three cold starts measured 205, 258 and 170 ms using ActivityManager, not time to interactive. Warm starts reused the existing activity. Signed-in Home persisted. All ten Finance routes opened on the updated APK. This verifies navigation, not every operation.
+- Local source adds an owner-wide pause on rejected authentication and after a competing worker receives a throttle. Login reactivates only matching authentication rows. Nine SQLite tests, 195 client tests, TypeScript, Hermes and 28 web routes passed. The installed preview predates those changes. Edge also passed reminder target checks at widths 320, 360 and 1280 plus dismissal persistence, restore and privacy.
+
+### 14 December · physical Statement Import checks
+
+- Reverified preview 6f702a53 and the three synthetic file hashes. Android DocumentsUI selected only the named test fixtures. The native PDF and Excel workers returned review screens with one header, four data rows and six correct columns. No Finance matches or import confirmations requested.
+- Cancellation preserved the previous workbook. Pressing Home and reopening cleared the review and offered a fresh selection. Returned the device to signed-in Home and removed only the three temporary copies after verifying hashes. No new hosted records.
+- The picker disabled the CSV while allowing the other two fixtures. MediaStore reported text/comma-separated-values. The local picker now accepts that label and text/csv without wildcard permissions. Size, extension and content validation remain. A generation counter discards late reads, worksheet results and review context after background or unmount. Replacing a workbook releases its retained byte array.
+- TypeScript passed and 196 client tests passed with zero skips, including CSV compatibility and disguised binary checks. Recheck CSV on an approved preview before marking it accepted. No approval given for another build or hosted migration 012.
+- A subsequent local web regression held the selected file stream open until after a simulated visibility change and return. The old review stayed empty. Fresh selection using the OnePlus MIME type then passed confirmation retry and restart without replay. The separate browser worker test parsed a one-page PDF and five Excel rows offline with zero outgoing requests.
+
+### 14 December · local release verification and approved preview
+
+- Local PostgreSQL 16 harness passed on a fresh disposable loopback cluster through 012 with offline replay. Redirecting the complete script in the calling PowerShell held the startup pipe open before database creation. Verified the new cluster was empty, stopped only that instance, then used a child pwsh with separate redirected output and error files. Exit 0. Draft 012 disk SHA-256 E7F21C3793AAC95143F597D7BCE0CDDB83AF70A87C7E0C36124E7F3AF8055FF2. No hosted migration, backup, restoration or drift check claimed.
+- Owner approved one free internal Android build and in-place update. Archive matched 118 expected files, 4/15 Android slots used before submission, zero overage and no active build. Submitted 644e5b3b-725b-403d-965c-d0165bbf3d1e with frozen credentials. This uses the approval. Do not resubmit.
+- Added scripts/web/verify-export.mjs with two test cases and verify-routes.mjs. Separate synthetic web export passed. Mixed Android output was rejected. Edge verified signed-out routes and the recovery redirect and verifier with a synthetic exchange only. Read docs/architecture/DEPLOYMENT.md for scope. Web publication remains gated.
+- Local Edge retained a synthetic transaction ID through authenticated direct navigation and reload. Android foreground checks now require a unique current focus. Eight synthetic focus checks passed.
+- Client suite passed 197/197 with no skips. On a small synthetic set each of three classes had F1 of 1, with three additional abstentions. Scores ranged from 0.80 to 0.931. Stable, rising and spike scenarios produced daily MAE of 0, 500 and 100 paise for four-week weekday means against 0, 200 and 400 for last week. The estimate lags steady changes. Historical ranges are descriptive. No personal accuracy assessment.
+- EAS preview 644e5b3b finished. Artifact output/LifeOS-preview-644e5b3b.apk, 128195668 bytes, SHA-256 01C255C5DD62EBB4454046E162DACDE0CE33F9D8000E1F05774CB310F24A9FFC. Package com.lifeos.personal 0.1.0 (1). Backup policy and SQLCipher marker checks passed on four ABIs. In-place installation requested.
+
+### 14 December · OnePlus 13R acceptance for 644e5b3b
+
+- In-place install passed the installed SHA-256 comparison and retained the authenticated session. No application data cleared. Home, Finance and Import opened. DocumentsUI allowed selecting a hash-verified copy of inr-standard.csv. Review showed the expected header and six columns. Left without confirmation, verified the hash again, removed only the test copy and confirmed absence. No hosted import or new Finance entry.
+- History expanded and collapsed. At 560 dpi its filter toggle and three status choices measured 168 px high. The first two visible Home dismissal targets also measured 168 px high with distinct accessibility labels. Neither was activated. This does not establish screen-reader acceptance.
+- The preview offered row 6 as a header for five lines. Papa Parse returned an extra empty record after the final newline. Reproduced locally before removing only that sentinel. The original four normalized transactions are unchanged. Twelve import tests passed, including LF, CRLF, interior blank lines and the 300/301 boundary. TypeScript passed. This correction is local only. No further build approved.
+- Full client suite passed 198/198 without skips. Git whitespace check passed. Device inspection stopped on Home before requesting private verification of background and tab locks.
+
+- 14 December 2026 · Owner confirmed repeated passphrase unlock after switching to Home and returning to Vault, including after closing and reopening LifeOS on preview 644e5b3b. No issue reported. Recovery, biometrics and cross-client testing remain separate.
+
+### 14 December · Vault compatibility and Storage preflight
+
+- Both Node cipher API to Web Crypto and reverse direction passed envelope serialization, Unicode normalization, recovery, PDF and metadata byte equality and modified tag rejection. This exercises the protocol locally under Node. Android to browser interoperability remains open. Client tests 200 passed, zero skipped. Git whitespace check passed.
+- Extracted the Stage C aggregate SELECT into supabase/scripts/vault_storage_inventory.sql. PostgreSQL 16 single-user mode on disposable data returned PASS for empty Storage, FAIL for one 23-byte object and FAIL after adding three invalid or unknown sizes. Automatic approval blocked recursive removal of the stopped local synthetic cluster in TEMP/lifeos-tools/inventory-98db5fb4f64b40ccbcb1dbdf3c455c22.
+- No supabase/.temp/project-ref in this checkout. Await current read-only baseline from owner. No new Vault uploads, deletes, migration or EAS submission. Hosted test writes and cleanup require separate approval.
+- Owner ran the read-only Supabase inventory and reported PASS, 0 bytes, 0 objects and 0 unverifiable sizes. This establishes the pre-test baseline only.
+- Owner approved one synthetic note, PDF and PNG and removal of only those new entries through the LifeOS UI. Preserve account, envelope and audit trail. Repeat the aggregate inventory afterward. SHA-256 verified staging of LifeOSQA644e5b3bd14.pdf in OnePlus Downloads. Confirm its current state before any retry. Verified preview web export (73 files, 28 HTML) served only at http://127.0.0.1:8091 for 90 minutes starting around 17:44 IST. No private screen inspection.
+- Browser Vault export now reports a requested download instead of claiming the browser saved it. Android confirmation follows the file write. Local TypeScript, git diff --check and 200/200 client tests passed. The running loopback client predates this wording change. Await confirmation of the Android PDF before continuing. No hosted upload, deletion or return to empty inventory verified yet.
+
+### 14 December · OnePlus Vault attachment validation
+
+- Owner clarified that the first selection was an unrelated image, then separately reproduced the same title/category/tags/expiry warning with LifeOSQA644e5b3bd14.pdf on 644e5b3b. Do not inspect, retry, upload or delete any personal image. No successful upload confirmed. Recheck aggregate inventory before resuming hosted writes. Stop if unexpected objects exist.
+- The previous picker derived the name from the URI basename. Android provider IDs can lack extensions. This is a likely explanation, not a captured URI. In this flow unsupported names raised the note metadata warning before upload. The generic Retry button only reloaded state.
+- Local fix uses expo-document-picker display name and MIME with cache copying disabled. File bytes remain gated by confirmation, size limits and preflight signatures. Supported typed names without extensions get an explicit suffix. Added format-specific feedback and clearer refresh wording.
+- Nine preflight tests passed, including the staged PDF bytes, JPEG and PNG. TypeScript, 202 client tests without skips, Hermes and 28 web routes passed. Archive matched 118 files. Expo Free reported 5/15 Android used and zero overage. A new device verification requires a separately approved preview.
+- Owner approved one free preview and in-place update. After 203/203 tests including mock PDF service round trip, submitted 041f105d-3de0-4fc1-b6ab-30f883547477. Approval consumed. Owner requested no phone interaction while away. Defer installation and hosted tests until return.
+
+### 14 December · independent Vault transport and retry checks
+
+- Scope while owner away: no mobile interaction, installation, live writes, credential entry, relinking or further build. EAS 041f105d contains the corrected picker but predates the binary transport correction. Do not use it for hosted uploads. The earlier metadata error precedes Storage and is separate.
+- React Native BlobManager in this checkout throws for ArrayBuffer input. The native Blob lacks arrayBuffer(). expo-blob is absent. Changed Vault repository to pass an isolated, exact ArrayBuffer through the installed Supabase Storage client with application/octet-stream and cache-control no-store. Read browser Blobs directly or use FileReader on native, check lengths and release native blobs. No change to encryption format, quotas or backend. Bounded reads and error paths passed three tests. Physical verification remains open.
+- Extended isolated Edge recovery-runtime tests with shared in-memory service backend. Intercepted PDF, PNG and UTF-8 note exports matched original bytes. Simulating an interrupted PNG response after storage still produced one object. Deleting each returned mock usage to zero. No network contact with hosted Storage. Another regression exposed editable note fields after an interrupted save while retry would use only the original prepared ciphertext. Follow-up UI changes pending validation.
+
+### 14 December · independent reminders, Home and offline replay
+
+- Failed note uploads now freeze the prepared draft and prevent conflicting uploads. Edge confirmed the retry reused the exact original arguments and unlocked the form after saving. The synthetic transport rejects uploads before persistence and separately drops a PNG response after persistence. One reserved entry per logical item, exact plaintext export checks and zero end usage passed.
+- Two expiry tests passed. Edge verified today's deadline, 48 px target, cancel without a metadata write, disappearance on lock and return after unlocking. Seven dashboard tests passed. The first clock simulation stalled. Changed only the isolated new Date() constructor in the fixture to avoid changing auth and test timers. Edge then passed one refresh for two wake events at a corrected month and kept balances hidden.
+- Offline replay now queues one follow-up batch per owner for new work arriving during a pass. 12 SQLite tests passed, including a second expense during replay, one owner's local failure while another synchronizes and explicit retry after throttling. No production changes.
+
+- Build 041f105d-3de0-4fc1-b6ab-30f883547477 finished. Local output/LifeOS-preview-041f105d.apk (128196604 bytes) SHA-256 A844E7DDD5EAB19367DCB91711E594C63A8A5684A02DA9378FEC9C5B40B0ABA4. Checked package identity, backup policy and four SQLite libraries. Not installed. A later consolidated candidate is required for binary transport, pending notes, expiry UI, dashboard and sync changes. No additional build authorized.
+- TypeScript and 213/213 client tests passed. Isolated Edge downloaded a real CSV from the report UI at 320 px, verified exact UTF-8 BOM and bytes, formula protection, quotes, multiline text, void status, exact paise and filtered account, category and January Kolkata time boundaries. Browser test used only synthetic records.
+
+### 14 December · Finance report and dashboard improvements
+
+- Monthly bars now share one income/expense peak across the range. Tests cover zero values and integer amounts above JavaScript's safe Number range. The API wrapper rejects a mismatched period. Reports and Insights share an explicit date range, invalid-date recovery, reset to current month, net summary, keyboard labels and compact Finance return control. Loading suppresses old totals. Reports identify active filters and block export until the selection data is available.
+- TypeScript and both exports passed. Edge confirmed 48 px controls and no horizontal overflow at 320, 390 and 1280 px. Reviewed the 1280 px layout with visible filters and export in one viewport. CSV exact byte and time filter assertions passed again, as did Insights edited-date suppression and current-month reset.
+- Added on-demand Home Vault summary using only the existing get_vault_usage aggregate. No automatic Vault lookup from Home. The server contract exposes a quota and byte totals only. Keep all item-level information, including expiry reminders, inside the unlocked Vault. Two local projection tests passed.
+
+### 14 December · local Vault scale, browser harness and documentation
+
+- Home's explicit aggregate status lookup passed unavailable/retry and privacy checks without reading a document list. No status persistence. Added scoped Edge checks in scripts/web/check-client.mjs and a 1,000-note fixture. Playwright's automatic worker blocker attempted to read serviceWorker in an opaque statement parser iframe. The test harness now blocks registration only on the synthetic app origin. The original sandbox and page-error assertions remain in effect.
+- Pagination bounds rendering to 20 entries at a time, searches the full unlocked list and resets on lock or a changed query. Native metadata processing now waits for up to 16 decryptions at a time. A tamper test confirms first-batch failure drains active work and clears temporary bytes. See docs/architecture/V1_VALIDATION.md for measured results and the synthetic-only procedure. Final smoke run after picker changes yielded 3,922 ms unlock and 57 ms search medians on this desktop, with no inference about phone speed.
+- Picker size and type checks run before reading the selected document. File providers without declared size require a locally saved copy. The display name and byte count appear only after unlock. A changed byte count discards plaintext. Edge rejected WebP and a fake JPG before reservation, then completed PDF, PNG, note, failure-retry and cleanup checks. TypeScript and two export guard tests passed.
+- Updated onboarding, diagram and RPC references, validation methods, screenshots and model limitations. Verified 77 relative documentation links in eight files. All screenshots show synthetic browser data. No interactions with the phone or the live Vault while the owner was away.
+
+### 14 December · local release checkpoint after 19:00 IST
+
+- Latest source passed TypeScript, 219 client tests with no failures or skips, two export guard tests, Android Hermes and 28 static web routes. The synthetic web runner passed route recovery, interrupted file reads, Vault retry and deletion, reporting day, status privacy, CSV parity and scale. No live email or database changes. Reproduction details are in docs/architecture/V1_VALIDATION.md.
+- EAS local archive inspection matched 125 files totaling 2,473,306 bytes. Expo reported Free with six Android uses of 15, zero overage and zero estimated total. Latest ten Android statuses were terminal. Recheck immediately before any approved submission. No new build submitted after 041f105d.
+- The phone was left untouched following the owner's request. Last verified installed build is 644e5b3b. A synthetic 769-byte file LifeOSQA644e5b3bd14.pdf was staged earlier in Downloads. Do not inspect other files. Verify its known hash before any eventual removal. The previous loopback client is stale and time-limited. Rebuild from current source before paired tests. Do not use the 041f105d picker-only build for hosted file tests. Obtain new per-submission approval for a consolidated candidate. Hosted 012, release and publication remain separate gates.
+
+## 14 December 2026 - consolidated Android preview and failure recovery
+
+- Owner approved one free internal build. Submitted Android preview 78dbac37-37dc-43bd-8da7-779e2f2ab24b after 125 archive comparisons, 219 tests and both exports. This uses that approval. No installation, publication, device inspection or hosted data change.
+- After submission, exercised SQLite with a page limit and an abort on snapshot deletion in temporary fixtures. The rejected insert can be retried once capacity returns. Receipt and snapshot changes roll back together. Replay after lease expiry preserved a single simulated ledger effect.
+- Reproduced premature Storage removal on invalid cleanup batches and initiation with a stale row in local tests. The local client now validates the full list including operation, state, UUID, uniqueness and owner path before requesting removal. It rechecks the active account after beginning deletion or cancellation and before cleanup. Interrupted Storage calls defer finalization to reconciliation. The submitted preview lacks these later checks. Valid list rows were already path-checked and SQL emits two known operations. No hosted incident observed.
+- Local TypeScript and 225 tests passed including owner change and lost remove response. Reproduce from apps/client with node --test tests/offline-expenses.test.mjs tests/vault-service.test.mjs. Avoid carrying synthetic export settings into EAS.
+
+- Re-exported Android Hermes and 28 static web routes from the updated source. Isolated Edge passed including synthetic cleanup and 1,000 entries with medians of 4,455 ms unlock and 65 ms search. The SDK boundary test used only an injected fetch stub. Full client suite now 226/226. No hosted requests from these tests.
+- Updated the regression checklist and Vault guide for the current checkout, explicit Android tool paths, sanitized diagnostics, existing setup and one copy of each synthetic item. Physical acceptance still pending.
+
+- Edge put focus on permanent confirmation for every synthetic item. Swapped action order locally so Cancel receives initial focus. The regression waits for the active web dialog after animation, checks both Escape and Enter, verifies focus restoration and no deletion request, then exercises explicit deletion. All six cancellation checks passed. TypeScript, Android Hermes, 28 static routes, two guard tests and full Edge suite passed. Latest 1,000-entry medians were 3,960 ms unlock and 56 ms filter. The submitted APK predates both cleanup hardening and this focus fix.
+
+## 14 December 2026 · preview 78dbac37 · static verification only
+
+[Internal Android preview](https://expo.dev/accounts/mandava_saak/projects/lifeos/builds/78dbac37-37dc-43bd-8da7-779e2f2ab24b) finished. The local copy is output/LifeOS-preview-78dbac37.apk, 128,213,644 bytes. Package com.lifeos.personal, version 0.1.0, code 1.
+
+SHA-256 `B169641A1176EC350089B4BFB0209334037B34261D98FFD1BBCB2D633F860242`
+
+Android backup policy and SQLCipher markers passed for all four SQLite libraries. Six Hermes string markers matched the pre-submission export. The unknown-size guard and expiry review markers distinguish this candidate from 041f105d. These checks do not verify on-device encryption, picker behavior or transfer.
+
+No installation performed. The last verified OnePlus preview is 644e5b3b. Follow the [installation checklist](../../ANDROID_REGRESSION_CHECKLIST.md#installation-and-evidence) after approval and keep the existing Vault. Check the empty Storage baseline before the approved synthetic transfer. Use the current web client for cleanup after confirming the test objects. The APK predates the extra cleanup validation and Cancel-first dialog. Recheck those changes on a future approved build before release.
+
+- Expo Free now shows 7 of 15 Android slots used, zero overage and zero estimated cost. No other submission authorized. Comparing all 125 preflight files with the checkout showed three changes in app/(main)/vault.tsx, src/features/vault/data/vaultService.ts and src/features/vault/domain/vaultContract.ts. Local test and guide changes are outside the client archive. No phone, production data or signing changes.
+
+## 14 December 2026 · 78dbac37 installed on OnePlus 13R
+
+The owner approved the in-place installation. The installed base APK matched the verified hash below. Android 17 retained the signed-in session. App data was preserved.
+
+| Check | Observed |
+| --- | --- |
+| Startup | Cold activity launches took 183, 174 and 164 ms. Warm launches reported 0 ms on the existing task. These are activity times, not time to interaction. |
+| Foreground guard | The first launch check stopped before focus settled. The timer now waits for verified focus after timing and still requires the foreground check. Three runs passed. |
+| Navigation | Ten Finance routes reached the expected headings and returned with Android Back. No transaction or import submitted. |
+| CSV | The hash-matched 334-byte CSV showed header row 1, rows 2–5 and Date, Description, Reference, Debit, Credit and Balance. Removed only the checked temporary CSV copy. |
+| Home | The on-demand forecast exposed its detail link. Vault showed zero used and reserved. This does not verify other buckets or accounts. |
+| Stability | No crash or ANR entries in the 16 retained package exit records at this check. |
+| Vault | The staged synthetic PDF matched the expected SHA-256. Awaiting fresh whole-project inventory before uploads. |
+
+The latest local web export for paired checks verified 73 files and 28 routes in the temporary lifeos-tools/dec14-interop78 directory. Serve only on loopback. Keep all credentials, recovery material and private data off the record. No additional Finance writes or EAS submission approved.
+
+- Moved the bounded startup-only wait to LifeOS.Android.Common.ps1 and tested immediate, delayed, final-attempt and missing focus without a device. Test-LifeOSWindowFocus.ps1 passed 8 parser and 4 wait checks. No change to the foreground requirements for input or screen inspection. The measured runs preceded this helper extraction.
+- At 20:07 IST verified the paired browser preview on 127.0.0.1 port 8091 only, with no-store and DENY framing on root, login and Vault. Time-limited server started around 20:07 IST for 90 minutes. Verify availability again before use. No sign-in or hosted writes. The prior zero inventory predates failed picker attempts. Await owner-run read-only inventory from supabase/scripts/vault_storage_inventory.sql before requesting private unlock. Never ask for the passphrase or recovery key.
+
+## 14 December 2026 · Android PDF retest
+
+- Owner confirmed fresh project inventory PASS and all three counters zero. Reverified the staged PDF hash. Owner then confirmed a single item visible and previewable on 78dbac37 after the picker flow. No private screen inspection. Preserve that object until the browser export is checked. Do not repeat upload or setup.
+- Added vault-interop.test.mjs to compare Node crypto with Web Crypto, Unicode normalization and byte-exact bidirectional synthetic transfers against a disposable backend. Full suite 227/227, TypeScript passed. Paired browser confirmation and final project inventory remain distinct.
+
+- Paired test. Owner confirmed the PDF listed on the PC. The downloaded LifeOSQA644e5b3bd14.pdf was absent before export and matched the 769-byte reference SHA-256 afterward. Browser integration could not attach to the authenticated tab. The empty helper working directory was removed. Created an empty Documents/LifeOS-Transfer-78dbac37 folder on Android solely for the reverse PNG export. Never inspect other files. Await PNG confirmation before proceeding.
+
+- Owner initially identified the reverse upload as PNG but confirmed the export was JPEG. The 752-byte vault-synthetic-color-grid.jpg created in phone Downloads at 20:26 IST matched the reference SHA-256. The dedicated PNG folder was empty. No additional image requested. Removed only the verified phone PDF and JPEG, empty created export directory and verified PC PDF copy. Source fixtures retained.
+- Local delete confirmation now shows title, document filename or note type and byte size. The body of a note stays hidden. Eight keyboard cancellation checks passed in Edge across synthetic PDF, JPG, PNG and Unicode note. Android Hermes and 28 web routes passed. This change is local and does not modify the installed APK or running preview. Awaiting owner verification of the hosted note and cleanup.
+
+**14 December 2026 · OnePlus 13R, preview 78dbac37** · The owner verified biometric unlock after enabling it. The 769-byte PDF transferred from Android to web and the 752-byte JPEG from web to Android. Both exports matched the reference SHA-256. An Android secure note appeared on the web. Exact hosted Unicode content was not separately confirmed. Project inventory started and ended at zero bytes, zero objects and zero unverifiable sizes. The intermediate 1,577 bytes matched the two remaining test documents, which the owner then deleted through LifeOS. No direct Storage deletions or account reset. See the [runtime report](ANDROID_RUNTIME_TEST_REPORT.md).
+
+- Finance classification now has minimum 48-unit rule and removal controls. Edge previously measured 45 and 23 px respectively. The 320 px browser regression passed all five targets, reload, cancelled reset, removal, confirmed reset and zero simulated database writes. Current source passed TypeScript, 227 client tests, two export guards, 28 web routes, Android Hermes and the isolated Edge functional run. Local changes since the APK include cleanup safeguards, the target-specific Cancel-first dialog and classification sizing. No additional build submitted.
+
+## 14 December 2026 · 012 rehearsal and regression diagnosis
+
+- Added supabase/tests/hosted_statement_012_checks_readonly.sql and local pre/post coverage. A failed run came from the older 010 drift simulation modifying the randomly lowest UUID in the main fixture. Verified the synthetic posted 20,000-minor transfer had the drift marker before later assertions. Moved those mutations to a template clone and rechecked the canonical fixture. The original rollback assertion and migration remain unchanged.
+- Two subsequent fresh disposable PostgreSQL runs passed through 012 with offline replay. The extended run rejected both a wrong digest and all seven expected diagnostic groups in another disposable copy. Rechecked canonical data afterward. For Windows use a child pwsh with Start-Process -WindowStyle Hidden and separate output and error redirection when running the isolated harness. Do not pipe the whole script through a parent PowerShell process.
+- Candidate digest E7F21C3793AAC95143F597D7BCE0CDDB83AF70A87C7E0C36124E7F3AF8055FF2. See STATEMENT_IMPORT.md. No hosted preflight, backup, migration, import, publication or additional EAS build performed.
+
+- Extended the local harness to dump a synthetic 011 database, check its SHA-256, restore into a separate empty database, compare baseline fingerprints and upgrade only that restore. A first attempt stopped at the offline replay fixture name guard. The test now accepts the optional exact _restore011 suffix while retaining the fixed loopback endpoint. A fresh run passed everything and the source 011 fingerprint remained unchanged.
+- Added explicit BeforeStatement012 and VerifyStatement012Snapshot modes to the existing TLS backup script. Tested the checkpoint parser in both PowerShell editions with a valid round trip and 14 rejection cases. The existing TLS unit regression passed. No hosted script execution. Real 012 approval still requires linked history, owner-run backup with managed dependencies accounted for, isolated rehearsal and an approved quiet window.
+
+- Latest complete run exited 0 with the 012 checkpoint tests, TLS diagnostics, synthetic backup restore, seven negative groups, 250-row capacity case (746 ms confirmation and 416 ms rollback on this machine), 251 rejection, repeated requests, restored ledger balance and SQLite restart replay. Whitespace check passed. No production timeout claim.
+- The paired loopback server was closed after hosted cleanup. A temporary wake-only ADB process for the owner-requested eight-minute intervals started at 20:41 IST. Three successful signals observed through 20:56:59. No timeout, security or unlock settings changed. The temporary job is bounded to 12 sends, stopping on disconnect or error.
+
+## 14 December 2026 · forecast privacy and acceptance prerequisites
+
+- Removed notes and revisions from forecast reads. Shared movement validation projects only required fields. Full ledger reads still validate note and revision. Added tests for projection, malformed input, complete coverage, partial pages and duplicate rows. TypeScript, 228 client tests, 28 web routes, isolated Edge and Android Hermes passed. No new APK.
+- The expected supabase/.temp/project-ref, LOCALAPPDATA LifeOS project CA and standard PostgreSQL 17 client set are absent on this workstation. Do not infer a valid hosted link, use the synthetic 16 client for a hosted checkpoint, disable TLS or request secrets in chat. Owner access is needed to verify the linked project and official certificate and privately authenticate the backup. No hosted migration or publication authorized.
+- Owner asked for eight-minute wake signals to continue while away. First process 77169 covers through 22:09 IST. Continuation 54484 is scheduled to begin at 22:16:59 IST only while the same phone remains connected. It stops on disconnect or the end-wake-dec14-2041.flag in the temporary lifeos-tools directory. Stop the continuation when the owner returns. Fourth signal confirmed at 21:04:59 IST. No device settings changed.
+
+## 14 December 2026 · backup workstation
+
+- Both owner-requested temporary phone wake sessions exited and were collected. No wake schedule remains.
+- Verified publisher SHA-256 checksums for EDB Windows PostgreSQL 17.12-4 and Supabase CLI 3.6.0. Used only client binaries and supporting DLLs under LOCALAPPDATA/LifeOS/tools, no service or global PATH change. All three clients returned version 17.12. Staged the owner-supplied dashboard certificate at LOCALAPPDATA/LifeOS/certs/supabase-ca.crt. Direct IPv6 verify-full reached the password challenge with credentials disabled. This test did not authenticate or run an SQL query.
+- Backup script supports the portable path and optional UseLinkedDirectHost only with the project-pinned statement 012 modes. No credentials in commands or chat. TLS and checkpoint unit tests passed. Login and backup verification are independent.
+
+- Supabase CLI login verified and project linked successfully. Confirmed local and hosted 001–011 match and 012 alone is pending. Hosted PostgreSQL 17.12 reported 13,653,683 bytes and zero Storage objects. The read-only CLI query using the preflight CTE from hosted_statement_012_checks_readonly.sql passed all groups. The native backup helper repeats verification with its own session settings and password prompts. No migration applied.
+Owner paused until tomorrow. Project linked and read-only preflight passed. Windows PowerShell backup script reported no complete client set despite portable pg_dump 17.12 running individually. Diagnose discovery before retry. No verified hosted backup or migration.
+
+## 2026-12-14 IST · Offline backup readiness
+
+- Owner shell previously failed client discovery. Could not reproduce from the home directory under Windows PowerShell or pwsh. Both found 17.12 for psql, pg_dump and pg_restore. Added -CheckPrerequisitesOnly and documented the offline invocation in STATEMENT_IMPORT.md. The interactive 012 path also checks matching client versions.
+- Added private schema and 25 public table definition/data checks before 012 checkpoint creation. All 102 omitted/duplicate cases rejected and 14 prior checkpoint negative cases passed. The initial test ran too early and correctly rejected missing Vault tables. Moved to the 011 source before the separate full restore.
+- Fresh loopback PostgreSQL 16 run with -IncludeOfflineReplay and -ApplicationClientBin pointing at the per-user LifeOS PostgreSQL 17 bin passed. Custom public/private archive listed and decompressed, full synthetic 011 restore and 012 rehearsal passed, 250/251 boundaries, rollback and duplicate replay passed. This does not prove hosted recovery.
+- Resume with the owner present for private interactive backup. Verify checkpoint and hashes before separate migration approval. No hosted writes, phone access, builds or publishing in this pass.

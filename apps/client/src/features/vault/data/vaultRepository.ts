@@ -1,4 +1,5 @@
 import * as Crypto from "expo-crypto";
+import { readVaultCiphertext, vaultUploadBody } from "./vaultBinary.ts";
 import { supabase } from "@/infrastructure/supabase/client";
 import { withRequestDeadline } from "@/shared/utils/withRequestDeadline";
 import { isCompleteVaultList } from "../domain/vaultContract";
@@ -69,7 +70,12 @@ const vaultBackend: VaultBackend = {
     const listing = name === "list_vault_entries" || name === "list_vault_folders";
     const result = await settle(name, backend().rpc(name, args, listing ? { count: "exact" } : undefined));
     if (result.error) {
-      const allowed = rpcMessage(result.error);
+      // PostgREST resolves failed fetches with status 0 and an empty database code.
+      // A failed bootstrap cannot verify credentials. Keep write reconciliation separate.
+      const bootstrap = name === "get_vault_envelope" || name === "get_vault_usage";
+      const allowed = bootstrap && result.status === 0
+        ? "VAULT_CONNECTION_FAILED"
+        : rpcMessage(result.error);
       const error = new VaultActionError(allowed ?? safeErrorCode(result.error));
       console.error("[vault] rpc_failed", { operation: name, code: error.code });
       throw error;
@@ -78,9 +84,9 @@ const vaultBackend: VaultBackend = {
     return result.data;
   },
   async upload(storageKey, ciphertext) {
-    const body = new Blob([ciphertext.slice().buffer as ArrayBuffer], { type: "application/octet-stream" });
+    const body = vaultUploadBody(ciphertext);
     const result = await settle("upload_ciphertext", backend().storage.from(VAULT_BUCKET).upload(storageKey, body, {
-      contentType: "application/octet-stream", cacheControl: "no-store", upsert: false,
+      contentType: "application/octet-stream", headers: { "cache-control": "no-store" }, upsert: false,
     }));
     if (result.error) {
       const error = new VaultActionError(safeErrorCode(result.error));
@@ -95,7 +101,7 @@ const vaultBackend: VaultBackend = {
       console.error("[vault] storage_failed", { operation: "download_ciphertext", code: error.code });
       throw error;
     }
-    return new Uint8Array(await result.data.arrayBuffer());
+    return settle("read_ciphertext", readVaultCiphertext(result.data));
   },
   async remove(storageKeys) {
     if (storageKeys.length !== 1 || !/^[0-9a-f-]{36}\/[0-9a-f-]{36}$/i.test(storageKeys[0])) throw new VaultActionError("INVALID_VAULT_STORAGE_KEY");

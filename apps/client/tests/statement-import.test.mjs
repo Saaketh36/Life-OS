@@ -4,6 +4,9 @@ import { readFile } from "node:fs/promises";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import * as XLSX from "xlsx";
 import {
+  STATEMENT_LIMITS,
+  STATEMENT_PICKER_TYPES,
+  detectStatementFormat,
   detectDuplicateCandidates,
   findTransferCandidates,
   normalizeStatementRows,
@@ -35,8 +38,23 @@ async function extractXlsx(bytes, sheetIndex) {
   return { sheetNames: workbook.SheetNames, date1904: Boolean(workbook.Workbook?.WBProps?.date1904), rows };
 }
 
+test("CSV record terminators preserve row numbers and do not consume the row limit", async () => {
+  const parse = text => parseCsvStatement(new TextEncoder().encode(text));
+  for (const newline of ["\n", "\r\n"]) {
+    const body = ["Date,Amount", "", "2026-10-02,42"].join(newline);
+    const parsed = await parse(body + newline);
+    assert.deepEqual(parsed.rows, (await parse(body)).rows);
+    assert.equal(parsed.rows.length, 3);
+    assert.equal(parsed.rows[2][1], "42");
+    const full = "Date,Amount" + newline + ("2026-10-02,42" + newline).repeat(STATEMENT_LIMITS.csvRows - 1);
+    assert.equal((await parse(full)).rows.length, STATEMENT_LIMITS.csvRows);
+    await assert.rejects(parse(full + "2026-10-03,43" + newline), /row, column or cell limit/);
+  }
+});
+
 test("synthetic CSV parses and normalizes exact rupees to paise", async () => {
   const parsed = await parseCsvStatement(await fixture("inr-standard.csv"));
+  assert.equal(parsed.rows.length, 5);
   const rows = normalizeStatementRows(parsed);
   assert.equal(rows.length, 4);
   assert.deepEqual(rows.map(row => [row.bookingDate, row.side, row.amountMinor, row.error]), [
@@ -85,6 +103,7 @@ test("unrecognized CSV headers remain available for manual header and column map
 
 test("synthetic XLSX validates its package and preserves numeric Excel dates", async () => {
   const parsed = await parseXlsxStatement(await fixture("statement-xlsx.xlsx"), 1, extractXlsx);
+  assert.equal(parsed.rows.length, 5);
   const rows = normalizeStatementRows(parsed);
   assert.equal(rows.length, 4);
   assert.equal(rows[0].bookingDate, "2026-10-02");
@@ -110,6 +129,7 @@ test("synthetic PDF positioned text lines map to the same normalized movements",
   const raw = (await parseCsvStatement(await fixture("inr-standard.csv"))).rows;
   const pages = [{ page: 1, items: raw.map((cells, index) => ({ text: cells.join(" | "), x: 20, y: 700 - index * 18, end: true })) }];
   const parsed = parsePdfStatementPages(pages);
+  assert.equal(parsed.rows.length, 5);
   const rows = normalizeStatementRows(parsed);
   assert.equal(rows.length, 4);
   assert.deepEqual(rows.map(row => [row.bookingDate, row.side, row.amountMinor]), [
@@ -154,4 +174,16 @@ test("XLSX package checksum mismatches are rejected before SheetJS parses the wo
   }
   assert.equal(found, true);
   await assert.rejects(parseXlsxStatement(bytes, 1, extractXlsx), /disagree|checksum/);
+});
+
+test("Android CSV aliases are selectable without relaxing file validation", () => {
+  assert.deepEqual(STATEMENT_PICKER_TYPES.filter(type => type.startsWith("text/")), [
+    "text/csv", "text/comma-separated-values",
+  ]);
+  assert.ok(!STATEMENT_PICKER_TYPES.some(type => type.includes("*")));
+  const bytes = new TextEncoder().encode("Date,Amount\n2026-01-01,1.00");
+  assert.equal(detectStatementFormat(bytes, "sample.CSV"), "csv");
+  assert.throws(() => detectStatementFormat(bytes, "sample.txt"));
+  assert.throws(() => detectStatementFormat(new TextEncoder().encode("%PDF-1.7"), "sample.csv"));
+  assert.throws(() => detectStatementFormat(Uint8Array.of(80,75,3,4), "sample.csv"));
 });

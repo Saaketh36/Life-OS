@@ -1,5 +1,5 @@
 # API contracts and access patterns
-Planned contract v1. No endpoint currently exists. JSON money and aggregate byte counts are decimal integer strings; UUIDs are strings and timestamps RFC3339 UTC. Dates are YYYY-MM-DD. Client transport must validate response shapes.
+This document preserves the proposed API design. See the [V1 RPC map](docs/architecture/V1_IMPLEMENTATION.md) for implemented operations and draft import methods. Follow the migration SQL and client validators for actual wire formats. Finance money uses decimal integer strings in paise. Vault byte counts are bounded integers.
 
 ## Routing
 | Operation | Access path |

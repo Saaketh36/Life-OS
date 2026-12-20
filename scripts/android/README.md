@@ -1,13 +1,13 @@
 # LifeOS Android Runtime Helpers
 
-Windows PowerShell 5.1-compatible, package-scoped diagnostics for the authorized LifeOS Android device. Build 9 was verified and installed in place for the 2 December 2026 runtime investigation; sanitized startup, UI, navigation and Vault timing checks were run. These scripts never uninstall LifeOS or clear its data.
+Windows PowerShell 5.1-compatible, package-scoped diagnostics for the authorized LifeOS Android device. See the [runtime report](../../docs/architecture/ANDROID_RUNTIME_TEST_REPORT.md) for tested builds. These scripts never uninstall LifeOS or clear its data.
 
 ## Safety rules
 
 - Default ADB path is `C:\Projects\LifeOS\platform-tools\adb.exe`; pass `-AdbPath` if it changes.
 - Connect and authorize exactly one device or pass `-Serial`. Scripts do not print serials.
-- Install is refused unless Android SDK `aapt` can verify the APK package is `com.lifeos.personal` and that package is already installed. Installation uses `adb install -r`; Android enforces signing compatibility.
-- Google Android Build Tools 37.0.0 `aapt.exe` is available locally at `C:\Projects\LifeOS\.runtime\android-build9\tools\extracted\android-37.0\aapt.exe`; its archive checksum was checked against Google's SDK package index. Add its directory to the current PowerShell `PATH` when using the installer.
+- Install is refused unless Android SDK `aapt` can verify the APK package is `com.lifeos.personal` and that package is already installed. Installation uses `adb install -r`; Android enforces signing compatibility. The installer pins the selected device and verifies that its single installed base APK has the same SHA-256 as the local file before reporting success.
+- Use a verified Android SDK aapt executable. See the [current paths and installation checks](../../ANDROID_REGRESSION_CHECKLIST.md#installation-and-evidence). The older default ADB path above is absent on this workstation. Pass the verified executable with `-AdbPath`.
 - Startup uses `am force-stop` only and starts `com.lifeos.personal/.MainActivity` explicitly. It never clears app data, uninstalls, or changes app permissions.
 - Screenshots require `-AllowSensitiveContent`, check LifeOS foreground before/after capture, refuse overwrite and network output paths, and delete the temporary device copy. Keep screenshots local and private.
 - UI hierarchy is parsed in a temp file. Only node count and exact static navigation labels (`Home`, `Dashboard`, `Finance`, `Vault`, `Settings`) are reported; raw hierarchy is deleted and never printed.
@@ -69,3 +69,26 @@ Run the UI scripts only while LifeOS is on screen. `Test-LifeOSNavigation.ps1` t
 7. Generate the sanitized report. Review screenshots locally and exclude them from the report unless the owner explicitly requests them.
 
 The exact installed EAS build identity cannot be inferred from Android package metadata alone. Record the EAS build ID and APK SHA-256 separately from owner-visible EAS/APK details; do not fabricate either from version code.
+
+## Local Android configuration check
+
+From C:\Projects\Life-OS\apps\client run the following after installing locked dependencies.
+
+```powershell
+node scripts/check-android-prebuild.mjs
+```
+
+The check creates a disposable project, links installed dependencies, runs Expo prebuild offline without installing packages and verifies the generated package, backup policy and SQLCipher property. On Windows it converts absolute glob separators to forward slashes inside the child process to avoid a stall during SDK 58 package renaming. It leaves app sources and installed dependencies untouched.
+
+### Updated preview acceptance
+
+1. Confirm the existing package, signer and version before an authorized in-place update. Never clear app data. Use synthetic records throughout.
+2. Repeat the Vault setup and recovery checks, then export and restore a synthetic note and PDF. Verify a damaged copy is rejected with existing items unchanged.
+3. Load Finance online. Disable connectivity and save one expense on device. Compare the unconfirmed total and confirmed balance. Force-stop and reopen, then verify the pending item after session restoration.
+4. Reconnect and verify one matching server entry, including after retry. Confirm the snapshot refreshes. Test a lost response and archived category separately with controlled fixtures.
+5. Repeat offline entry, review the sign-out warning, then sign out retaining pending data. A second authorized test account must see neither the original snapshot nor pending row. Reauthenticate as the original owner and verify exactly one posting.
+6. Check the compiled manifest and backup exclusions. Verify storage failure retains the form on a disposable emulator only. Keep test amounts, credentials, keys and document content out of logs.
+
+### Verify preview storage packaging
+
+In PowerShell 7 run `./scripts/android/Test-LifeOSApkStorage.ps1 -ApkPath <preview.apk> -AaptPath <aapt.exe>` from the repository root. It checks the application ID, disabled backup, compiled cloud and device-transfer policies, and SQLCipher markers across packaged SQLite libraries. Changes in compiled backup rules require review. Verify actual encrypted storage, restart and replay separately on a test device.

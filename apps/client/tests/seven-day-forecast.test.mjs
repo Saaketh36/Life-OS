@@ -31,3 +31,14 @@ test('rejects malformed money and timezone input',()=>{
  assert.throws(()=>calculateSevenDayForecast({transactions:[{kind:'expense',status:'posted',amount_minor:'9e3',occurred_at:'2026-11-25T00:00:00Z'}],actualBalanceMinor:'100',timezone:'Asia/Kolkata',asOf,completeHistory:true}));
  assert.throws(()=>calculateSevenDayForecast({transactions:[],actualBalanceMinor:'100',timezone:'Not/A_Zone',asOf,completeHistory:true}));
 });
+
+test("forecast rows exclude private text while ledger reads still require revision and note", async () => {
+  const { parseFinanceSection, parseForecastRows } = await import("../src/features/finance/data/financeContract.ts");
+  const row = { id: "synthetic", kind: "income", amount_minor: "100", status: "posted", occurred_at: asOf.toISOString() };
+  assert.deepEqual(parseForecastRows([{ ...row, amount_minor: 100, note: "private", revision: 1 }]), [row]);
+  assert.deepEqual(parseForecastRows([row]), [row]);
+  assert.throws(() => parseFinanceSection("transactions", [row]));
+  for (const invalid of [null, {}, [{ ...row, amount_minor: 0.5 }], [{ ...row, status: "unknown" }], [{ ...row, occurred_at: "bad" }]]) {
+    assert.throws(() => parseForecastRows(invalid));
+  }
+});

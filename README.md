@@ -1,11 +1,46 @@
 # LifeOS
-**Your life. One space.**
 
-LifeOS is a personal Android-first workspace for finances, documents and privacy-preserving reminders, with a responsive laptop companion. One shared Expo application, one authoritative PostgreSQL database, and a ₹0 infrastructure target.
+An Android-first personal workspace for tracking money, reviewing upcoming payments and keeping encrypted documents. The Expo client also runs in a desktop browser. Finance uses integer paise, and the Vault encrypts content and metadata on the client.
 
-## Current state — 2 December 2026
+**V1 is in acceptance testing.** The web client has been exercised locally. The Android previews and the working tree differ. Check [live progress](LIVE_PROGRESS.md) for the current task and [engineering notes](PROGRESS.md) for build identifiers, deployment history and remaining approvals.
 
-The owner reports Digital Vault migration 011 deployed and its read-only postcheck passed. DV-BUG-001 remains open while the owner reports Android diagnostic build 9 submission; an EAS status query is currently blocked by DNS and the build state is unverified. The audit and release evidence are in the [Vault security report](docs/architecture/VAULT_SECURITY_REPORT.md), [release runbook](docs/architecture/VAULT_RELEASE.md) and [progress log](PROGRESS.md). Hosted synthetic Storage and physical runtime validation remain open.
+![Financial reports in a local Edge session using synthetic data](docs/design/reports-desktop.png)
+
+[View the narrow layout](docs/design/reports-narrow.png) · [See the implementation map](docs/architecture/V1_IMPLEMENTATION.md) · [Review local evidence](docs/architecture/V1_VALIDATION.md)
+
+## What you can do
+
+- **Home** shows cash flow, budgets, recent activity and in-app reminders. Hide balances to suppress sensitive details. Vault storage is checked on demand.
+- **Finance** tracks transactions, accounts, categories, recurring payments and goals. Review a category suggestion before accepting it. Explore monthly trends, export filtered CSV files and inspect a seven-day estimate.
+- **Vault** protects documents and notes with a passphrase and a separate recovery key. Review expiry dates while unlocked. Keep your recovery key outside the app.
+- **Offline expenses** on Android use an encrypted, owner-specific queue. Check pending status before entering an expense again. Other operations may require a connection.
+
+Statement review accepts CSV, XLSX and text-based PDF files. Hosted confirmation and rollback depend on draft migration 012. Keep testing those operations in a disposable environment until the hosted migration is approved and verified.
+
+## Local development
+
+Use Node.js 24 with npm. From a fresh checkout, run these commands in PowerShell.
+
+```powershell
+Set-Location apps/client
+npm ci
+npm run typecheck
+node --test --test-concurrency=3 tests/*.test.mjs
+```
+
+The lockfile includes the SheetJS distribution. If the package host is unavailable, restore access to that source before installing. Keep the pinned version and integrity metadata.
+
+For an interactive browser session, use an isolated development Supabase project with the expected schema. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in your shell or an ignored `apps/client/.env.local`. Both values ship in the bundle. Use only the project's public client key. Never put a privileged key, database password, Vault key or real statement into the client.
+
+```powershell
+npm run web
+```
+
+The web server is for local development. For tests that need no Supabase account, use the [isolated verification procedure](docs/architecture/V1_VALIDATION.md). Android uses custom native code and SQLCipher, so use an approved native build for device acceptance. See the [Android checklist](ANDROID_REGRESSION_CHECKLIST.md) and [deployment guide](docs/architecture/DEPLOYMENT.md).
+
+## Release boundaries
+
+The owner confirmed hosted migrations through 011 and the Vault postcheck. Physical setup, relocking and passphrase unlock passed on earlier previews. Hosted file interoperability and cleanup, import deployment, Android acceptance and publication remain open. Production operations, EAS submissions and publication have separate approval gates. The cost target remains ₹0.
 
 ## Read in this order
 1. [Project context and decision status](PROJECT_CONTEXT.md)
@@ -26,10 +61,3 @@ The owner reports Digital Vault migration 011 deployed and its read-only postche
 - [Architecture decision records](docs/decisions/ADR.md)
 - [Verified source register](docs/requirements/SOURCES.md)
 - [Contribution rules](CONTRIBUTING.md) and [change log](CHANGELOG.md)
-
-## Viewing the package
-Open Markdown in a preview that supports Mermaid. Open `docs/design/WIREFRAMES.html` in a browser for the self-contained design boards; no server or dependency installation is needed. These are annotated design artifacts with synthetic data, not an application prototype.
-
-## Implementation boundary
-Implementation follows the approved V1 sequence in ROADMAP.md. Phase 4 is Smart Reminders & Insights; configurable automation is deferred to V2. Phase 3.5 Intelligent Statement Import is a proposal pending Sol's financial-integrity review. External service setup, real device tests and production deployments are reported only when verified. Classical ML is limited to user-confirmed hybrid expense classification; statistical forecasting is limited to transparent seven-day estimates. No SLMs, LLMs, Ollama, RAG, agentic AI or paid infrastructure.
-

@@ -47,6 +47,20 @@ function Assert-LifeOSInstalled {
   if (-not ($paths | Where-Object { $_ -match '^package:' })) { throw 'LifeOS is not installed on the authorized device.' }
 }
 
+function Get-LifeOSInstalledApkHash {
+  param([string]$Serial)
+  $paths = @(Invoke-LifeOSAdb -Serial $Serial -Arguments @('shell','pm','path',$script:LifeOSPackageName))
+  if ($paths.Count -ne 1 -or [string]$paths[0] -cnotmatch '^package:(/data/app/[-A-Za-z0-9_=~./]+/base\.apk)$') {
+    throw 'Expected a single installed LifeOS base APK. Cannot verify this installation.'
+  }
+  $baseApk = $Matches[1]
+  $digest = @(Invoke-LifeOSAdb -Serial $Serial -Arguments @('shell','sha256sum',$baseApk))
+  if ($digest.Count -ne 1 -or [string]$digest[0] -notmatch '^([a-f0-9]{64})\s+') {
+    throw 'Could not read the installed LifeOS APK digest.'
+  }
+  return $Matches[1].ToUpperInvariant()
+}
+
 function Get-LifeOSVersion {
   param([string]$Serial)
   Assert-LifeOSInstalled -Serial $Serial
@@ -60,13 +74,19 @@ function Get-LifeOSVersion {
   return [pscustomobject]@{ Package = $script:LifeOSPackageName; VersionName = $versionName; VersionCode = $versionCode }
 }
 
+function Get-LifeOSWindowFocus {
+  param([string[]]$Lines)
+  # Other apps, the IME and lock screen can appear above the resumed activity.
+  # A list of windows is not evidence of input focus.
+  $focus = @($Lines | Where-Object { $_ -cmatch '^\s*mCurrentFocus=' })
+  if ($focus.Count -ne 1 -or $focus[0] -cnotmatch '^\s*mCurrentFocus=Window\{[^}]*\bu\d+\s+([A-Za-z0-9_.]+)/') { return '' }
+  return $Matches[1]
+}
+
 function Get-LifeOSForegroundPackage {
   param([string]$Serial)
-  $lines = @(Invoke-LifeOSAdb -Serial $Serial -Arguments @('shell','dumpsys','window','windows'))
-  foreach ($line in $lines) {
-    if ([string]$line -match '\bu\d+\s+([A-Za-z0-9_.]+)\/') { return $Matches[1] }
-  }
-  return ''
+  $lines = @(Invoke-LifeOSAdb -Serial $Serial -Arguments @('shell','dumpsys','window','displays'))
+  return Get-LifeOSWindowFocus -Lines $lines
 }
 
 function Assert-LifeOSForeground {
@@ -115,4 +135,14 @@ function Get-LifeOSUiDocument {
     Remove-Item -LiteralPath $localPath -Force -ErrorAction SilentlyContinue
     try { [void](Invoke-LifeOSAdb -Serial $Serial -Arguments @('shell','rm','-f',$remotePath)) } catch { }
   }
+}
+
+function Wait-LifeOSLaunchFocus {
+  param([string]$Serial)
+  # Android can finish the timed launch before transferring focus.
+  for ($attempt = 0; $attempt -lt 5; $attempt++) {
+    if ((Get-LifeOSForegroundPackage -Serial $Serial) -eq $script:LifeOSPackageName) { return }
+    Start-Sleep -Milliseconds 300
+  }
+  Assert-LifeOSForeground -Serial $Serial
 }

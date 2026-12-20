@@ -149,3 +149,51 @@ Treat content as inert text. For XLSX reject mapped formula cells even if they c
 > Add migration 012 as specified. Preserve the deployed 001–011 files, the existing API contract and one Finance ledger. Use the owner-scoped guard, generation, idempotency, live source claims and one atomic confirmation/rollback. Reuse existing create/void and audit behavior, revalidate server-side, keep draft files and rows on-device, and preserve the classifier profile. Refresh existing Finance and Dashboard views from the same ledger.
 >
 > Run parser, resource/security, owner isolation, local transport, concurrency, rollback and Finance/Vault regressions. Close mandatory runtime gates before enabling Statement Import. Defer legacy XLS, protected PDFs and extra profiles if they are not proven. OCR, universal PDF and generative AI remain deferred. Protect the active diagnostic APK and production data. Use a separately authorized build and the owner's migration approval procedure.
+
+## Migration 012 release procedure — 12 December local checkpoint
+
+The isolated Windows PostgreSQL 16.6 harness passed through 012, including a post-import edit that correctly blocked rollback. The harness provisions a synthetic auth and Storage environment. Keep all fixture SQL on the isolated cluster.
+
+1. Verify project reference ifyauujemdbwyybemkhw, free capacity and linked migration history. Require the exact immutable sequence 001–011. Stop on any unexpected pending file, existing import objects or unexplained drift. Record the SHA-256 of 202612020012_finance_statement_import.sql.
+2. Follow the TLS, backup integrity and inventory procedure in docs/architecture/VAULT_RELEASE.md. Verify a fresh backup by restoring into isolation. Record aggregate row counts and fingerprints for the existing Finance ledger, audit, balances, profiles, classification model, Vault keys, quota and Storage inventory. Keep credentials, exports and row contents outside version control.
+3. Apply the exact candidate to the isolated restore. Compare existing data and check legacy Finance write/replay behavior. Review the six replacement Finance RPCs, owner locks, private helper grants, trigger coverage and the five new import RPCs. Run the linked migration dry run and confirm only 012 is pending. Finish physical parser and configured application acceptance before rollout.
+4. Present the candidate digest, backup verification, dry run, compatibility results and lock risks to the owner. Obtain explicit approval for this production migration. Coordinate a quiet write window and recheck baselines immediately before applying the approved file.
+5. Verify 012 appears once, all prior versions remain, and preexisting data fingerprints match before any synthetic writes. Check RLS on batches, sources and rows, denied direct client table access, denied anonymous execution, authenticated import RPC access and private helper isolation. Use the development owner for authorized synthetic smoke tests. Check duplicate replay, history, reports, dashboard refresh, rollback and unrelated balances.
+6. On discrepancies, suspend import use, preserve evidence and review a forward repair. A batch rollback only compensates eligible ledger entries. Production restoration, destructive cleanup and corrective migrations require separate approval.
+
+### Read-only checks for 012 · 14 December 2026
+
+The owner-operated [TLS backup script](supabase/scripts/backup_hosted_before_004_009.ps1) supports `-BeforeStatement012` for preflight and `-VerifyStatement012Snapshot <path-to-statement-012-checkpoint.json>` for postflight. Use the same verified project CA and PostgreSQL 17 client prerequisites as migration 011. Keep the checkpoint beside the private archive and verify the SQL candidate hash against the reviewed release. Neither mode applies migrations.
+
+From the repository root, check the linked project, local CA format and matching client versions without prompting or connecting.
+
+~~~powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\supabase\scripts\backup_hosted_before_004_009.ps1 -BeforeStatement012 -UseLinkedDirectHost -CheckPrerequisitesOnly
+~~~
+
+The offline check does not verify server reachability or create a checkpoint. For an authorized interactive backup, omit only the final switch and enter the database password privately at the native prompt. Stop if the script does not report BACKUP VERIFIED. Keep the private archive and checkpoint outside Git.
+
+The 012 archive check requires the private schema plus the definition and data section of each of the 25 public tables in the preflight fingerprint. Managed Auth and Storage are outside this dump. The loopback harness accepts an optional -ApplicationClientBin directory to exercise the same archive format and inventory with the intended client tools. The separate full synthetic restore supplies dependencies for the migration rehearsal.
+
+Preflight reads existing records and writes an access-restricted public/private application schema archive outside the checkout. It checks archive readability and records file digests for the archive, migration and verifier. A digest binds these files to the checkpoint but does not authenticate the checkpoint itself. Preserve an independent record of approved hashes. The dump excludes auth, managed Storage tables and Storage object bytes. A hosted rehearsal needs an isolated compatible environment with the managed dependencies and migration history. The synthetic restore test uses its own full local database and cannot replace a verified hosted restore.
+
+Postflight validates the linked project, backup, migration and verifier digests before the read-only comparison. The checkpoint carries a single digest covering data and the six existing Finance write contracts. Reject any unexplained change and keep imports disabled until a separate review. Never paste credentials into chat, command arguments or reports.
+
+Use [the statement verifier](supabase/tests/hosted_statement_012_checks_readonly.sql) with psql against an already verified connection. It starts a read-only repeatable-read transaction. The helper does not apply a migration, create a backup, identify the project or check free capacity. Keep the preflight digest private. Compare results from the same database with writes paused. Changes made by another client or a background service can also change the digest.
+
+```powershell
+# Preflight while 011 is current. Read the single result before continuing.
+psql -X -qAt -v ON_ERROR_STOP=1 -v phase=pre -v baseline_data= -f supabase/tests/hosted_statement_012_checks_readonly.sql
+# Postflight only on a separately upgraded copy or after an approved migration.
+$baseline = Read-Host 'Preflight digest for this database'
+if ($baseline -cnotmatch '^[0-9a-f]{64}$') { throw 'Invalid digest' }
+psql -X -qAt -v ON_ERROR_STOP=1 -v phase=post -v "baseline_data=$baseline" -f supabase/tests/hosted_statement_012_checks_readonly.sql
+```
+
+Require exit code zero and one row of the form `PASS|<64 hex digits>|none`. A FAIL row can still return process exit code zero. Stop for any other result, an incomplete read or a timeout. Investigate the named check groups without editing hosted records.
+
+The digest covers profiles, preferences, ledger and audit tables, Vault records, Storage metadata, public write contracts and the six original write implementations moved by 012. It does not verify object bytes or device-local classification settings. The catalog checks include the migration sequence, three client-inaccessible import tables with owner policies, private state, five import functions, private helpers, public write grants and the three generation triggers. The isolated harness also executes functional assertions and checks rejection of a wrong digest and seven classes of deliberate drift in a disposable clone. Never run fixture SQL against a linked project.
+
+### Synthetic capacity result · 14 December 2026
+
+[The capacity regression](supabase/tests/statement_import_capacity.sql) runs inside a transaction on the restored local test database. It rejects 251 entries, commits 250 distinct expenses totaling 56,125 paise, retries with the same operation ID and rolls back twice with one rollback ID. The closing ledger balance returned to 80,000 paise. One PostgreSQL 16 run measured 746 ms for initial confirmation and 416 ms for initial rollback. These timings exclude network and client work. The hosted statement timeout remains unverified.

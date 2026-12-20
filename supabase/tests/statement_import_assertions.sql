@@ -76,6 +76,28 @@ begin
  v_detail:=public.get_finance_import_batch(v_batch);
  if jsonb_array_length(v_detail->'rows')<>1 or v_detail#>>'{rows,0,role}'<>'created' then
   raise exception 'Import detail did not record its transaction provenance'; end if;
+ -- Isolate the edit so the ordinary rollback and replay assertions below
+ -- continue to exercise the original, untouched batch.
+ begin
+  select id,revision into strict v_link_tx,v_revision from public.finance_transactions
+   where user_id=v_user and note='Synthetic import assertion' and status='posted';
+  perform public.update_finance_transaction('26000000-0000-4000-8000-000000000009',
+   v_link_tx,v_revision,'expense',12300,v_account,null,v_category,
+   '2026-11-25T08:00:00Z'::timestamptz,'Synthetic owner edit');
+  begin
+   perform public.rollback_finance_import(v_rollback,v_batch);
+   raise exception 'Rollback accepted a post-import edit';
+  exception when serialization_failure then
+   if sqlerrm <> 'ROLLBACK_CONFLICT' then raise; end if;
+  end;
+  if not exists(select 1 from public.finance_transactions where id=v_link_tx and user_id=v_user
+    and status='posted' and revision=v_revision+1 and amount_minor=12300 and note='Synthetic owner edit')
+    or public.get_finance_import_batch(v_batch)->>'state' is distinct from 'committed' then
+   raise exception 'Rejected rollback failed to preserve the edited transaction and batch';
+  end if;
+  raise exception using errcode='ZX001',message='Undo synthetic edit only';
+ exception when sqlstate 'ZX001' then null; end;
+
 
  v_context:=public.get_finance_import_context(jsonb_build_array(
   jsonb_build_object('source_no',1,'account_id',v_account,'format','csv','sheet_index',0,'file_sha256',repeat('a',64),

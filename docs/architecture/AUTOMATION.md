@@ -1,6 +1,6 @@
 # Phase 4 — Smart Reminders & Insights
 
-**Status:** Owner-approved V1 scope (2 December 2026); implementation not started. This document defines boundaries for later work, not implementation authorization.
+**Status:** Partial implementation (12 December 2026). Home evaluates budget thresholds, upcoming recurring expenses and savings milestones. Dismissals are owner-scoped on this device. SecureStore on Android and localStorage in the browser retain up to 20 SHA-256 fingerprints and timestamps for 30 days. The dismissed list only reconstructs currently applicable Finance alerts. Restore removes the fingerprint. History is local and does not sync between devices. Home uses user_preferences.notifications_enabled and the revision-guarded update_preferences RPC. Active balances at zero or below trigger an alert. Configurable thresholds and unusual spending remain open. Expiry details are visible inside the unlocked Vault.
 
 ## V1 behavior
 
@@ -53,3 +53,9 @@ Reintroduction requires a new scope decision and security, financial-integrity, 
 5. Measure whether required capabilities are available at zero cost; make no background-delivery claim before runtime tests.
 6. Test account changes, sign-out, stale data, clock changes, duplicate events, disabled rules and retry behavior.
 7. Update API/schema docs and obtain targeted review before any new migration or external delivery path.
+
+### 14 December · reporting date and private renewals
+
+While Home is visible, check the profile-local date every 30 seconds and on foreground. A changed day triggers one refresh, including after the clock moves backwards. A timezone mismatch between the profile and the period response asks for a fresh read. Local checks do not poll the network when the date stays the same.
+
+The unlocked Vault shows the next 30 days of expiry dates, then past dates, newest expired first. Use an entry's expiry field for a warranty or renewal date. The date is a device-local calendar day. Review opens the existing editor and requires an explicit save. The list is rebuilt from decrypted metadata and disappears on lock. No titles or expiry values go into Finance dismissal history or OS notifications. Background delivery remains unverified.

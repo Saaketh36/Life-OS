@@ -51,3 +51,33 @@ test('a manual category can replace and dismiss a pending suggestion',()=>{
  assert.equal(manual.review.suggestedCategoryId,null);
  assert.equal(canSaveExpenseCategory(manual.review),true);
 });
+
+test("Indic vowel signs distinguish keywords and merchant names",()=>{
+  assert.equal(normalizeExpenseText("దుకాణం"),"దుకాణం");
+  assert.equal(normalizeExpenseText("\u093f"),"");
+  const rules={categories,keywordRules:[{phrase:"दाल",categoryId:"food"}]};
+  assert.equal(suggestExpenseCategory({...rules,description:"दिल"}).categoryId,null);
+  assert.equal(suggestExpenseCategory({...rules,description:"दाल ₹100"}).categoryId,"food");
+  const mappings={categories,merchantMappings:[{merchant:"కళ",categoryId:"travel"}]};
+  assert.equal(suggestExpenseCategory({...mappings,description:"కాళ"}).categoryId,null);
+  assert.equal(suggestExpenseCategory({...mappings,description:"కళ"}).categoryId,"travel");
+});
+
+test("local classifier separates held-out synthetic purchases and abstains on unknowns",()=>{
+  const examples={
+    food:["bakery lunch","cafe dinner","bakery dinner","cafe lunch"],
+    travel:["train ticket","metro fare","metro ticket","train fare"],
+  };
+  const labeledExamples=Object.entries(examples).flatMap(([categoryId,items])=>
+    items.map(description=>({description,categoryId})));
+  const heldOut=[
+    ["bakery cafe","food"],["lunch dinner","food"],["train metro","travel"],["fare ticket","travel"],
+    ["lunch metro",null],["ticket cafe",null],["unlisted shop",null],["payment 9000",null]
+  ];
+  for(const [description,expected] of heldOut){
+    const suggestion=suggestExpenseCategory({categories,labeledExamples,description});
+    assert.equal(suggestion.categoryId,expected,description);
+    assert.equal(suggestion.requiresConfirmation,true);
+    if(expected)assert.equal(suggestion.source,"local_naive_bayes");
+  }
+});

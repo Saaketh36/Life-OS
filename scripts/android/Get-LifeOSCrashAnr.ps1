@@ -15,7 +15,7 @@ $hasNoExitMessage = $false
 foreach ($line in $lines) {
   $lineText = [string]$line
   if ($lineText -match '(?i)no (historical )?(process )?exit (reason|info|records)') { $hasNoExitMessage = $true }
-  foreach ($match in [regex]::Matches($lineText,'(?i)reason\s*[=:]\s*(\d+)')) { $codes += [int]$match.Groups[1].Value }
+  foreach ($match in [regex]::Matches($lineText,'(?i)\breason\s*[=:]\s*(\d+)')) { $codes += [int]$match.Groups[1].Value }
 }
 $parseStatus = if ($codes.Count -gt 0) { 'parsed' } elseif ($hasNoExitMessage) { 'no package exit records reported' } else { 'output format unrecognized or empty; counts unavailable' }
 $countsAvailable = $parseStatus -ne 'output format unrecognized or empty; counts unavailable'

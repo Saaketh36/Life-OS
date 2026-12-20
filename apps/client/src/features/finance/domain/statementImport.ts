@@ -3,6 +3,15 @@ import { Unzip, UnzipInflate, UnzipPassThrough, Unzlib } from "fflate";
 import { SaxesParser } from "saxes";
 import { parseRupeesToPaise } from "./money.ts";
 
+// DocumentsUI on OnePlus exposes .csv as text/comma-separated-values.
+// Picker filters are hints. Extension, signature and size are still checked locally.
+export const STATEMENT_PICKER_TYPES = [
+  "text/csv",
+  "text/comma-separated-values",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/pdf",
+] as const;
+
 export const STATEMENT_LIMITS = {
   csvBytes: 512 * 1024,
   xlsxBytes: 2 * 1024 * 1024,
@@ -154,6 +163,12 @@ export async function parseCsvStatement(bytes: Uint8Array): Promise<ParsedStatem
   const parsed = Papa.parse<string[]>(text, { delimiter: delimiterCounts[0].delimiter, header: false, dynamicTyping: false, skipEmptyLines: false, quoteChar: '"', escapeChar: '"' });
   if (parsed.errors.length) throw new Error("CSV quoting or row structure is malformed. No rows were imported.");
   if (!parsed.meta.delimiter || ![",", ";", "\t"].includes(parsed.meta.delimiter)) throw new Error("Use a comma, semicolon or tab delimited CSV.");
+  // Papa emits an empty record after a final line break. Preserve real blank
+  // lines so review errors still refer to the original statement rows.
+  const last = parsed.data.at(-1);
+  if (text.endsWith(parsed.meta.linebreak) && last?.length === 1 && last[0] === "") {
+    parsed.data.pop();
+  }
   const rows = parsed.data.map(row => row.map(value => String(value ?? "")));
   if (rows.length > STATEMENT_LIMITS.csvRows || rows.some(row => row.length > STATEMENT_LIMITS.columns || row.some(cell => new TextEncoder().encode(cell).length > 1024))) {
     throw new Error("CSV exceeds the supported row, column or cell limit.");
@@ -692,47 +707,5 @@ export function validateStatementPdfEnvelope(bytes: Uint8Array): void {
     } else expanded = compressedLength;
     totalExpanded += expanded;
     if (totalExpanded > 4 * 1024 * 1024) throw new Error("PDF expanded content exceeds the supported limit.");
-  }
-}
-
-export async function extractPdfText(bytes: Uint8Array): Promise<string[][]> {
-  validateStatementPdfEnvelope(bytes);
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const worker = new Worker(new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url), { type: "module" });
-  pdfjs.GlobalWorkerOptions.workerPort = worker;
-  const task = pdfjs.getDocument({ data: bytes.slice(), stopAtErrors: true, useWasm: false,
-    enableXfa: false, useWorkerFetch: false, disableFontFace: true, maxImageSize: 0, verbosity: 0 });
-  try {
-    const pdfDocument = await task.promise;
-    if (pdfDocument.numPages < 1 || pdfDocument.numPages > STATEMENT_LIMITS.pdfPages) throw new Error("PDF page count exceeds the supported limit.");
-    const lines: string[][] = [];
-    let textBytes = 0;
-    for (let pageNo = 1; pageNo <= pdfDocument.numPages; pageNo++) {
-      const page = await pdfDocument.getPage(pageNo);
-      const stream = page.streamTextContent({ includeMarkedContent: false });
-      const reader = stream.getReader();
-      let line: string[] = [];
-      try {
-        while (true) {
-          const next = await reader.read();
-          if (next.done) break;
-          for (const item of next.value.items) {
-            if (!("str" in item)) continue;
-            textBytes += new TextEncoder().encode(item.str).length;
-            if (textBytes > STATEMENT_LIMITS.pdfTextBytes || lines.length > 300) throw new Error("PDF extracted text exceeds the supported limit.");
-            if (!item.str.trim()) continue;
-            line.push(item.str);
-            if (item.hasEOL) { lines.push([String(pageNo), ...line]); line = []; }
-          }
-        }
-      } finally { reader.releaseLock(); }
-      if (line.length) lines.push([String(pageNo), ...line]);
-    }
-    if (!lines.length) throw new Error("PDF has no selectable statement text. Export CSV or XLSX instead.");
-    return lines;
-  } finally {
-    await task.destroy();
-    worker.terminate();
-    pdfjs.GlobalWorkerOptions.workerPort = null;
   }
 }

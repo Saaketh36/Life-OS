@@ -1,5 +1,5 @@
 # Architecture and critical review
-Planning baseline. The system is a modular monolith plus managed services, not microservices.
+See the [V1 implementation map](docs/architecture/V1_IMPLEMENTATION.md) for the current client, offline store and SQL contracts. The topology below also shows deferred V2 services.
 
 ## System topology
 ```mermaid
@@ -7,10 +7,10 @@ flowchart TD
   A["Android app"] --> C["Shared Expo client"]
   W["Laptop browser"] --> C
   C --> S["Supabase Auth and Data API"]
-  C --> F["FastAPI on Render"]
+  C -. "V2 only" .-> F["Proposed FastAPI service"]
   C --> O["Supabase private Storage"]
   S --> P["PostgreSQL and RLS"]
-  F --> P
+  F -. "V2 only" .-> P
   O --> P
   P -. "V2 only" .-> J["Cron and durable work"]
   J -. "V2 only" .-> F

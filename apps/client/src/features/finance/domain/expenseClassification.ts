@@ -41,7 +41,9 @@ export function canSaveExpenseCategory(review: ExpenseCategoryReview): boolean {
 const stopWords = new Set(["a","an","and","at","for","from","in","of","on","the","to","with","via","by","payment","purchase","debit","credit"]);
 
 export function normalizeExpenseText(value: string): string {
-  return value.normalize("NFKC").toLocaleLowerCase("en-IN").replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
+  // Preserve dependent vowel signs within words. A standalone mark is not a keyword.
+  const text = value.normalize("NFKC").toLocaleLowerCase("en-IN");
+  return text.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu)?.join(" ") ?? "";
 }
 
 function tokenize(value: string): string[] {

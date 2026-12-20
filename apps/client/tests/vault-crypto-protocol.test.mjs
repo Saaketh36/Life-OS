@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { randomBytes, pbkdf2Sync, createCipheriv, createDecipheriv, createHash } from "node:crypto";
 import {
@@ -183,3 +184,54 @@ test("plaintext and document key are cleared when decryption finishes after lock
   assert.deepEqual(deliveredPlaintext, new Uint8Array(3));
   assert.deepEqual(entryKey, new Uint8Array(32));
 });
+
+// Exercise the wire format independently of the Node cipher and PBKDF2 APIs.
+// The mobile Expo implementation still needs a physical cross-client check.
+const webCryptoPort = {
+  ...cryptoPort,
+  async derivePassphraseKey(passphrase, salt, iterations) {
+    const bytes = new TextEncoder().encode(passphrase);
+    const key = await crypto.subtle.importKey("raw", bytes, "PBKDF2", false, ["deriveBits"]);
+    return new Uint8Array(await crypto.subtle.deriveBits({
+      name: "PBKDF2", hash: "SHA-256", salt, iterations,
+    }, key, 256));
+  },
+  async encryptAes256Gcm(raw, plaintext, additionalData) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+    const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData }, key, plaintext);
+    const combined = new Uint8Array(iv.length + sealed.byteLength);
+    combined.set(iv);
+    combined.set(new Uint8Array(sealed), iv.length);
+    return combined;
+  },
+  async decryptAes256Gcm(raw, combined, additionalData) {
+    const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+    const iv = combined.subarray(0, 12);
+    return new Uint8Array(await crypto.subtle.decrypt({
+      name: "AES-GCM", iv, additionalData,
+    }, key, combined.subarray(12)));
+  },
+};
+
+for (const [direction, writer, reader] of [
+  ["Node to Web Crypto", cryptoPort, webCryptoPort],
+  ["Web Crypto to Node", webCryptoPort, cryptoPort],
+]) {
+  test(direction + " preserves Vault envelopes, PDF bytes and authenticated metadata", async () => {
+    const file = new URL("../../../docs/test-fixtures/vault-synthetic-one-page.pdf", import.meta.url);
+    const plaintext = new Uint8Array(await readFile(file));
+    const metadataJson = new TextEncoder().encode(JSON.stringify({ title: "Synthetic PDF" }));
+    const password = "synthetic cafe\u0301 fixture";
+    const created = await createVaultKeys(OWNER, password, writer);
+    const envelope = JSON.parse(JSON.stringify(created.envelope));
+    const key = await unlockVaultWithPassphrase(OWNER, password.normalize("NFC"), envelope, reader);
+    const recovered = await unlockVaultWithRecoveryKey(OWNER, created.recoveryKey, envelope, reader);
+    assert.deepEqual(key, created.masterKey);
+    assert.deepEqual(recovered, key);
+    const sealed = await encryptVaultEntry(OWNER, ENTRY, created.masterKey, plaintext, metadataJson, writer);
+    assert.deepEqual(await decryptVaultEntry(OWNER, ENTRY, recovered, sealed, reader), { plaintext, metadataJson });
+    sealed.payload[sealed.payload.length - 1] ^= 1;
+    await assert.rejects(decryptVaultEntry(OWNER, ENTRY, key, sealed, reader), /VAULT_ENTRY_DECRYPT_FAILED/);
+  });
+}

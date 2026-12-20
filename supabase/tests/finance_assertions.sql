@@ -4,8 +4,27 @@ begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 do $$
-declare s jsonb; d jsonb; tx public.finance_transactions%rowtype; b public.finance_budgets%rowtype; r jsonb;
+declare s jsonb; d jsonb; tx public.finance_transactions%rowtype; b public.finance_budgets%rowtype; r jsonb; pref_revision bigint;
 begin
+ if (select count(*) from public.user_preferences) <> 1 then
+  raise exception 'Expected exactly one owner preference row';
+ end if;
+ select revision into strict pref_revision from public.user_preferences;
+ r:=public.update_preferences(pref_revision,true,false,true);
+ if r is distinct from jsonb_build_object('revision',pref_revision+1,'balance_hidden',true,
+   'notifications_enabled',false,'generic_push_preview',true) then
+  raise exception 'Reminder preference response mismatch';
+ end if;
+ begin
+  perform public.update_preferences(pref_revision,false,true,false);
+  raise exception 'Stale reminder update accepted';
+ exception when serialization_failure then
+  if sqlerrm <> 'REVISION_CONFLICT' then raise; end if;
+ end;
+ if not exists(select 1 from public.user_preferences where user_id=auth.uid()
+    and balance_hidden and not notifications_enabled and generic_push_preview and revision=pref_revision+1) then
+  raise exception 'Stale preference update changed privacy choices';
+ end if;
  if (select count(*) from public.finance_transactions)<>3 then raise exception 'Duplicate transaction created'; end if;
  s:=public.get_finance_summary('2026-11-01','2026-12-01');
  if (s->>'balance_minor')::bigint<>160000 or (s->>'income_minor')::bigint<>10000 or (s->>'expense_minor')::bigint<>0 then raise exception 'Incorrect totals: %',s; end if;

@@ -6,6 +6,17 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'LifeOS.Android.Common.ps1')
+function Find-LifeOSTab {
+  param($Nodes, [string]$Label)
+  # Screen headings and child text can duplicate a tab label. Only the tab
+  # button carries both the accessible name and a clickable target.
+  $buttons = @($Nodes | Where-Object {
+    $_.GetAttribute('content-desc') -ceq $Label -and
+    $_.GetAttribute('clickable') -ceq 'true' -and
+    $_.GetAttribute('enabled') -ceq 'true'
+  })
+  if ($buttons.Count -eq 1) { return $buttons[0] }
+}
 function Test-NodeSelected {
   param($Node)
   $current = $Node
@@ -30,7 +41,7 @@ foreach ($destination in $destinations) {
   $candidate = $null
   $foundLabel = $null
   foreach ($label in $destination.Labels) {
-    $candidate = $allNodes | Where-Object { $_.GetAttribute('text') -ceq $label -or $_.GetAttribute('content-desc') -ceq $label } | Select-Object -First 1
+    $candidate = Find-LifeOSTab -Nodes $allNodes -Label $label
     if ($candidate) { $foundLabel = $label; break }
   }
   if (-not $candidate) {
@@ -50,7 +61,7 @@ foreach ($destination in $destinations) {
   Start-Sleep -Milliseconds 700
   Assert-LifeOSForeground -Serial $Serial
   $afterDocument = Get-LifeOSUiDocument -Serial $Serial
-  $afterNode = $afterDocument.SelectNodes('//node') | Where-Object { $_.GetAttribute('text') -ceq $foundLabel -or $_.GetAttribute('content-desc') -ceq $foundLabel } | Select-Object -First 1
+  $afterNode = Find-LifeOSTab -Nodes ($afterDocument.SelectNodes('//node')) -Label $foundLabel
   $selected = $false
   if ($afterNode) { $selected = Test-NodeSelected -Node $afterNode }
   $passed = [bool]($afterNode -and $selected)

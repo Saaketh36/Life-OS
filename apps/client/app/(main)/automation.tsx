@@ -1,3 +1,6 @@
-import{ScrollView,StyleSheet}from"react-native";import{AppText,Card}from"@/shared/components/Primitives";import{colors}from"@/shared/theme/tokens";
-export default function Automation(){return <ScrollView contentContainerStyle={s.page}><AppText style={s.title}>Automate</AppText><AppText style={s.muted}>Simple routines for the things you repeat.</AppText><Card><AppText style={s.section}>No workflows yet</AppText><AppText style={s.muted}>Workflow scheduling will be enabled after the database and scheduler are configured. Free services may delay reminders.</AppText></Card><Card><AppText style={s.section}>Planned actions</AppText><AppText style={s.muted}>Recurring entries · budget alerts · subscription and document reminders</AppText></Card></ScrollView>}
-const s=StyleSheet.create({page:{maxWidth:1060,width:"100%",alignSelf:"center",padding:20,gap:16},title:{fontSize:27,fontWeight:"700",color:colors.text},muted:{color:colors.secondaryText},section:{fontWeight:"700"}});
+import { Redirect } from "expo-router";
+
+// Preserve old bookmarks while reminders live on Home.
+export default function AutomationRedirect() {
+  return <Redirect href="/home" />;
+}

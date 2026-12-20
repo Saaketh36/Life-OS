@@ -39,6 +39,53 @@ function ClassificationSettings(){
   {confirmReset?<Card><AppText>This removes your saved mappings, rules and training examples from this device or browser tab.</AppText><ActionButton label="Confirm reset" disabled={busy||loading} onPress={()=>void reset()}/><ActionButton secondary label="Cancel" disabled={busy} onPress={()=>setConfirmReset(false)}/></Card>:<ActionButton secondary label="Reset this device's classification settings" disabled={busy||loading} onPress={()=>setConfirmReset(true)}/>}
  </ScrollView>;
 }
-function RulesCard({title,items,disabled,onRemove}:{title:string;items:{text:string;category:string}[];disabled:boolean;onRemove:(index:number)=>void}){return <Card><AppText style={s.heading}>{title}</AppText>{items.length?items.map((item,index)=><View key={`${index}:${item.text}`} style={s.row}><View style={{flex:1}}><AppText>{item.text}</AppText><AppText style={s.muted}>{item.category}</AppText></View><Pressable accessibilityRole="button" accessibilityLabel={`Remove ${title} ${item.text}`} disabled={disabled} onPress={()=>onRemove(index)}><AppText style={s.remove}>Remove</AppText></Pressable></View>):<AppText style={s.muted}>None saved.</AppText>}</Card>}
-function Chip({label,active,onPress}:{label:string;active:boolean;onPress:()=>void}){return <Pressable accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,active&&s.active]}><AppText>{label}</AppText></Pressable>}
-const s=StyleSheet.create({page:{maxWidth:850,width:"100%",alignSelf:"center",padding:20,paddingBottom:44,gap:12},title:{fontSize:27,fontWeight:"700"},heading:{fontSize:18,fontWeight:"700"},muted:{color:colors.secondaryText},error:{color:colors.error},row:{flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:8,paddingVertical:5},chip:{borderWidth:1,borderColor:colors.border,borderRadius:22,padding:10,minHeight:44},active:{borderColor:colors.accent},input:{borderWidth:1,borderColor:colors.border,borderRadius:12,minHeight:48,paddingHorizontal:12,color:colors.text,marginVertical:5},remove:{color:colors.error}});
+type RulesCardProps = {
+  title: string;
+  items: { text: string; category: string }[];
+  disabled: boolean;
+  onRemove: (index: number) => void;
+};
+
+function RulesCard({ title, items, disabled, onRemove }: RulesCardProps) {
+  return (
+    <Card>
+      <AppText style={s.heading}>{title}</AppText>
+      {items.length === 0 && <AppText style={s.muted}>None saved.</AppText>}
+      {items.map((item, index) => (
+        <View key={`${index}:${item.text}`} style={s.row}>
+          <View style={s.rule}>
+            <AppText>{item.text}</AppText>
+            <AppText style={s.muted}>{item.category}</AppText>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${title} ${item.text}`}
+            accessibilityState={{ disabled }}
+            disabled={disabled}
+            style={s.removeButton}
+            onPress={() => onRemove(index)}
+          >
+            <AppText style={s.remove}>Remove</AppText>
+          </Pressable>
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+type ChipProps = { label: string; active: boolean; onPress: () => void };
+
+function Chip({ label, active, onPress }: ChipProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={[s.chip, active && s.active]}
+    >
+      <AppText>{label}</AppText>
+    </Pressable>
+  );
+}
+
+const s=StyleSheet.create({page:{maxWidth:850,width:"100%",alignSelf:"center",padding:20,paddingBottom:44,gap:12},title:{fontSize:27,fontWeight:"700"},heading:{fontSize:18,fontWeight:"700"},muted:{color:colors.secondaryText},error:{color:colors.error},row:{flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:8,paddingVertical:5},chip:{borderWidth:1,borderColor:colors.border,borderRadius:22,padding:10,minHeight:48,minWidth:48,maxWidth:"100%",justifyContent:"center",alignItems:"center"},active:{borderColor:colors.accent},input:{borderWidth:1,borderColor:colors.border,borderRadius:12,minHeight:48,paddingHorizontal:12,color:colors.text,marginVertical:5},rule:{flex:1,minWidth:0},removeButton:{minHeight:48,minWidth:48,paddingHorizontal:8,alignItems:"center",justifyContent:"center"},remove:{color:colors.error}});

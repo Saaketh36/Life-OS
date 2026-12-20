@@ -1,123 +1,18 @@
 import test from "node:test";
+import { createTestBackend } from "./vault-test-backend.mjs";
+import { readFile } from "node:fs/promises";
+import { identifyVaultDocument } from "../src/features/vault/domain/filePreflight.ts";
 import assert from "node:assert/strict";
-import { randomBytes, pbkdf2Sync, createCipheriv, createDecipheriv, createHash } from "node:crypto";
-import { createVaultService } from "../src/features/vault/data/vaultService.ts";
-import { VAULT_GCM_OVERHEAD_BYTES, wipeVaultKey } from "../src/features/vault/domain/vaultCryptoProtocol.ts";
+import { cryptoPort } from "./vault-test-crypto.mjs";
+import { createVaultService, VaultActionError } from "../src/features/vault/data/vaultService.ts";
+import { wipeVaultKey } from "../src/features/vault/domain/vaultCryptoProtocol.ts";
 import { decodeUtf8 } from "../src/features/vault/domain/utf8.ts";
 import { createVaultActionScope } from "../src/features/vault/domain/vaultActionScope.ts";
 
 const OWNER = "123e4567-e89b-42d3-a456-426614174000";
 const PASSPHRASE = "synthetic vault passphrase 2026";
 
-const cryptoPort = {
-  async randomBytes(length) { return new Uint8Array(randomBytes(length)); },
-  digestSha256(bytes) { return new Uint8Array(createHash("sha256").update(bytes).digest()); },
-  async derivePassphraseKey(passphrase, salt, iterations) { return new Uint8Array(pbkdf2Sync(passphrase, salt, iterations, 32, "sha256")); },
-  async encryptAes256Gcm(key, plain, aad) {
-    const nonce = randomBytes(12);
-    const cipher = createCipheriv("aes-256-gcm", key, nonce, { authTagLength: 16 }); cipher.setAAD(aad);
-    return new Uint8Array(Buffer.concat([nonce, cipher.update(plain), cipher.final(), cipher.getAuthTag()]));
-  },
-  async decryptAes256Gcm(key, combined, aad) {
-    if (combined.length < VAULT_GCM_OVERHEAD_BYTES) throw new Error("bad ciphertext");
-    const decipher = createDecipheriv("aes-256-gcm", key, combined.subarray(0, 12), { authTagLength: 16 });
-    decipher.setAAD(aad); decipher.setAuthTag(combined.subarray(-16));
-    return new Uint8Array(Buffer.concat([decipher.update(combined.subarray(12, -16)), decipher.final()]));
-  },
-};
-
-function fakeBackend() {
-  const state = { owner: OWNER, envelope: null, quota: 800_000_000, committed: 0, reserved: 0,
-    reservations: new Map(), entries: new Map(), objects: new Map(), reconcileItems: [], calls: [], ids: 0, uploadFailure: "none", wrongPath: false };
-  const backend = {
-    state,
-    async currentUserId() { return state.owner; },
-    randomUUID() { state.ids += 1; return `223e4567-e89b-42d3-b456-${String(state.ids).padStart(12, "0")}`; },
-    async reservationState(id) { return [...state.reservations.values()].find(item => item.id === id)?.state ?? null; },
-    async isActiveEntry(id) { return state.entries.get(id)?.state === "active"; },
-    async rpc(name, args = {}) {
-      state.calls.push({ name, args: structuredClone(args) });
-      if (name === "reconcile_vault_uploads") return state.reconcileItems;
-      if (name === "get_vault_envelope") return state.envelope;
-      if (name === "get_vault_usage") return state.envelope ? { configured: true, quota_bytes: String(state.quota), committed_bytes: String(state.committed), reserved_bytes: String(state.reserved), available_bytes: String(state.quota - state.committed - state.reserved) } : { configured: false };
-      if (name === "initialize_vault") {
-        if (state.envelope) throw new Error("already initialized");
-        state.envelope = { version: 1, kdf: "pbkdf2-sha256", iterations: 600000, salt: args.p_salt, passphraseWrap: args.p_passphrase_wrap, recoveryWrap: args.p_recovery_wrap, revision: 1 };
-        return { revision: 1 };
-      }
-      if (name === "update_vault_envelope") {
-        if (state.envelope.revision !== args.p_expected_revision) throw new Error("REVISION_CONFLICT");
-        Object.assign(state.envelope, { salt: args.p_salt, passphraseWrap: args.p_passphrase_wrap,
-          recoveryWrap: args.p_recovery_wrap, revision: args.p_expected_revision + 1 });
-        return { revision: state.envelope.revision };
-      }
-      if (name === "reserve_vault_entry") {
-        const current = state.reservations.get(args.p_operation_id);
-        if (current) return { entry_id: current.id, storage_key: current.key, ciphertext_bytes: current.size, state: current.state, replayed: true };
-        const size = args.p_plaintext_bytes + 28;
-        const key = state.wrongPath ? `another-owner/${args.p_entry_id}` : `${state.owner}/${args.p_entry_id}`;
-        const row = { id: args.p_entry_id, key, size, state: "pending", meta: args.p_encrypted_metadata, wrapped: args.p_wrapped_data_key, kind: args.p_kind, plaintext: args.p_plaintext_bytes };
-        state.reservations.set(args.p_operation_id, row); state.reserved += size + Buffer.from(row.meta, "base64").length + Buffer.from(row.wrapped, "base64").length;
-        return { entry_id: row.id, storage_key: row.key, ciphertext_bytes: row.size, state: row.state, replayed: false };
-      }
-      if (name === "reserve_vault_note_revision") {
-        const current = state.reservations.get(args.p_operation_id);
-        if (current) {
-          if (current.replacement?.entryId !== args.p_existing_entry_id || current.replacement.expectedRevision !== args.p_expected_revision) throw new Error("IDEMPOTENCY_CONFLICT");
-          return { entry_id: current.id, storage_key: current.key, ciphertext_bytes: current.size, state: current.state, replayed: true, replacement: true };
-        }
-        const prior = state.entries.get(args.p_existing_entry_id);
-        if (!prior || prior.kind !== "note" || prior.state !== "active") throw new Error("NOT_FOUND");
-        if (Number(prior.revision) !== args.p_expected_revision) throw new Error("REVISION_CONFLICT");
-        if ([...state.reservations.values()].some(row => row.state === "pending" && row.replacement?.entryId === args.p_existing_entry_id)) throw new Error("NOTE_REPLACEMENT_IN_PROGRESS");
-        const base = await backend.rpc("reserve_vault_entry", { ...args, p_kind: "note" });
-        const created = state.reservations.get(args.p_operation_id);
-        created.replacement = { entryId: args.p_existing_entry_id, expectedRevision: args.p_expected_revision };
-        return { ...base, replacement: true };
-      }
-      if (name === "complete_vault_entry") {
-        const row = [...state.reservations.values()].find(item => item.id === args.p_entry_id);
-        if (!row) throw new Error("missing reservation");
-        if (row.state === "complete") return { entry_id: row.id, state: "complete", replayed: true };
-        const payload = state.objects.get(row.key);
-        if (!payload || payload.length !== row.size) throw new Error("UPLOADED_OBJECT_SIZE_MISMATCH");
-        let replaced;
-        if (row.replacement) {
-          replaced = state.entries.get(row.replacement.entryId);
-          if (!replaced || replaced.kind !== "note" || replaced.state !== "active" || Number(replaced.revision) !== row.replacement.expectedRevision) throw new Error("REVISION_CONFLICT");
-        }
-        row.state = "complete";
-        const meta = Buffer.from(row.meta, "base64"); const wrapped = Buffer.from(row.wrapped, "base64");
-        const accounted = row.size + meta.length + wrapped.length;
-        state.reserved -= accounted; state.committed += accounted;
-        state.entries.set(row.id, { id: row.id, folder_id: null, kind: row.kind, storage_key: row.key, plaintext_bytes: String(row.plaintext),
-          ciphertext_bytes: String(row.size), accounted_bytes: String(accounted), encrypted_metadata: row.meta, wrapped_data_key: row.wrapped,
-          revision: "1", state: "active", created_at: "2026-11-27T00:00:00Z", updated_at: "2026-11-27T00:00:00Z" });
-        if (replaced) { replaced.state = "deleting"; replaced.revision = String(Number(replaced.revision) + 1); }
-        return { entry_id: row.id, state: "complete", replayed: false };
-      }
-      if (name === "list_vault_entries") return [...state.entries.values()].filter(row => row.state !== "deleting");
-      if (name === "list_vault_folders") return [];
-      if (name === "set_vault_quota") { state.quota = args.p_quota_bytes; return { quota_bytes: state.quota }; }
-      if (name === "update_vault_entry") return { entry_id: args.p_entry_id, revision: args.p_expected_revision + 1 };
-      if (name === "finish_delete_vault_entry") {
-        const row = state.entries.get(args.p_entry_id);
-        if (row && state.objects.has(row.storage_key)) throw new Error("STORAGE_DELETE_NOT_CONFIRMED");
-        if (row) { state.committed -= Number(row.accounted_bytes); state.entries.delete(args.p_entry_id); }
-        return { state: "deleted" };
-      }
-      throw new Error(`unexpected RPC ${name}`);
-    },
-    async upload(key, bytes) {
-      if (state.uploadFailure === "before") { state.uploadFailure = "none"; throw new Error("upload network failure"); }
-      state.objects.set(key, bytes.slice());
-      if (state.uploadFailure === "after") { state.uploadFailure = "none"; throw new Error("upload response lost"); }
-    },
-    async download(key) { const found = [...state.entries.values()].find(row => row.storage_key === key); if (!found) throw new Error("missing"); return state.objects.get(key).slice(); },
-    async remove(keys) { for (const key of keys) state.objects.delete(key); },
-  };
-  return backend;
-}
+const fakeBackend = () => createTestBackend(OWNER);
 
 test("Vault setup reconciles a lost RPC response and remains safe to retry after pre-commit failure", async () => {
   const backend = fakeBackend();
@@ -392,4 +287,197 @@ test("backup verification rejects a bad checksum before initializing or uploadin
   assert.equal(destinationBackend.state.envelope, null);
   assert.equal(destinationBackend.state.objects.size, 0);
   wipeVaultKey(keys.masterKey);
+});
+
+test("locking during setup derivation wipes key material and stops before wrapping or saving", async () => {
+  const backend = fakeBackend();
+  let active = true;
+  const buffers = [];
+  let wraps = 0;
+  const port = {
+    ...cryptoPort,
+    async randomBytes(size) {
+      const bytes = new Uint8Array(size).fill(7);
+      buffers.push(bytes);
+      return bytes;
+    },
+    async derivePassphraseKey() {
+      active = false;
+      const key = new Uint8Array(32).fill(8);
+      buffers.push(key);
+      return key;
+    },
+    async encryptAes256Gcm() { wraps++; throw Error("unexpected wrap"); },
+  };
+  const service = createVaultService(backend, port);
+  await assert.rejects(service.initialize(PASSPHRASE, OWNER, createVaultActionScope(() => active)), /VAULT_ACTION_ENDED/);
+  assert.equal(wraps, 0);
+  assert.equal(backend.state.calls.some(call => call.name === "initialize_vault"), false);
+  assert.equal(buffers.length, 4);
+  assert.ok(buffers.every(bytes => bytes.every(byte => byte === 0)));
+});
+
+test("unlock failures reach the UI as safe action codes without changing the envelope", async () => {
+  const backend = fakeBackend();
+  const service = createVaultService(backend, cryptoPort);
+  const created = await service.initialize(PASSPHRASE, OWNER);
+  const before = structuredClone(backend.state.envelope);
+  const isFailure = code => error => error instanceof VaultActionError && error.code === code && error.message === code;
+  await assert.rejects(service.unlock(PASSPHRASE + "x", OWNER), isFailure("VAULT_UNLOCK_FAILED"));
+  const wrongKey = (created.recoveryKey[0] === "a" ? "b" : "a") + created.recoveryKey.slice(1);
+  await assert.rejects(service.recover(wrongKey, OWNER), isFailure("VAULT_RECOVERY_FAILED"));
+  assert.deepEqual(backend.state.envelope, before);
+  for (const result of [await service.unlock(PASSPHRASE, OWNER), await service.recover(created.recoveryKey, OWNER)]) {
+    assert.deepEqual(result.key, created.masterKey);
+    wipeVaultKey(result.key);
+  }
+  wipeVaultKey(created.masterKey);
+});
+
+test("picker PDF round-trips without manual title, category, tags or expiry", async () => {
+  const backend = fakeBackend();
+  const service = createVaultService(backend, cryptoPort);
+  const keys = await service.initialize(PASSPHRASE);
+  const bytes = await readFile(new URL("../../../docs/test-fixtures/vault-synthetic-one-page.pdf", import.meta.url));
+  const document = identifyVaultDocument("LifeOSQA644e5b3bd14.pdf", "application/pdf");
+  const prepared = await service.prepareItem(OWNER, keys.masterKey, new Uint8Array(bytes), {
+    ...document, version: 1, category: null, tags: [], expiryDate: null, updatedAt: new Date().toISOString(),
+  }, "document", null);
+  await service.uploadPrepared(prepared);
+  assert.equal(backend.state.objects.size, 1);
+  const { entries } = await service.loadItems(OWNER, keys.masterKey);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].metadata.fileName, document.fileName);
+  assert.equal(entries[0].metadata.title, "LifeOSQA644e5b3bd14");
+  const opened = await service.openItem(OWNER, keys.masterKey, entries[0].row);
+  assert.deepEqual(opened.plaintext, new Uint8Array(bytes));
+  opened.plaintext.fill(0);
+  service.wipePreparedItem(prepared);
+  wipeVaultKey(keys.masterKey);
+});
+
+test("Vault metadata reads bound concurrent crypto work and preserve row order", async t => {
+  const backend = fakeBackend();
+  let inflight = 0, peak = 0;
+  const decrypted = [];
+  const service = createVaultService(backend, {
+    ...cryptoPort,
+    async decryptAes256Gcm(...args) {
+      peak = Math.max(peak, ++inflight);
+      try {
+        await new Promise(resolve => setImmediate(resolve));
+        const bytes = await cryptoPort.decryptAes256Gcm(...args);
+        decrypted.push(bytes);
+        return bytes;
+      } finally { inflight--; }
+    },
+  });
+  const { masterKey } = await service.initialize(PASSPHRASE);
+  const titles = Array.from({ length: 65 }, (_, i) => "Synthetic row " + i);
+  for (const title of titles) {
+    const item = await service.prepareItem(OWNER, masterKey, new Uint8Array([1]), {
+      version: 1, title, category: null, tags: [], expiryDate: null, fileName: null,
+      mimeType: "text/plain", updatedAt: "2026-12-01T00:00:00Z",
+    }, "note", null);
+    await service.uploadPrepared(item);
+    service.wipePreparedItem(item);
+  }
+  peak = 0;
+  decrypted.length = 0;
+  const loaded = await service.loadItems(OWNER, masterKey);
+  t.diagnostic("Concurrent metadata reads: " + peak);
+  assert.deepEqual(loaded.entries.map(entry => entry.metadata.title), titles);
+  assert.equal(decrypted.length, titles.length);
+  assert.ok(decrypted.every(bytes => bytes.every(b => b === 0)));
+  assert.ok(peak > 0 && peak <= 16);
+  const first = [...backend.state.entries.values()][0];
+  const modified = Buffer.from(first.encrypted_metadata, "base64");
+  modified[modified.length - 1] ^= 1;
+  first.encrypted_metadata = modified.toString("base64");
+  decrypted.length = 0;
+  await assert.rejects(service.loadItems(OWNER, masterKey), /VAULT_METADATA_DECRYPT_FAILED/);
+  assert.equal(inflight, 0);
+  assert.ok(decrypted.length < 16);
+  assert.ok(decrypted.every(bytes => bytes.every(b => b === 0)));
+  wipeVaultKey(masterKey);
+});
+
+test("cleanup validates the whole batch before removing any object", async () => {
+  const id = "323e4567-e89b-42d3-b456-000000000001";
+  const key = OWNER + "/" + id;
+  const valid = { entry_id: id, storage_key: key, state: "deleting", operation: "entry_delete" };
+  const secondId = "323e4567-e89b-42d3-b456-000000000002";
+  for (const invalid of [
+    { operation: "unknown" },
+    { entry_id: "", storage_key: OWNER + "/" },
+    { storage_key: "other/" + id },
+    { state: "active" },
+    { ...valid, operation: "upload_cancel" }, // conflicting instructions for the same object
+  ]) {
+    const backend = fakeBackend();
+    backend.state.reconcileItems = [valid, { ...valid, entry_id: secondId, storage_key: OWNER + "/" + secondId, ...invalid }];
+    const removed = [];
+    backend.remove = async keys => removed.push(...keys);
+    await assert.rejects(createVaultService(backend, cryptoPort).reconcileUploads(OWNER), VaultActionError);
+    assert.deepEqual(removed, []);
+    assert.deepEqual(backend.state.calls.map(c => c.name), ["reconcile_vault_uploads"]);
+  }
+});
+
+test("a stale delete target is rejected before starting the deletion", async () => {
+  const backend = fakeBackend();
+  const service = createVaultService(backend, cryptoPort);
+  const id = backend.randomUUID();
+  await assert.rejects(service.deleteItem(OWNER, {
+    id, revision: 1, storageKey: OWNER + "/" + backend.randomUUID(),
+  }), VaultActionError);
+  assert.deepEqual(backend.state.calls, []);
+});
+
+test("interrupted Storage deletion keeps quota until reconciliation confirms removal", async () => {
+  for (const responseLost of [false, true]) {
+    const backend = fakeBackend();
+    const { state, remove } = backend;
+    const service = createVaultService(backend, cryptoPort);
+    const id = backend.randomUUID();
+    const key = OWNER + "/" + id;
+    state.entries.set(id, { id, revision: "1", storage_key: key, accounted_bytes: "120", state: "active" });
+    state.objects.set(key, new Uint8Array([1, 2, 3]));
+    state.committed = 120;
+    backend.remove = async keys => {
+      assert.deepEqual(keys, [key]);
+      if (responseLost) await remove(keys);
+      throw new Error("interrupted");
+    };
+    await assert.rejects(service.deleteItem(OWNER, { id, revision: 1, storageKey: key }), /interrupted/);
+    assert.equal(state.entries.get(id).state, "deleting");
+    assert.equal(state.objects.has(key), !responseLost);
+    assert.equal(state.committed, 120);
+    assert.equal(state.calls.some(c => c.name === "finish_delete_vault_entry"), false);
+    backend.remove = remove;
+    state.reconcileItems = [{ entry_id: id, storage_key: key, state: "deleting", operation: "entry_delete" }];
+    assert.equal(await service.reconcileUploads(OWNER), 1);
+    assert.equal(state.entries.size, 0);
+    assert.equal(state.objects.size, 0);
+    assert.equal(state.committed, 0);
+  }
+});
+
+test("changing account during a cleanup request stops removal before Storage", async () => {
+  for (const action of ["deleteItem", "cancelUpload", "reconcileUploads"]) {
+    const backend = fakeBackend();
+    const id = backend.randomUUID();
+    const storageKey = OWNER + "/" + id;
+    const item = { state: "deleting", entry_id: id, storage_key: storageKey, operation: "upload_cancel" };
+    backend.rpc = async name => {
+      backend.state.owner = backend.randomUUID();
+      return name === "reconcile_vault_uploads" ? [item] : item;
+    };
+    let removals = 0;
+    backend.remove = async () => { removals++; };
+    const service = createVaultService(backend, cryptoPort);
+    const target = action === "deleteItem" ? { id, revision: 1, storageKey } : id;
+    await assert.rejects(service[action](OWNER, target), VaultActionError);
+    assert.equal(removals, 0);
+  }
 });

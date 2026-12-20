@@ -21,10 +21,12 @@ test('evaluates local Naive Bayes on held-out synthetic expenses and explicit ab
   const labels = [...categories.map(category => category.id), 'abstain'];
   const confusion = Object.fromEntries(labels.map(label => [label, Object.fromEntries(labels.map(prediction => [prediction, 0]))]));
   let correct = 0;
+  const confidences = [];
   for (const [description, expected] of fixtures) {
     const result = suggestExpenseCategory({ description, categories, labeledExamples });
     const predicted = result.categoryId ?? 'abstain';
     assert.equal(result.requiresConfirmation, true);
+    if (result.categoryId) confidences.push(result.confidence);
     confusion[expected][predicted]++;
     if (expected === predicted) correct++;
   }
@@ -32,9 +34,16 @@ test('evaluates local Naive Bayes on held-out synthetic expenses and explicit ab
     const tp = confusion[id][id];
     const predicted = labels.reduce((sum, actual) => sum + confusion[actual][id], 0);
     const actual = labels.reduce((sum, predictedLabel) => sum + confusion[id][predictedLabel], 0);
-    return [id, { precision: predicted ? tp / predicted : 0, recall: tp / actual }];
+    return [id, { precision: predicted ? tp / predicted : 0, recall: tp / actual, f1: (2 * tp) / (actual + predicted) }];
   }));
-  t.diagnostic(JSON.stringify({ accuracy: correct / fixtures.length, byClass, confusion }));
+  assert.equal(confidences.length, 9);
+  assert.ok(confidences.every(value => value >= 0.65 && value <= 1));
+  t.diagnostic(JSON.stringify({
+    accuracy: correct / fixtures.length,
+    abstentions: fixtures.length - confidences.length,
+    confidenceRange: [Math.min(...confidences), Math.max(...confidences)],
+    byClass, confusion,
+  }));
   assert.equal(correct, fixtures.length);
 });
 
@@ -87,4 +96,49 @@ test('zero-spend days influence forecasts, outliers widen ranges, and voids/tran
   assert.ok(changed.days.some(day => BigInt(day.upper_net_minor) - BigInt(day.lower_net_minor) > 0n));
   assert.equal(runForecast([]).status, 'insufficient_history');
   assert.throws(() => runForecast([{ ...outlier, occurred_at: 'not a timestamp' }]), /invalid/);
+});
+
+test('compares the weekday model to flat and last-week baselines on held-out synthetic days', t => {
+  // Only small, bounded differences in synthetic paise are converted for RMSE.
+  // Dates use the closed history window, omitting the unfinished current day.
+  function score(differences) {
+    assert.equal(differences.length, 7);
+    assert.ok(differences.every(delta => delta >= -10000n && delta <= 10000n));
+    const absolute = differences.reduce((sum, d) => sum + (d < 0n ? -d : d), 0n);
+    const squared = differences.reduce((sum, d) => sum + d*d, 0n);
+    return { mae: Number(absolute)/7, rmse: Math.sqrt(Number(squared)/7) };
+  }
+  function compare(weeklyStep, finalOutlier) {
+    const rows = regular.map((row, i) => ({
+      ...row,
+      amount_minor: String(BigInt(row.amount_minor) + BigInt(Math.floor(i / 7))*weeklyStep
+        + (i === 27 ? finalOutlier : 0n)),
+    }));
+    const forecast = runForecast(rows);
+    assert.equal(forecast.status, 'available');
+    const flat = rows.reduce((sum, row) => sum - BigInt(row.amount_minor), 0n) / 28n;
+    const lastWeek = new Map(rows.slice(-7).map(row => [
+      new Date(row.occurred_at).getUTCDay(), -BigInt(row.amount_minor),
+    ]));
+    const errors = { model: [], flat: [], previousWeek: [] };
+    for (const day of forecast.days) {
+      const weekday = new Date(day.date + 'T12:00:00Z').getUTCDay();
+      const truth = -(1000n + BigInt(weekday)*100n + 4n*weeklyStep);
+      errors.model.push(BigInt(day.expected_net_minor) - truth);
+      errors.flat.push(flat - truth);
+      errors.previousWeek.push(lastWeek.get(weekday) - truth);
+    }
+    return Object.fromEntries(Object.entries(errors).map(([name, values]) => [name, score(values)]));
+  }
+  const stable = compare(0n, 0n);
+  const trend = compare(200n, 0n);
+  const spike = compare(0n, 2800n);
+  assert.equal(stable.model.mae, 0);
+  assert.equal(stable.previousWeek.mae, 0);
+  assert.equal(stable.flat.rmse, 200);
+  assert.deepEqual(trend.model, {mae:500,rmse:500});
+  assert.deepEqual(trend.previousWeek, {mae:200,rmse:200});
+  assert.equal(spike.model.mae,100);
+  assert.equal(spike.previousWeek.mae,400);
+  t.diagnostic(JSON.stringify({units:'paise/day',stable,trend,spike}));
 });

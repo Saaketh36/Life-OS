@@ -38,18 +38,16 @@ async function read<K extends keyof FinanceSnapshot>(operation: K, request: Prom
   }
 }
 
-export async function loadFinanceChoices(): Promise<Pick<FinanceSections, "accounts" | "categories">> {
-  const db = backend();
+export async function loadFinanceChoices(db = backend()): Promise<Pick<FinanceSections, "accounts" | "categories">> {
   const [accounts, categories] = await Promise.all([
-    read("accounts", db.from("finance_accounts").select("id,name,kind,opened_on,archived_at,currency").order("created_at", { ascending: true })),
+    read("accounts", db.from("finance_accounts").select("id,name,kind,opened_on,archived_at,currency,revision").order("created_at", { ascending: true })),
     read("categories", db.from("finance_categories").select("id,name,kind,archived_at,revision").order("name")),
   ]);
   return { accounts, categories };
 }
 
-export async function loadFinance(): Promise<FinanceSections> {
-  const db = backend();
-  const choices = loadFinanceChoices();
+export async function loadFinance(db = backend()): Promise<FinanceSections> {
+  const choices = loadFinanceChoices(db);
   const recent = read("transactions", db.from("finance_transactions").select("id,kind,amount_minor,occurred_at,note,status,revision").order("occurred_at", { ascending: false }).limit(20));
   let period: { start: string; end: string } | null = null;
   try {
@@ -101,9 +99,9 @@ export async function saveTransaction(operationId: string, input: {
   categoryId?: string;
   note: string;
   occurredAt: string;
-}) {
+}, db = backend()) {
   const amount = financeAmount(input.amount);
-  return executeFinanceMutation(backend().rpc("create_finance_transaction", {
+  return executeFinanceMutation(db.rpc("create_finance_transaction", {
     p_operation_id: operationId,
     p_kind: input.kind,
     p_amount_minor: amount,

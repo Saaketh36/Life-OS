@@ -1,4 +1,13 @@
 # Change log
+
+## Unreleased · 14 December 2026
+
+- Finance reports and insights share date controls, a responsive summary and a common scale for monthly income and expenses. Browser CSV export checks include filtered downloads, precision and spreadsheet escaping.
+- Home checks reporting-day changes while visible and offers an explicit, aggregate-only Vault status check. Expiry dates stay in the unlocked Vault.
+- Android offline expenses saved during replay now trigger a follow-up pass. Owner-specific throttles remain in effect.
+- Vault updates include Android picker display names, binary transport compatibility, pending-note retry controls, date review and bounded rendering. Physical verification requires a candidate newer than 041f105d.
+- OnePlus CSV selection passed on 644e5b3b. The terminal newline correction and hosted import remain separate acceptance checks.
+
 ## 0.1 — 24 November 2026
 - Added Phase 0 requirements, architecture, database/API contracts and decision records.
 - Added reference-inspired dark/violet design system, complete screen inventory and static wireframes.

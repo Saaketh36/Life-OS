@@ -17,5 +17,7 @@ export async function loadAnalytics(start: string, end: string): Promise<Finance
   const response = await withRequestDeadline(database().rpc("get_finance_analytics", { p_start: start, p_end: end }), 15000,
     "Analytics timed out. Retry.", "Analytics could not be loaded. Retry.");
   if (response.error) throw new Error("Analytics could not be loaded. Retry.");
-  return parseFinanceAnalytics(response.data);
+  const data = parseFinanceAnalytics(response.data);
+  if (data.start !== start || data.end !== end) throw new Error("The report dates changed. Reload the selected range.");
+  return data;
 }

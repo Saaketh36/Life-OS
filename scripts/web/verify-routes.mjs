@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { verifyExport } from "./verify-export.mjs";
+
+// Serve only a synthetic export. Abort all unrecognized requests before network access.
+export async function verifyRoutes(browser, root) {
+  await verifyExport(root, { synthetic: true });
+  const origin = "https://lifeos.example.test";
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 800 },
+    serviceWorkers: "block",
+  });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    const transaction = "80000000-0000-4000-8000-000000000008";
+    const requestedIds = [];
+    const errors = [],
+      requests = [],
+      exchanges = [];
+    page.on("pageerror", () => errors.push("page error"));
+    await context.route("**/*", async (route) => {
+      const request = route.request(),
+        url = new URL(request.url());
+      if (url.origin === origin) {
+        const name = url.pathname.slice(1);
+        const resource = name.includes(".") ? name : name + ".html";
+        const file = join(root, resource);
+        if (existsSync(file)) return route.fulfill({ path: file });
+        if (request.isNavigationRequest()) return route.fulfill({ path: join(root, "index.html") });
+        return route.abort();
+      }
+      if (url.origin !== "https://lifeos-test.supabase.co") return route.abort();
+      if (url.pathname === "/rest/v1/finance_transactions" && request.method() === "GET") {
+        requestedIds.push(url.searchParams.get("id"));
+        return route.fulfill({json:{id:transaction,kind:"expense",status:"posted",amount_minor:"100",
+          account_id:"70000000-0000-4000-8000-000000000007",category_id:"60000000-0000-4000-8000-000000000006",
+          destination_account_id:null,occurred_at:"2026-01-02T10:12:13Z",revision:1,note:"Synthetic deep link"}});
+      }
+      if (url.pathname.startsWith("/rest/v1/") && request.method()==="GET")return route.fulfill({json:[]});
+      if (url.pathname === "/auth/v1/recover" && request.method() === "POST") {
+        requests.push({ redirect: url.searchParams.get("redirect_to"), ...request.postDataJSON() });
+        return route.fulfill({ json: {} });
+      }
+      if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "pkce") {
+        exchanges.push(request.postDataJSON());
+        const user = {
+          id: "10000000-0000-4000-8000-000000000001",
+          email: "synthetic@example.test",
+          role: "authenticated",
+          app_metadata: {},
+          user_metadata: {},
+        };
+        const token = [
+          "header",
+          JSON.stringify({ sub: user.id, role: user.role, exp: Math.floor(Date.now() / 1000) + 3600 }),
+          "signature",
+        ]
+          .map((s) => Buffer.from(s).toString("base64url"))
+          .join(".");
+        return route.fulfill({
+          json: {
+            user,
+            access_token: token,
+            refresh_token: "synthetic",
+            token_type: "bearer",
+            expires_in: 3600,
+          },
+        });
+      }
+      return route.abort();
+    });
+    for (const path of [
+      "/home",
+      "/vault",
+      "/finance-history",
+      "/transaction/10000000-0000-4000-8000-000000000001",
+    ]) {
+      await page.goto(origin + path);
+      await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
+    }
+    console.log("Protected static routes and a dynamic transaction link required sign-in");
+    await page.goto(origin + "/reset-password?error_code=otp_expired");
+    await page.getByText(/has expired or was already used/).waitFor();
+    await page.goto(origin + "/recover");
+    await page.getByLabel("Account email").fill("synthetic@example.test");
+    await page.getByRole("button", { name: "Send recovery link" }).click();
+    await page.getByText(/If the address is eligible/).waitFor();
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].redirect, origin + "/reset-password");
+    await page.goto(origin + "/reset-password?code=synthetic-only&return=home");
+    await page.getByText("Choose a new password.", { exact: true }).waitFor();
+    assert.equal(exchanges.length, 1);
+    assert.equal(exchanges[0].auth_code, "synthetic-only");
+    assert.equal(
+      createHash("sha256").update(exchanges[0].code_verifier).digest("base64url"),
+      requests[0].code_challenge,
+    );
+    assert.equal(new URL(page.url()).search, "?return=home");
+    assert.equal(requestedIds.length,0);
+    await page.goto(origin+"/transaction/"+transaction);
+    await page.getByText("Synthetic deep link",{exact:true}).first().waitFor();
+    await page.reload();
+    await page.getByText("Synthetic deep link",{exact:true}).first().waitFor();
+    assert.equal(new URL(page.url()).pathname,"/transaction/"+transaction);
+    assert.ok(requestedIds.length>=2 && requestedIds.every(id=>id==="eq."+transaction));
+    console.log("Authenticated dynamic URL retained its transaction ID on direct entry and reload");
+    assert.deepEqual(errors, []);
+    console.log(
+      "Recovery callback used the same origin, exchanged one PKCE code and cleared it from the URL",
+    );
+  } finally {
+    await context.close();
+  }
+}

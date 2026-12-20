@@ -8,6 +8,7 @@
     "userInterfaceStyle": "dark",
     "plugins": [
       "expo-router",
+      ["expo-sqlite", { "android": { "useSQLCipher": true } }],
       [
         "expo-secure-store",
         {
@@ -23,6 +24,7 @@
       "output": "static"
     },
     "android": {
+      "allowBackup": false,
       "package": "com.lifeos.personal"
     },
     "extra": {

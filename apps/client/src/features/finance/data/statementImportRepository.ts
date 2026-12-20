@@ -126,13 +126,13 @@ function messageFor(code: string) {
 }
 
 function checked<T>(value: unknown, fallbackCode: string): T {
-  if (value && typeof value === "object" && !Array.isArray(value) && "error" in value) {
+  if (value && typeof value === "object" && !Array.isArray(value) && "error" in value && value.error != null) {
     const error = (value as { error?: unknown }).error;
     const code = error && typeof error === "object" && "message" in error ? String((error as { message: unknown }).message) : "";
     const known = ["AUTH_REQUIRED", "STALE_IMPORT_CONTEXT", "SOURCE_ALREADY_COVERED", "DUPLICATE_DECISION_REQUIRED",
       "RECONCILIATION_MISMATCH", "ROLLBACK_CONFLICT", "IMPORT_BUSY", "IMPORT_LIMIT", "NOT_FOUND", "IDEMPOTENCY_CONFLICT"];
     const stable = known.find(item => code === item || code.includes(` ${item}`)) ?? "FINANCE_REJECTED";
-    const hasServerCode = !!(error && typeof error === "object" && "code" in error && (error as { code?: unknown }).code);
+    const hasServerCode = object(error) && typeof error.code === "string" && /^[0-9A-Z]{5}$/.test(error.code);
     throw new StatementImportError(stable, messageFor(stable), !hasServerCode);
   }
   if (!value || typeof value !== "object" || !("data" in value) || (value as { error?: unknown }).error) {
@@ -220,13 +220,14 @@ export async function savePendingImport(pending: PendingImport) {
 }
 export async function loadPendingImport(owner: string): Promise<PendingImport | null> {
   const raw = Platform.OS === "web" ? window.sessionStorage.getItem(key(owner)) : await SecureStore.getItemAsync(key(owner));
-  if (!raw) return null;
+  if (raw === null) return null;
   try {
     const value = JSON.parse(raw) as Partial<PendingImport>;
     if (value.owner !== owner || !["confirm", "rollback"].includes(String(value.command))
-      || typeof value.operationId !== "string" || !UUID.test(value.operationId) || typeof value.batchId !== "string" || !UUID.test(value.batchId)) return null;
+      || typeof value.operationId !== "string" || !UUID.test(value.operationId) || typeof value.batchId !== "string" || !UUID.test(value.batchId)
+      || (value.command === "confirm" && value.batchId !== value.operationId)) throw new Error();
     return value as PendingImport;
-  } catch { return null; }
+  } catch { throw new StatementImportError("INVALID_PENDING", "The previous import request could not be read."); }
 }
 export async function clearPendingImport(owner: string) {
   if (Platform.OS === "web") window.sessionStorage.removeItem(key(owner));
@@ -249,10 +250,14 @@ export async function confirmFinanceImport(owner: string, operationId: string, r
     const response = checked<unknown>(await withRequestDeadline(client().rpc("confirm_finance_import", { p_operation_id: operationId, p_request: request }),
       RPC_TIMEOUT_MS, TIMEOUT, FAILURE), "CONFIRM_REQUEST_FAILED");
     const receipt = parseReceipt(response);
+    if (receipt.batch_id !== batchId || receipt.state !== "committed") {
+      throw new StatementImportError("CONFIRM_RECEIPT_MISMATCH", TIMEOUT, true);
+    }
     try { await clearPendingImport(owner); } catch { /* A durable receipt is stronger; startup can reconcile stale pending IDs. */ }
     return receipt;
   } catch (error) {
     if (error instanceof StatementImportError && !error.uncertain) await clearPendingImport(owner);
+    if (!(error instanceof StatementImportError)) throw new StatementImportError("UNKNOWN_OUTCOME", TIMEOUT, true);
     throw error;
   }
 }
@@ -275,7 +280,7 @@ export async function getFinanceImportBatch(owner: string, batchId: string): Pro
   const response = checked<unknown>(await withRequestDeadline(client().rpc("get_finance_import_batch", { p_batch_id: batchId }),
     RPC_TIMEOUT_MS, TIMEOUT, FAILURE), "DETAIL_REQUEST_FAILED");
   const receipt = parseReceipt(response, true);
-  if (!object(response) || !Array.isArray(response.rows) || response.rows.length > 250) throw new StatementImportError("INVALID_DETAIL", "Finance returned invalid import detail.");
+  if (receipt.batch_id !== batchId || !object(response) || !Array.isArray(response.rows) || response.rows.length > 250) throw new StatementImportError("INVALID_DETAIL", "Finance returned invalid import detail.");
   return { ...receipt, rows: response.rows as ImportBatchDetail["rows"] };
 }
 
@@ -288,13 +293,15 @@ export async function rollbackFinanceImport(owner: string, operationId: string, 
       p_operation_id: operationId, p_batch_id: batchId,
     }), RPC_TIMEOUT_MS, TIMEOUT, FAILURE), "ROLLBACK_REQUEST_FAILED");
     const receipt = parseReceipt(response);
-    if (receipt.rollback_operation_id && receipt.rollback_operation_id !== operationId) {
+    if (receipt.batch_id !== batchId || receipt.state !== "rolled_back" || !Number.isInteger(receipt.void_count)
+      || receipt.rollback_operation_id !== operationId) {
       throw new StatementImportError("ROLLBACK_RECEIPT_MISMATCH", "The rollback result did not match the pending request.", true);
     }
     try { await clearPendingImport(owner); } catch { /* Keep the known receipt as the source of truth. */ }
     return receipt;
   } catch (error) {
     if (error instanceof StatementImportError && !error.uncertain) await clearPendingImport(owner);
+    if (!(error instanceof StatementImportError)) throw new StatementImportError("UNKNOWN_OUTCOME", TIMEOUT, true);
     throw error;
   }
 }

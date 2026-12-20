@@ -1,6 +1,6 @@
 # Digital Vault runtime test guide
 
-This guide is for the audited Android preview APK and the browser client. Use the single expected-results checklist in [VAULT_RELEASE.md](VAULT_RELEASE.md#runtime-checklist) to record Pass, Fail or Blocked for each test. The owner has installed build 8 and reported DV-BUG-001: setup remained on “Setting up…” for over three minutes. The diagnostic changes described in [VAULT_BUGS.md](VAULT_BUGS.md) are not in build 8; collecting their stage timings requires a later APK after explicit owner approval. Check the [build 8 page](https://expo.dev/accounts/mandava_saak/projects/lifeos/builds/9b40bf9e-bd81-44e4-9315-4a0245051000) for its final artifact details.
+This guide is for the audited Android preview APK and the browser client. Use the single expected-results checklist in [VAULT_RELEASE.md](VAULT_RELEASE.md#runtime-checklist) to record Pass, Fail or Blocked for each test. For current evidence see the [Android report](ANDROID_RUNTIME_TEST_REPORT.md). The existing test Vault has already been initialized. Never repeat setup on that account.
 
 The configured preview environment connects to production. This guide does not itself authorize a test run; hosted uploads create production test objects. Run them only with the dedicated synthetic account as the approved Stage C test, and complete the cleanup verification before ending.
 
@@ -14,81 +14,31 @@ The configured preview environment connects to production. This guide does not i
 
 ## 1. Install the completed preview APK
 
-For the diagnostic rerun, wait until the owner-approved APK containing the new setup timing is finished. Build 8 is already installed and does not contain those diagnostics. Download the approved APK and run the following in Windows PowerShell 5.1. `adb install -r` updates the app without clearing its existing data. Do not uninstall the app or run `pm clear`.
-
-The repository already contains Android Platform Tools at `C:\Projects\LifeOS\platform-tools`; ADB 1.0.41 was verified with the OnePlus authorized. Its directory has been added to the Windows user PATH. If `adb` is not recognized in an already-open PowerShell window, open a new one or use the bundled executable path below.
-
-```powershell
-Set-Location C:\Projects\LifeOS
-$adb = '.\platform-tools\adb.exe'
-$vaultApk = Read-Host 'Path to the downloaded preview APK'
-Get-FileHash -LiteralPath $vaultApk -Algorithm SHA256
-& $adb devices -l
-& $adb install -r "$vaultApk"
-if ($LASTEXITCODE -ne 0) { throw 'Install failed. Preserve the current app and its data.' }
-& $adb shell dumpsys package com.lifeos.personal | Select-String 'versionName=|versionCode='
-```
-
-Record the EAS build ID, APK SHA-256, device model and Android version. Confirm the app starts, signs in, and reaches the Finance area. Check Finance read-only for normal loading and preservation; do not create, edit or delete real financial records.
+Follow the [Android installation checklist](../../ANDROID_REGRESSION_CHECKLIST.md#installation-and-evidence). A build approval covers only that submission. Preserve the current installation and its data. Verify sign-in and Finance loading read-only.
 
 ## 2. Exercise Vault on Android
 
-1. Sign in with the dedicated synthetic account. Create a Vault with a new test-only passphrase. Save the recovery key separately and privately. Lock, verify a wrong passphrase is rejected, then unlock with the correct passphrase.
-2. Copy the synthetic note text into a Secure Note. Upload the PDF and image fixtures. Verify the app shows the expected entries and byte usage. Open or download each item and confirm the PDF text and color-grid image render correctly.
+1. Sign in privately to the approved synthetic account. Unlock its existing Vault privately. If setup appears unexpectedly, stop and verify the account and connection. Keep screen inspection off during sign-in, unlock and recovery.
+2. Create the synthetic note and one-page PDF entry on Android. Reserve the PNG for the browser in section 3. Select the PDF by its known name, verify the displayed name and size, then continue once. If a transfer fails, check pending state and usage before retrying. Do not create another entry to bypass an error. Check the same entries in the browser as described below.
+
+The remaining cases describe broader release coverage. Obtain separate approval where they require additional hosted changes or device settings.
+
 3. Edit the note to create a revision. Exercise a folder, tag, favourite, search and activity/history view. Confirm saved state after lock and unlock.
 4. Test manual lock and the configured idle lock by leaving the Vault untouched for five minutes. Also background/foreground the app, sign out, and restart it. Confirm decrypted content is hidden until a fresh unlock.
 5. On a test device only, enable biometric unlock, cancel the prompt once, then authenticate. Remove the Vault biometric credential and verify passphrase unlock still works. If testing enrollment invalidation, use a disposable device and verify the app falls back to the passphrase.
 6. Preview the PDF and image. Return to the Vault and lock it; verify the app preview is cleared. Explicitly export one item to a private temporary test folder and compare its SHA-256 with the fixture README. Remove the plaintext export and empty that folder after testing. Do not send the file to another device or open it in a cloud-synced viewer.
 7. Export the encrypted Vault backup. Keep its manifest, proof and ciphertext files together, separately from the test recovery key. Restore it using the test account and verify the entries remain readable. Do not use an older development backup without its required authentication proof.
 
-If setup stalls again, note the last visible stage and elapsed time. With USB debugging enabled and the device authorized, retrieve only the app's safe stage timing records in a PowerShell window; do not clear the log buffer or share unfiltered logs.
-
-```powershell
-Set-Location C:\Projects\LifeOS
-$evidence = Join-Path $env:LOCALAPPDATA 'LifeOS\runtime\build9-vault'
-.\scripts\android\Collect-VaultSetupTiming.ps1 -EvidenceDirectory $evidence
-```
-
-The collector reads only the existing ReactNativeJS log buffer, does not clear it, and outputs allowlisted stage names, phases and elapsed milliseconds. It never prints raw log lines. The timing records do not contain passphrases, recovery keys, encryption keys, owner IDs or ciphertext. See [Android runtime helpers](../../scripts/android/README.md).
-
-## DV-BUG-001 diagnostic release procedure
-
-Do not run the build command until the owner explicitly approves one diagnostic APK. The local Android SDK, Java and Gradle toolchain are absent; use the existing internal `preview` EAS profile so the configured Android signing credentials and application identity are retained.
-
-### Build command (approval required)
-
-```powershell
-Set-Location C:\Projects\LifeOS\apps\client
-eas build --platform android --profile preview --non-interactive
-```
-
-Download the resulting internal APK from the completed EAS build. Before installing, verify the OnePlus is authorized and install as an in-place update. A signature mismatch must stop the procedure; never uninstall or clear data to work around it.
-
-```powershell
-$adb = 'C:\Projects\LifeOS\platform-tools\adb.exe'
-$vaultApk = Read-Host 'Path to the owner-approved diagnostic APK'
-Get-FileHash -LiteralPath $vaultApk -Algorithm SHA256
-& $adb devices -l
-if ($LASTEXITCODE -ne 0) { throw 'ADB device check failed.' }
-& $adb install -r $vaultApk
-if ($LASTEXITCODE -ne 0) { throw 'In-place update failed. Do not uninstall or clear app data.' }
-& $adb shell dumpsys package com.lifeos.personal | Select-String 'versionName=|versionCode='
-```
-
-Keep ADB connected. Have the owner enter the test passphrase directly on the phone and start setup **once**. Do not send the passphrase in chat. After the run, save and display only the safe diagnostic records; do not clear the device log buffer or dump unrelated logs.
-
-Use `Collect-VaultSetupTiming.ps1` above after the single reproduction. If it reports no events, preserve the device and app state and report only that no allowlisted timing events were found; do not collect unfiltered logcat.
-
-The sink now uses `console.log`; Expo documents that production-mode console logs still reach Android native logs and are available through `adb logcat` ([Expo logging documentation](https://docs.expo.dev/workflow/logging/)). The Android Hermes export was checked for the timing marker and AES stage identifiers. The signed APK/device path still needs this runtime confirmation.
+For historical setup investigation see [Vault bugs](VAULT_BUGS.md) and the [sanitized diagnostic helpers](../../scripts/android/README.md). Do not rerun setup to collect timing.
 
 ## 3. Test the browser and cross-platform encryption
 
-The easiest interoperability test is to use the same synthetic account and the same Vault on both clients. Do not transfer a master key or recovery key between platforms. Unlock each client with the test passphrase. Create the note/PDF on Android and open them in the browser; then create a second note or upload the PNG in the browser and open it on Android. For the file in each direction, explicitly export to the private test folder and compare SHA-256 with the original fixture. A matching hash confirms the decrypted bytes match.
+The easiest interoperability test is to use the same synthetic account and the same Vault on both clients. Do not transfer a master key or recovery key between platforms. Unlock each client with the test passphrase. Create the note/PDF on Android and open them in the browser; then upload the PNG once in the browser and open it on Android. For the file in each direction, explicitly export to the private test folder and compare SHA-256 with the original fixture. A matching hash confirms the decrypted bytes match.
 
 For a local browser run, export and serve the current web client from the client checkout. The command pulls the selected EAS preview environment into a temporary file, extracts only the two public Supabase settings without printing their values, verifies the project reference, and deletes the temporary environment file on exit. Use a fresh PowerShell window and stop the local server with Ctrl+C when finished.
 
 ```powershell
-Set-Location C:\Projects\LifeOS\apps\client
+Set-Location C:\Projects\Life-OS\apps\client
 $vaultEnvFile = Join-Path $env:TEMP ('lifeos-vault-env-' + [guid]::NewGuid().ToString('N') + '.env')
 $vaultWebExport = Join-Path $env:TEMP ('lifeos-vault-web-' + [guid]::NewGuid().ToString('N'))
 $env:EXPO_NO_DOTENV = '1'

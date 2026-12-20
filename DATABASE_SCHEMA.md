@@ -1,5 +1,5 @@
 # Database schema
-Design only; no migration has been created or executed. Phase 1 creates core tables only. Later tables are introduced with their feature.
+The sections below preserve the original design. For the implemented tables, relationships and hosted boundary, use the [V1 implementation map](docs/architecture/V1_IMPLEMENTATION.md) and [versioned migrations](supabase/migrations). The owner reports deployment through 011. Migration 012 is a local draft.
 
 ## Conventions and ownership
 Use the public schema with module prefixes for exposed tables; private/internal functions live in an unexposed private schema. Any scheduler tables would require separate V2 authorization. UUID primary keys, snake_case, UTC timestamptz, server-generated created_at/updated_at and integer revision starting at 1. Every owned row carries user_id referencing auth.users. Profiles use user_id as their primary key.

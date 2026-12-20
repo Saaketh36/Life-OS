@@ -4,7 +4,11 @@ param(
   [switch]$BeforeMigration010,
   [string]$VerifyMigration010Snapshot,
   [switch]$BeforeVault011,
-  [string]$VerifyVault011Snapshot
+  [string]$VerifyVault011Snapshot,
+  [switch]$BeforeStatement012,
+  [string]$VerifyStatement012Snapshot,
+  [switch]$UseLinkedDirectHost,
+  [switch]$CheckPrerequisitesOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,33 +17,47 @@ $postMigration010 = -not [string]::IsNullOrWhiteSpace($VerifyMigration010Snapsho
 $migration010 = $BeforeMigration010 -or $postMigration010
 $postVault011 = -not [string]::IsNullOrWhiteSpace($VerifyVault011Snapshot)
 $vault011 = $BeforeVault011 -or $postVault011
-$releaseModeCount = @(@($BeforeMigration010,$postMigration010,$BeforeVault011,$postVault011) | Where-Object { [bool]$_ }).Count
-if ($releaseModeCount -gt 1 -or ($DiagnosticOnly -and $releaseModeCount -gt 0)) {
-  throw 'Choose exactly one mode: diagnostic, migration 010 preflight/post-verification, or Vault migration 011 preflight/post-verification.'
+$postStatement012 = -not [string]::IsNullOrWhiteSpace($VerifyStatement012Snapshot)
+$statement012 = $BeforeStatement012 -or $postStatement012
+if ($UseLinkedDirectHost -and -not $statement012) {
+  throw 'The linked direct host option requires a statement import checkpoint.'
 }
-$releaseCheckpoint = $migration010 -or $vault011
-$postRelease = $postMigration010 -or $postVault011
-$releaseLabel = if ($vault011) { 'Vault migration 011' } else { 'migration 010' }
-$releaseNumber = if ($vault011) { '011' } else { '010' }
+$releaseModeCount = @(@($BeforeMigration010,$postMigration010,$BeforeVault011,$postVault011,$BeforeStatement012,$postStatement012) | Where-Object { [bool]$_ }).Count
+if ($releaseModeCount -gt 1 -or ($DiagnosticOnly -and $releaseModeCount -gt 0)) {
+  throw 'Choose one diagnostic or one preflight or postflight mode for 010, 011 or 012.'
+}
+$releaseCheckpoint = $migration010 -or $vault011 -or $statement012
+$postRelease = $postMigration010 -or $postVault011 -or $postStatement012
+$releaseLabel = if ($statement012) { 'Statement import 012' } elseif ($vault011) { 'Vault migration 011' } else { 'migration 010' }
+$releaseNumber = if ($statement012) { '012' } elseif ($vault011) { '011' } else { '010' }
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path.TrimEnd('\')
 if ($releaseCheckpoint) {
   $refPath = Join-Path $repoRoot 'supabase\.temp\project-ref'
   if (-not (Test-Path -LiteralPath $refPath -PathType Leaf)) { throw 'Supabase project is not linked in this checkout.' }
   $linkedRef = (Get-Content -LiteralPath $refPath -Raw).Trim()
   if ($linkedRef -cnotmatch '^[a-z0-9]{20}$') { throw 'The linked Supabase project reference is invalid.' }
-  $verificationSql = if ($vault011) {
+  $verificationSql = if ($statement012) {
+    if ($linkedRef -cne 'ifyauujemdbwyybemkhw') { throw 'Unexpected project for 012.' }
+    . (Join-Path $PSScriptRoot 'statement_012_checkpoint.ps1')
+    $candidate = Join-Path $repoRoot 'supabase/migrations/202612020012_finance_statement_import.sql'
+    $candidateSha = (Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash
+    Join-Path $repoRoot 'supabase/tests/hosted_statement_012_checks_readonly.sql'
+  } elseif ($vault011) {
     Join-Path $repoRoot 'supabase\tests\hosted_vault_011_checks_readonly.sql'
   } else { Join-Path $repoRoot 'supabase\tests\hosted_migration_010_checks_readonly.sql' }
   if (-not (Test-Path -LiteralPath $verificationSql -PathType Leaf)) { throw "$releaseLabel verification SQL is missing." }
-  $migrationArchiveName = if ($vault011) { 'LifeOS-public-private-pre-011.dump' } else { 'LifeOS-public-private-pre-010.dump' }
+  $migrationArchiveName = "LifeOS-public-private-pre-$releaseNumber.dump"
+  if ($statement012) { $verifierSha = (Get-FileHash -LiteralPath $verificationSql -Algorithm SHA256).Hash }
   $baselineData = ''
   $baselineRpc = ''
   $verificationPhase = 'pre'
   if ($postRelease) {
-    $requestedCheckpoint = if ($vault011) { $VerifyVault011Snapshot } else { $VerifyMigration010Snapshot }
+    $requestedCheckpoint = if ($statement012) { $VerifyStatement012Snapshot } elseif ($vault011) { $VerifyVault011Snapshot } else { $VerifyMigration010Snapshot }
     $checkpointPath = (Resolve-Path -LiteralPath $requestedCheckpoint).Path
     $checkpoint = Get-Content -LiteralPath $checkpointPath -Raw | ConvertFrom-Json
-    if ($checkpoint.projectRef -cne $linkedRef -or $checkpoint.dataSha -cnotmatch '^[a-f0-9]{64}$' -or
+    if ($statement012) {
+      Assert-Statement012Checkpoint $checkpoint $linkedRef $candidateSha $verifierSha
+    } elseif ($checkpoint.projectRef -cne $linkedRef -or $checkpoint.dataSha -cnotmatch '^[a-f0-9]{64}$' -or
         $checkpoint.rpcSha -cnotmatch '^[a-f0-9]{64}$' -or $checkpoint.backupSha -notmatch '^[a-f0-9]{64}$' -or
         ($vault011 -and $checkpoint.migration -cne '011') -or
         ($migration010 -and $checkpoint.migration -and $checkpoint.migration -cne '010')) {
@@ -50,7 +68,7 @@ if ($releaseCheckpoint) {
       throw "The pre-migration $releaseNumber archive checksum no longer matches the checkpoint."
     }
     $baselineData = $checkpoint.dataSha
-    $baselineRpc = $checkpoint.rpcSha
+    if (-not $statement012) { $baselineRpc = $checkpoint.rpcSha }
     $verificationPhase = 'post'
   }
 }
@@ -59,8 +77,15 @@ if ($releaseCheckpoint) {
 # so the same script can run after installing command-line tools for a newer host.
 $pgRoot = 'C:\Program Files\PostgreSQL'
 $clientSets = @()
-if (Test-Path -LiteralPath $pgRoot) {
-  foreach ($directory in (Get-ChildItem -LiteralPath $pgRoot -Directory -ErrorAction SilentlyContinue)) {
+$clientDirectories = @(Get-ChildItem -LiteralPath $pgRoot -Directory -ErrorAction SilentlyContinue)
+if ($statement012 -and $env:LOCALAPPDATA) {
+  $portable = Join-Path $env:LOCALAPPDATA 'LifeOS\tools\postgresql-17'
+  if (Test-Path -LiteralPath $portable -PathType Container) {
+    $clientDirectories += Get-Item -LiteralPath $portable
+  }
+}
+if ($clientDirectories.Count) {
+  foreach ($directory in $clientDirectories) {
     $candidateBin = Join-Path $directory.FullName 'bin'
     $candidatePsql = Join-Path $candidateBin 'psql.exe'
     $candidateDump = Join-Path $candidateBin 'pg_dump.exe'
@@ -79,7 +104,7 @@ if (Test-Path -LiteralPath $pgRoot) {
     }
   }
 }
-if ($clientSets.Count -eq 0) { throw "No complete psql/pg_dump/pg_restore set was found under $pgRoot." }
+if ($clientSets.Count -eq 0) { throw "No complete psql/pg_dump/pg_restore set was found in the configured client directories." }
 if ($releaseCheckpoint) {
   $clientSets = @($clientSets | Where-Object Major -eq 17)
   if ($clientSets.Count -eq 0) { throw "$releaseLabel release checks require the existing PostgreSQL 17 client tools." }
@@ -115,14 +140,34 @@ $caContents = Get-Content -LiteralPath $CaCertPath -Raw
 if ($caContents -notmatch '-----BEGIN CERTIFICATE-----' -or $caContents -notmatch '-----END CERTIFICATE-----') {
   throw 'The CA file is not a PEM certificate. Use the official Supabase CA certificate download. No connection or backup was started.'
 }
+if ($statement012 -or $CheckPrerequisitesOnly) {
+  foreach ($tool in @($psql,$pgDump,$pgRestore)) {
+    $info = & $tool --version
+    if ($LASTEXITCODE -ne 0 -or $info -notmatch 'PostgreSQL\)\s+(\d+)\.(\d+)' -or
+        [int]$Matches[1] -ne $selectedClient.Major -or [int]$Matches[2] -ne $selectedClient.Minor) {
+      throw 'PostgreSQL clients must report matching versions.'
+    }
+    if ($CheckPrerequisitesOnly) { Write-Output $info }
+  }
+}
+if ($CheckPrerequisitesOnly) {
+  Write-Output 'Local prerequisites passed. No database connection attempted.'
+  return
+}
 if ([Console]::IsInputRedirected) {
   throw 'Run this script from an interactive Windows PowerShell console so libpq can prompt for the password without echoing it.'
 }
 
-$dbHost = (Read-Host 'Enter only the Supabase database hostname from Database Settings (direct host or session pooler; do not paste a URI)').Trim()
-$dbUser = (Read-Host 'Database username from Database Settings (direct: postgres; session pooler: use the displayed pooler username)').Trim()
-$dbName = (Read-Host 'Database name [postgres]').Trim()
-if ([string]::IsNullOrWhiteSpace($dbName)) { $dbName = 'postgres' }
+if ($UseLinkedDirectHost) {
+  $dbHost = "db.$linkedRef.supabase.co"
+  $dbUser = 'postgres'
+  $dbName = 'postgres'
+} else {
+  $dbHost = (Read-Host 'Enter only the Supabase database hostname from Database Settings (direct host or session pooler; do not paste a URI)').Trim()
+  $dbUser = (Read-Host 'Database username from Database Settings (direct: postgres; session pooler: use the displayed pooler username)').Trim()
+  $dbName = (Read-Host 'Database name [postgres]').Trim()
+  if ([string]::IsNullOrWhiteSpace($dbName)) { $dbName = 'postgres' }
+}
 $dbPort = 5432
 
 if ([string]::IsNullOrWhiteSpace($dbHost) -or [string]::IsNullOrWhiteSpace($dbUser)) {
@@ -186,7 +231,9 @@ try {
   # separate server-side observation because on Supabase Session Pooler it
   # describes pooler-to-PostgreSQL TLS, not client-to-pooler TLS.
   $psqlArgs = @('-X','-q','-A','-t','-F','|','-v','ON_ERROR_STOP=1') + $connectionArgs + @('-c',$versionSql,'-c','\conninfo')
-  if ($migration010) {
+  if ($statement012) {
+    $psqlArgs += @('-v',"phase=$verificationPhase",'-v',"baseline_data=$baselineData",'-f',$verificationSql)
+  } elseif ($migration010) {
     $psqlArgs += @('-v',"phase=$verificationPhase",'-v',"baseline_data=$baselineData",'-v',"baseline_rpc=$baselineRpc",'-f',$verificationSql)
   } elseif ($vault011) {
     $psqlArgs += @('-v',"phase=$verificationPhase",'-v',"baseline_data=$baselineData",'-v',"baseline_rpcs=$baselineRpc",'-f',$verificationSql)
@@ -259,7 +306,14 @@ if ($tlsDiagnostic.ServerSideTls -ne 'true') {
   throw 'Client TLS is verified, but PostgreSQL server-side TLS was not. No backup was started.'
 }
 
-if ($releaseCheckpoint) {
+if ($statement012) {
+  $statementDigest = Read-Statement012Digest -Lines $probe -Baseline $baselineData
+  if ($postRelease) {
+    Write-Output 'Statement import 012 POST-CHECK passed. Application fingerprint and Finance contracts match.'
+    return
+  }
+  Write-Output "Statement import 012 PRE-CHECK passed. Candidate SHA-256 $candidateSha"
+} elseif ($releaseCheckpoint) {
   $report = @($probe | Where-Object { $_ -match '^[a-z_]+\|[a-z_0-9]+\|(PASS|FAIL)\|' } |
     ConvertFrom-Csv -Delimiter '|' -Header CheckGroup,CheckName,Status,Expected,Actual,Details)
   $report | Select-Object CheckGroup,CheckName,Status,Details | Format-Table -AutoSize | Out-Host
@@ -304,7 +358,7 @@ $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 & $icacls $backupDirFull /inheritance:r /grant:r "$($identity):(OI)(CI)F" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Could not restrict the backup folder to the current Windows user; no dump was started.' }
 
-$archiveName = if ($BeforeMigration010 -or $BeforeVault011) { $migrationArchiveName } else { 'LifeOS-public-private-pre-004-009.dump' }
+$archiveName = if ($BeforeMigration010 -or $BeforeVault011 -or $BeforeStatement012) { $migrationArchiveName } else { 'LifeOS-public-private-pre-004-009.dump' }
 $archivePath = Join-Path $backupDirFull $archiveName
 $manifestPath = "$archivePath.sha256"
 Write-Output "Writing the public/private application-schema backup outside the repository: $archivePath"
@@ -332,6 +386,8 @@ if (-not (Test-Path -LiteralPath $archivePath) -or (Get-Item -LiteralPath $archi
 $toc = @(& $pgRestore --list $archivePath)
 if ($LASTEXITCODE -ne 0 -or $toc.Count -lt 2) { throw 'pg_restore could not read the archive table of contents; do not apply migrations.' }
 
+if ($statement012) { Assert-Statement012Archive $toc }
+
 # Read/decompress the complete archive while streaming generated SQL to the
 # null sink. This creates no extra plaintext data file and makes no DB changes.
 & $pgRestore --exit-on-error --file - $archivePath 1>$null
@@ -349,15 +405,23 @@ Write-Output "Archive bytes: $archiveLength"
 Write-Output "SHA-256: $archiveHash"
 Write-Output "Private archive path: $archivePath"
 Write-Output "Checksum path: $manifestPath"
-if ($BeforeMigration010 -or $BeforeVault011) {
-  $checkpointFileName = if ($BeforeVault011) { 'vault-011-checkpoint.json' } else { 'migration-010-checkpoint.json' }
+if ($BeforeMigration010 -or $BeforeVault011 -or $BeforeStatement012) {
+  $checkpointFileName = if ($BeforeStatement012) { 'statement-012-checkpoint.json' } elseif ($BeforeVault011) { 'vault-011-checkpoint.json' } else { 'migration-010-checkpoint.json' }
   $checkpointPath = Join-Path $backupDirFull $checkpointFileName
-  [ordered]@{
+  $record = [ordered]@{
     projectRef = $linkedRef
     migration = $releaseNumber
-    dataSha = $dataSha[0].Actual
-    rpcSha = $rpcSha[0].Actual
     backupSha = $archiveHash
-  } | ConvertTo-Json | Set-Content -LiteralPath $checkpointPath -Encoding ascii
+  }
+  if ($BeforeStatement012) {
+    $record.dataSha = $statementDigest
+    $record.candidateSha = $candidateSha
+    $record.verifierSha = $verifierSha
+    Assert-Statement012Checkpoint ([pscustomobject]$record) $linkedRef $candidateSha $verifierSha
+  } else {
+    $record.dataSha = $dataSha[0].Actual
+    $record.rpcSha = $rpcSha[0].Actual
+  }
+  $record | ConvertTo-Json | Set-Content -LiteralPath $checkpointPath -Encoding ascii
   Write-Output "$releaseLabel checkpoint path: $checkpointPath"
 }

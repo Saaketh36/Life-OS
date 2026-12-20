@@ -28,6 +28,24 @@ const MIME_BY_EXTENSION: Record<string, VaultMimeType> = {
   png: "image/png",
 };
 
+// Android document URIs can end in a numeric ID. Use only the picker display
+// name and declared type. The byte signature must still pass preflight.
+export function identifyVaultDocument(displayName: string, declaredType?: string | null) {
+  const name = displayName.trim();
+  if (!name || /[\\/\u0000-\u001f\u007f]/.test(name)) return null;
+  const type = declaredType?.split(";")[0].trim().toLowerCase();
+  const dot = name.lastIndexOf(".");
+  const suffix = dot >= 0 ? name.slice(dot + 1).toLowerCase()
+    : type === "application/pdf" ? "pdf" : type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : "";
+  if (!Object.hasOwn(MIME_BY_EXTENSION, suffix)) return null;
+  const mimeType = MIME_BY_EXTENSION[suffix];
+  if (type && type !== "application/octet-stream" && type !== mimeType) return null;
+  const fileName = dot >= 0 ? name : name + "." + suffix;
+  const title = (dot >= 0 ? name.slice(0, dot) : name).trim().slice(0, 120);
+  if (!title || fileName.length > 255) return null;
+  return { title, fileName, mimeType };
+}
+
 function hasSignature(mimeType: VaultMimeType, prefix: Uint8Array): boolean {
   if (mimeType === "application/pdf") {
     // PDF permits a small preamble before its header; only inspect a bounded prefix.
@@ -72,4 +90,32 @@ export function preflightVaultFile(candidate: Candidate): VaultFilePreflightResu
   if (!hasSignature(expectedMime, candidate.prefix)) return { ok: false, reason: "signature_mismatch" };
 
   return { ok: true, mimeType: expectedMime, sizeBytes: candidate.sizeBytes };
+}
+
+export type SelectedDocument = {
+  name: string;
+  mimeType?: string;
+  size?: number;
+  read: () => Promise<Uint8Array>;
+};
+
+export async function readSelectedDocument(file: SelectedDocument) {
+  const document = identifyVaultDocument(file.name, file.mimeType);
+  if (!document) return { ok: false, code: "VAULT_FILE_UNSUPPORTED_TYPE" } as const;
+  const size = file.size;
+  if (typeof size !== "number" || !Number.isSafeInteger(size)) {
+    return { ok: false, code: "VAULT_FILE_SIZE_UNKNOWN" } as const;
+  }
+  if (size < 1 || size > MAX_VAULT_FILE_BYTES) return { ok: false, code: "VAULT_FILE_SIZE_LIMIT" } as const;
+  let bytes: Uint8Array;
+  try {
+    bytes = await file.read();
+  } catch {
+    return { ok: false, code: "VAULT_FILE_READ_FAILED" } as const;
+  }
+  if (bytes.length !== size) {
+    bytes.fill(0);
+    return { ok: false, code: "VAULT_FILE_CHANGED" } as const;
+  }
+  return { ok: true, bytes, document } as const;
 }

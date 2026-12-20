@@ -1,0 +1,71 @@
+# LifeOS V1 live progress
+
+Last updated 2026-12-14 23:28:31 IST
+
+**Phase** · Statement import rehearsal and V1 release checks
+
+**Current task** · Await private hosted backup and release approvals
+
+**Status** · Local database rehearsal passed. No hosted backup or migration performed.
+
+## Phase checklist
+
+Checks require full acceptance. Partial implementations stay open.
+
+- [ ] Advanced Finance — local SQL passed, configured checks pending
+- [ ] Expense classification — synthetic checks passed, device acceptance pending
+- [ ] Seven-day forecast — data minimization and incomplete histories passed in Edge, accuracy acceptance pending
+- [ ] Digital Vault — PDF, JPEG, note sync, biometric unlock and cleanup passed. Recovery remains open
+- [ ] Statement Import — device PDF, XLSX and CSV mapping passed, hosted import pending
+- [ ] Reminders and insights — in-app Finance checks passed, delivery pending
+- [ ] Unified dashboard — synthetic and device smoke checks passed, acceptance pending
+- [ ] Offline sync — OnePlus restart and single posting passed, owner isolation pending
+- [ ] UI refinement — Quick Add keyboard passed on device, accessibility pending
+- [ ] Security, performance and regression — physical checks pending
+- [ ] V1 release readiness — acceptance incomplete
+- [ ] Free web hosting — verification and approval pending
+- [ ] Android release — preview installed, acceptance pending
+
+## Latest tests
+
+- PostgreSQL 17.12 application archive passed locally. All 102 incomplete or duplicate inventory cases rejected.
+
+- Android↔web PDF and JPEG hashes matched. Owner confirmed note sync, biometric unlock and final Storage PASS with three zeros.
+- TypeScript passed. Client tests 228 passed, zero failed or skipped. Web guard tests 2 passed.
+- Latest Android Hermes and 28 static web routes passed. The submitted snapshot matched 125 archive files.
+- Isolated Edge passed route recovery, Vault storage and cleanup, reminder privacy, CSV and 1,000-entry checks.
+- Restored synthetic 011 backup upgraded through 012. Capacity, replay and rollback passed. Hosted 012 remains undeployed.
+- Preview 78dbac37 passed static package, backup, SQLCipher and bundle checks. See the [APK hash](docs/architecture/ANDROID_RUNTIME_TEST_REPORT.md).
+- Installed 78dbac37 passed launch, session restoration, ten Finance routes, Home summaries and CSV mapping.
+
+## Recent milestones
+
+- 2026-12-14 23:28:31 IST · PostgreSQL 17 application archive passed inventory and decompression. Full fixture restore, 012 and offline replay passed.
+- 2026-12-14 23:27:56 IST · Windows PowerShell and PowerShell 7 passed the offline prerequisite check from the home directory.
+- 2026-12-14 23:26:58 IST · Checkpoint tests passed including 102 missing or duplicate archive cases.
+- 2026-12-14 23:25:57 IST · Added 012 checks for private schema and all 25 public table definitions and data sections.
+- 2026-12-14 23:25:24 IST · Windows PowerShell found all three 17.12 clients and the CA without connecting.
+- 2026-12-14 23:24:05 IST · Resumed independent local work. Added client discovery to the regression plan.
+- 2026-12-14 23:21:51 IST · Windows PowerShell helper failed client discovery. Diagnose before requesting another run.
+- 2026-12-14 23:20:44 IST · Verified hosted 001–011, PostgreSQL 17.12, 13,653,683 database bytes and zero Storage objects. No writes.
+- 2026-12-14 23:20:07 IST · CLI link returned success. Local project reference matched LifeOS.
+- 2026-12-14 21:26:34 IST · Resumed backup preparation after private login.
+
+## Upcoming
+
+- Verify recovery, biometric cancellation and account isolation under controlled conditions.
+- Check the revised Vault confirmation and classification targets on a later approved build.
+- Complete hosted import acceptance only after the backup and migration gates.
+
+## Blockers
+
+- Vault, classification and forecast changes await a later approved APK.
+- Recovery, hosted interruption, owner isolation and final accessibility checks remain open.
+- Project linked and preflight passed. Backup verification, migration approval and publication remain separate gates.
+
+## Owner actions
+
+- When available, enter the database password privately in the backup script. Never share credentials.
+- Do not repeat Vault setup. Keep recovery material and credentials private.
+
+Detailed evidence is in [PROGRESS.md](PROGRESS.md) and [V1 validation](docs/architecture/V1_VALIDATION.md).

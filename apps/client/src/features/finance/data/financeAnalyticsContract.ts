@@ -47,3 +47,19 @@ export function progressPercent(spent: string, limit: string): number {
   if (!minor(spent) || !minor(limit) || BigInt(limit) === 0n) return 0;
   return Number(BigInt(spent) * 100n / BigInt(limit) > 100n ? 100n : BigInt(spent) * 100n / BigInt(limit));
 }
+
+// All bars in the same chart must use a single denominator. Keep minor units
+// as integers and round only the displayed width, to two decimal places.
+export function monthlyBars(months: MonthPoint[]) {
+  let peak = 0n;
+  for (const row of months) {
+    for (const value of [BigInt(row.income_minor), BigInt(row.expense_minor)]) {
+      if (value > peak) peak = value;
+    }
+  }
+  const width = (amount: string) =>
+    peak === 0n ? 0 : Number((BigInt(amount) * 10_000n + peak / 2n) / peak) / 100;
+  return months.map(row => ({
+    ...row, incomeWidth: width(row.income_minor), expenseWidth: width(row.expense_minor),
+  }));
+}

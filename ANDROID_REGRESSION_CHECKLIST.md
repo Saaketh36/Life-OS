@@ -1,19 +1,31 @@
 # LifeOS Android regression checklist
 
-Use the OnePlus 13R and the consolidated follow-up APK after the production migration 010 checks pass. Record the build ID and confirm it matches the follow-up submission. The [earlier EAS preview](https://expo.dev/accounts/mandava_saak/projects/lifeos/builds/fb2f102a-af5f-4673-9bb1-709a99c9f13a) is available for baseline results only when it finishes.
+Use the OnePlus 13R only with owner approval. Match the candidate to its [runtime report](docs/architecture/ANDROID_RUNTIME_TEST_REPORT.md). Record Android and OxygenOS versions, date, build ID, package version, version code and SHA-256. Keep device identifiers private.
 
 ## Installation and evidence
 
-- Record the build ID, APK filename, app version and version code, Android and OxygenOS versions, and test time.
-- When EAS reports `finished`, download the APK. Keep the existing app installed. If Android rejects the update for a signature or version mismatch, record the error and stop the installation.
-- Use the Android installer or run the following from PowerShell after authorizing the device for USB debugging. Replace the file path with the actual download.
+When EAS reports success, compare the downloaded APK hash with the verified artifact. Use trusted Android tools. The example paths below refer to the current workstation. Run the storage check locally first. Run the installation line only after approval with one authorized phone connected. The helper checks package identity and verifies the installed base APK hash. Stop on a mismatch. Never uninstall or clear app data.
 
 ```powershell
-Set-Location C:\Projects\LifeOS
-$adb = '.\platform-tools\adb.exe'
-& $adb devices -l
-& $adb install -r 'C:\path\to\LifeOS-preview.apk'
-& $adb shell dumpsys package com.lifeos.personal | Select-String 'versionName=|versionCode='
+Set-Location C:\Projects\Life-OS
+$tools = Join-Path $env:TEMP 'lifeos-tools'
+$adb = Join-Path $tools 'platform-tools\adb.exe'
+$apk = Read-Host 'Path to verified preview APK'
+Get-FileHash -LiteralPath $apk -Algorithm SHA256
+.\scripts\android\Test-LifeOSApkStorage.ps1 -ApkPath $apk -AaptPath (Join-Path $tools 'aapt.exe')
+```
+
+After installation approval, in the same PowerShell session, put the verified aapt directory first for this process only.
+
+```powershell
+$evidence = Join-Path $env:LOCALAPPDATA ('LifeOS\runtime\' + [guid]::NewGuid().ToString('N'))
+$previousPath = $env:Path
+try {
+  $env:Path = "$tools;$previousPath"
+  .\scripts\android\Install-LifeOSApk.ps1 -ApkPath $apk -AdbPath $adb -EvidenceDirectory $evidence
+} finally {
+  $env:Path = $previousPath
+}
 ```
 
 ## Checks the agent can run locally
@@ -24,7 +36,7 @@ $adb = '.\platform-tools\adb.exe'
 
 ## Physical checks
 
-Enter `Pass`, `Fail`, or `Blocked` in the Actual column. Use a test account and synthetic records for writes. If you only have access to the production owner account, run the read-only checks first and leave write checks pending unless you choose to add clearly labeled test records. Preserve existing financial records.
+Enter `Pass`, `Fail`, or `Blocked` in the Actual column. Use a test account and synthetic records for writes. Only approved synthetic writes are in scope. Keep other checks read-only and preserve existing records.
 
 Run these release checks first, in order:
 
@@ -57,14 +69,10 @@ Complete the remaining screen and navigation checks after these pass. Stop and r
 
 - **P0** app repeatedly exits, private data crosses accounts, or records disappear. **P1** an essential feature fails or totals are wrong. **P2** a minor usability defect. **P3** an optional improvement.
 - Save the build ID, Android/OxygenOS version, time, screen, shortest reproduction steps, expected and actual results, and whether a restart changes the outcome. Use synthetic notes when possible.
-- Capture app-process logs while LifeOS is open. If it exits, inspect the crash buffer through a package filter. Review output locally and remove email addresses, tokens, balances, names and free-text descriptions before sharing. Keep any full logs on your machine.
+- With the authorized device and the private evidence directory from the installation step, use the package-scoped crash and ANR helper. Keep raw logs, personal data and secrets out of evidence.
 
 ```powershell
-Set-Location C:\Projects\LifeOS
-$adb = '.\platform-tools\adb.exe'
-$lifeosPid = ([string](& $adb shell pidof -s com.lifeos.personal)).Trim()
-if ($lifeosPid -match '^\d+$') { & $adb logcat --pid=$lifeosPid -d -v threadtime }
-& $adb logcat -d -b crash -v threadtime | Select-String -Pattern 'com\.lifeos\.personal' -Context 4,25
+.\scripts\android\Get-LifeOSCrashAnr.ps1 -AdbPath $adb -EvidenceDirectory $evidence
 ```
 
 Keep the phase open until the tested APK includes the required critical fixes and passes the installed-device checks.

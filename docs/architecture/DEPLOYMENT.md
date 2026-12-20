@@ -1,5 +1,24 @@
 # Deployment, costs and operations
-Verified documentation snapshot: 24 November 2026. No accounts inspected, billing enabled or resources deployed. Recheck limits and actual account checkout before activation.
+## 14 December 2026 · local web release checks
+
+Cloudflare Pages remains a candidate. No web site was published or connected. Recheck the actual free account and the owner-approved domain before release.
+
+The Expo client uses static HTML output. Build with the web platform alone in a fresh folder. A combined Android and web export includes a native Hermes bundle and fails the web check. Keep all staging folders outside version control. From the repository root, run the checks below using the same public variables as the build.
+
+```powershell
+node --test scripts/web/verify-export.test.mjs
+node scripts/web/verify-export.mjs "$env:TEMP/lifeos-tools/web-release"
+```
+
+The checker reads the directory without uploading or modifying it. It checks required routes, referenced bundles, public configuration, file types and sizes, and common private credential patterns. It cannot prove that every byte is safe to publish. Review the final file list and authentication configuration separately.
+
+For local tests, generate a separate web-only export with endpoint `https://lifeos-test.supabase.co` and public placeholder `sb_publishable_syntheticTestOnly`. Pass `--synthetic` to the checker. This mode is never a release authorization. The exported `verifyRoutes(browser, root)` in `scripts/web/verify-routes.mjs` takes an isolated Playwright browser and this synthetic directory. All browser requests are intercepted. No email, hosted session or password change is needed.
+
+- The [Pages Free limits](https://developers.cloudflare.com/pages/platform/limits/) are 20,000 files and 25 MiB per asset. The synthetic output had 73 files including 28 HTML routes. Its largest asset was 1,654,961 bytes.
+- [Pages routing](https://developers.cloudflare.com/pages/configuration/serving-pages/) matches extensionless paths and uses the root fallback when no top-level 404.html exists. The export has a literal transaction/[id].html template. Test a real dynamic URL on the approved hostname before relying on this fallback. A signed-out redirect alone cannot prove that a signed-in deep link retains its ID.
+- Local Edge checks covered a signed-in synthetic transaction ID on direct entry and reload, signed-out routes, an expired callback, a same-origin /reset-password redirect and one PKCE exchange with the synthetic service. Verify real HTTPS, headers, the Supabase redirect allowlist and a test recovery email only within the applicable approval gates.
+
+## Previous deployment planning · 24 November 2026
 
 ## Deployment topology
 Android APK is signed and installed directly. Static Expo web output deploys to a free pages.dev address. Both clients access Supabase Auth/PostgreSQL directly under RLS; Vault clients use authenticated Supabase Storage with client-side encryption. FastAPI, Render workers, Cron dispatch and configurable workflow transport are not required for V1 and are deferred to a separately reviewed V2. V1 reminders are centered in-app; reliable background scheduling is not promised until measured on target platforms.
@@ -34,7 +53,7 @@ Create .env.example with names only in Phase 1; ignore .env files, keystores, ex
 6. Record commit, lockfile, migration version, web deployment ID and APK checksum/signing identity.
 7. Roll back client to previous artifact for UI defects; database rollback uses a reviewed forward fix or isolated restore, never an untested destructive downgrade.
 
-Web default: client-rendered single output, protected content loaded only after authentication; no secrets or personal records at build time. Configure route fallback deliberately rather than assuming static host defaults. Add a tested CSP, nosniff and referrer policy; tighten script directives based on actual export requirements.
+Expo generates static HTML routes. Load protected content after authentication and keep secrets and personal records out of build output. Configure route fallback deliberately rather than assuming static host defaults. Add a tested CSP, nosniff and referrer policy; tighten script directives based on actual export requirements.
 
 ## Operations and recovery
 Check database/storage/build quotas monthly and before bulk imports. Alert locally in the app at 70% and 85% of the app quota; block new uploads at its hard cap. Track provider usage separately. Do not set up an automation service as part of this planning task.

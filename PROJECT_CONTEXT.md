@@ -1,5 +1,7 @@
 # LifeOS — Master Project Context, Agent Onboarding and Development Continuation
 
+**Current engineering state** · Start with [live progress](LIVE_PROGRESS.md), the latest [recovery notes](PROGRESS.md) and the [V1 implementation map](docs/architecture/V1_IMPLEMENTATION.md). Earlier phase decisions below are historical where superseded by the approved V1 directive.
+
 ## 1. Your role
 
 You are joining an existing software engineering project called LifeOS.
@@ -1197,3 +1199,7 @@ At the end, provide a concise report containing:
 Preserve zero expenditure, production data integrity, security and the approved V1 scope throughout.
 
 Execute autonomously now.
+
+## 12 December 2026 — active owner directive
+
+Use C:\Projects\Life-OS. Follow the latest PROGRESS.md checkpoint. Continue V1 autonomously across independent work while runtime checks are blocked. Statement Import is approved for local implementation. Budget reminders now live on Home. Configurable automation stays in V2. Preserve zero cost, explicit approval for builds, production writes, publication and destructive operations, and all runtime release gates.

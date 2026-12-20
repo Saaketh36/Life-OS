@@ -1,3 +1,6 @@
+import { requireNativeModule } from "expo";
+import { Platform } from "react-native";
+import { checkedAndroidKdf, type AndroidKdf } from "../domain/checkedAndroidKdf.ts";
 import {
   AESEncryptionKey,
   AESSealedData,
@@ -28,7 +31,9 @@ async function secureRandomBytes(length: number): Promise<Uint8Array> {
   return requestVaultRandomBytes(getRandomBytesAsync, length);
 }
 
-/** Expo Crypto supplies platform AES-GCM and CSPRNG; Noble supplies PBKDF2 only. */
+// Android exposes PBKDF2WithHmacSHA256 from API 26. Keep the portable path for older devices.
+let nativeDerive: ReturnType<typeof checkedAndroidKdf> | undefined;
+
 export const vaultCrypto: VaultCryptoPort = {
   async randomBytes(length) {
     return secureRandomBytes(length);
@@ -43,8 +48,10 @@ export const vaultCrypto: VaultCryptoPort = {
     if (iterations !== VAULT_KDF_ITERATIONS || salt.length !== VAULT_KDF_SALT_BYTES) throw new Error("UNSUPPORTED_VAULT_KDF");
     const passwordBytes = encodeUtf8(passphrase.normalize("NFC"));
     try {
-      // Noble's async wrapper yields to the host scheduler every 10 ms by default;
-      // the installed typings intentionally keep this scheduler knob private.
+      if (Platform.OS === "android" && Number(Platform.Version) >= 26) {
+        nativeDerive ??= checkedAndroidKdf(requireNativeModule<AndroidKdf>("LifeOSVaultKdf"));
+        return await nativeDerive(passwordBytes, salt);
+      }
       const derived = await pbkdf2Async(sha256, passwordBytes, salt, { c: iterations, dkLen: VAULT_MASTER_KEY_BYTES });
       try { assertVaultKey(derived); }
       catch {

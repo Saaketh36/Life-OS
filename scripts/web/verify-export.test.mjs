@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { verifyExport } from "./verify-export.mjs";
+
+const env = {
+  EXPO_PUBLIC_SUPABASE_URL: "https://isolated-example.supabase.co",
+  EXPO_PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_exampleonly",
+};
+async function fixture(t) {
+  const root = await mkdtemp(join(tmpdir(), "lifeos-web-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, "_expo/static/js/web"), { recursive: true });
+  await mkdir(join(root, "transaction"));
+  for (const route of [
+    "index",
+    "login",
+    "recover",
+    "reset-password",
+    "home",
+    "finance",
+    "finance-history",
+    "finance-classification",
+    "finance-forecast",
+    "finance-reports",
+    "transaction/[id]",
+    "statement-import",
+    "vault",
+  ]) {
+    await writeFile(
+      join(root, route + ".html"),
+      '<script defer src="/_expo/static/js/web/app.js"></script>',
+    );
+  }
+  await writeFile(join(root, "_expo/static/js/web/app.js"), JSON.stringify(env));
+  return root;
+}
+
+test("requires the expected configuration, a recovery route and referenced scripts", async (t) => {
+  const root = await fixture(t);
+  assert.equal((await verifyExport(root, { env })).mode, "candidate");
+  await assert.rejects(verifyExport(root, { synthetic: true }), /does not match/);
+  await rm(join(root, "reset-password.html"));
+  await assert.rejects(verifyExport(root, { env }), /route missing/);
+  await writeFile(join(root, "reset-password.html"), "Example");
+  await rm(join(root, "_expo/static/js/web/app.js"));
+  await assert.rejects(verifyExport(root, { env }), /bundle/);
+});
+test("rejects native artifacts, accidental secrets and synthetic builds", async (t) => {
+  const root = await fixture(t);
+  for (const file of [".env", "app.hbc", "app.apk", "credentials.json", "report.csv", "entry.js.map"]) {
+    await writeFile(join(root, file), "fixture");
+    await assert.rejects(verifyExport(root, { env }), /Unexpected artifact/);
+    await rm(join(root, file));
+  }
+  for (const sample of [
+    "sb_secret_" + "a".repeat(16),
+    "-----BEGIN " + "PRIVATE KEY-----",
+    "postgres://user:pass@localhost",
+    "eyJ0eXAiOiJKV1QifQ." +
+      Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url") +
+      ".sample",
+  ]) {
+    await writeFile(join(root, "extra.js"), sample);
+    await assert.rejects(verifyExport(root, { env }), /credential|Non-public/);
+  }
+  await writeFile(join(root, "extra.js"), "https://lifeos-test.supabase.co");
+  await assert.rejects(verifyExport(root, { env }), /Synthetic/);
+});

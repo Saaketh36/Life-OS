@@ -68,8 +68,11 @@ function integer(value: unknown, operation: string, field: string, min: number, 
   if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) return fail(operation, field);
   return parsed;
 }
+export function isVaultUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID.test(value);
+}
 function uuid(value: unknown, operation: string, field: string): string {
-  if (typeof value !== "string" || !UUID.test(value)) return fail(operation, field);
+  if (!isVaultUuid(value)) return fail(operation, field);
   return value.toLowerCase();
 }
 function timestamp(value: unknown, operation: string, field: string): string {

@@ -1,6 +1,6 @@
 # Synthetic Statement Import Fixtures
 
-These fixtures contain only invented dates, labels, references, account suffixes and INR amounts. No personal or production data is present. They are design/test input examples only; the statement importer has not been implemented, and no fixture has been imported into any Finance account.
+These fixtures contain only invented dates, labels, references, account suffixes and INR amounts. No personal or production data is present. Use them for local parser and review tests. No fixture was committed to hosted Finance during the 14 December OnePlus checks.
 
 ## Files
 

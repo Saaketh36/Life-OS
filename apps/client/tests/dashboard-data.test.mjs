@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDashboardLoader, parseDashboardData } from "../src/features/dashboard/dashboardData.ts";
+import { createDashboardLoader, parseDashboardData, reportingDayChanged } from "../src/features/dashboard/dashboardData.ts";
 
 function validDashboard() {
   return {
@@ -66,4 +66,19 @@ test("delayed Supabase responses end in a bounded retryable error", async () => 
     loadSummary: () => new Promise(() => {}),
   }, { timeoutMs: 10 });
   await assert.rejects(load(), /Dashboard request timed out/);
+});
+
+test("Home date checks follow the reporting zone, including backwards clock corrections", () => {
+  const changed = reportingDayChanged("Asia/Kolkata", new Date("2026-12-31T18:00:00Z"));
+  assert.equal(changed(new Date("2026-12-31T18:29:59Z")), false);
+  assert.equal(changed(new Date("2026-12-31T18:30:00Z")), true);
+  assert.equal(changed(new Date("2026-12-30T18:29:59Z")), true);
+});
+
+test("reject a period requested before the profile timezone changed", async () => {
+  const load = createDashboardLoader({
+    loadTimezone: async () => ({ data: { reporting_timezone: "UTC" }, error: null }),
+    loadSummary: async () => ({ data: validDashboard(), error: null }),
+  });
+  await assert.rejects(load(), /timezone changed/);
 });

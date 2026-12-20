@@ -158,6 +158,7 @@ export async function createVaultKeys(
   passphrase: string,
   crypto: VaultCryptoPort,
   onProgress?: (stage: VaultSetupProgressStage) => void,
+  assertActive?: () => void,
 ): Promise<CreatedVaultKeys> {
   validateVaultPassphrase(passphrase);
   const passphraseContext = context(ownerId, "master:passphrase");
@@ -181,11 +182,14 @@ export async function createVaultKeys(
     const generatedSalt = salt;
     assertVaultKey(generatedMasterKey);
     assertVaultKey(generatedRecoveryBytes);
+    assertActive?.();
     wrappingKey = await withVaultSetupTiming("passphrase_kdf",
       () => crypto.derivePassphraseKey(passphrase.normalize("NFC"), generatedSalt, VAULT_KDF_ITERATIONS), onProgress);
+    assertActive?.();
     assertVaultKey(wrappingKey);
     const passphraseWrap = await withVaultSetupTiming("passphrase_wrap",
       () => crypto.encryptAes256Gcm(wrappingKey!, generatedMasterKey, passphraseContext, "setup", onProgress), onProgress);
+    assertActive?.();
     const recoveryWrap = await withVaultSetupTiming("recovery_wrap",
       () => crypto.encryptAes256Gcm(generatedRecoveryBytes, generatedMasterKey, recoveryContext, "setup", onProgress), onProgress);
     const envelope: VaultKeyEnvelope = {

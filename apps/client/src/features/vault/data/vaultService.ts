@@ -22,6 +22,7 @@ import { withVaultSetupTiming, type VaultSetupProgressStage } from "../domain/va
 import {
   MAX_VAULT_QUOTA_BYTES,
   VAULT_ACTIVITY_LIMIT,
+  isVaultUuid,
   parseVaultActivity,
   parseVaultEntries,
   parseVaultEntryMetadata,
@@ -80,6 +81,18 @@ export class VaultActionError extends Error {
   }
 }
 
+// Translate only known protocol failures. Never pass native error text to the UI.
+async function unlockKey(request: Promise<Uint8Array>): Promise<Uint8Array> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof Error && (error.message === "VAULT_UNLOCK_FAILED" || error.message === "VAULT_RECOVERY_FAILED")) {
+      throw new VaultActionError(error.message);
+    }
+    throw error;
+  }
+}
+
 function sameVaultEnvelope(left: VaultKeyEnvelope, right: VaultKeyEnvelope): boolean {
   return left.version === right.version && left.kdf === right.kdf && left.iterations === right.iterations
     && left.salt === right.salt && left.passphraseWrap === right.passphraseWrap && left.recoveryWrap === right.recoveryWrap;
@@ -116,6 +129,21 @@ function ensureOwner(current: string | null, expected?: string): string {
 
 function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
   return left.length === right.length && left.every((byte, index) => byte === right[index]);
+}
+
+// Native key import and GCM operations allocate resources per request. Finish
+// the current batch, including each plaintext cleanup, before returning an error.
+async function readMetadataBatches<T, U>(rows: T[], read: (row: T) => Promise<U>): Promise<U[]> {
+  const output: U[] = [];
+  const limit = 16;
+  for (let start = 0; start < rows.length; start += limit) {
+    const batch = await Promise.allSettled(rows.slice(start, start + limit).map(read));
+    for (const result of batch) {
+      if (result.status === "rejected") throw result.reason;
+      output.push(result.value);
+    }
+  }
+  return output;
 }
 
 export function createVaultService(backend: VaultBackend, crypto: VaultCryptoPort) {
@@ -164,23 +192,31 @@ export function createVaultService(backend: VaultBackend, crypto: VaultCryptoPor
     await owner(ownerId);
     const value = await backend.rpc("reconcile_vault_uploads");
     if (!Array.isArray(value)) throw new VaultActionError("VAULT_CLEANUP_INVALID_RESPONSE");
-    let completed = 0;
-    for (const raw of value) {
+    // Reject the entire batch before touching Storage, including conflicting instructions.
+    const seen = new Set<string>();
+    const pending = value.map(raw => {
       const item = responseObject(raw, "reconcile_vault_uploads");
       const entryId = typeof item.entry_id === "string" ? item.entry_id.toLowerCase() : "";
       const storageKey = `${ownerId}/${entryId}`;
-      if (item.state !== "deleting" || item.storage_key !== storageKey) throw new VaultActionError("VAULT_CLEANUP_INVALID_RESPONSE");
+      if (!isVaultUuid(entryId) || seen.has(entryId) || item.state !== "deleting" ||
+          item.storage_key !== storageKey || (item.operation !== "entry_delete" && item.operation !== "upload_cancel")) {
+        throw new VaultActionError("VAULT_CLEANUP_INVALID_RESPONSE");
+      }
+      seen.add(entryId);
+      return { entryId, storageKey, operation: item.operation };
+    });
+    for (const { entryId, storageKey, operation } of pending) {
+      await owner(ownerId);
       await backend.remove([storageKey]);
-      if (item.operation === "entry_delete") {
+      if (operation === "entry_delete") {
         const result = responseObject(await backend.rpc("finish_delete_vault_entry", { p_entry_id: entryId }), "finish_delete_vault_entry");
         if (result.state !== "deleted") throw new VaultActionError("VAULT_CLEANUP_NOT_CONFIRMED");
-      } else if (item.operation === "upload_cancel") {
+      } else {
         const result = responseObject(await backend.rpc("finish_cancel_vault_upload", { p_entry_id: entryId }), "finish_cancel_vault_upload");
         if (result.state !== "cancelled") throw new VaultActionError("VAULT_CLEANUP_NOT_CONFIRMED");
-      } else throw new VaultActionError("VAULT_CLEANUP_INVALID_RESPONSE");
-      completed += 1;
+      }
     }
-    return completed;
+    return pending.length;
   }
 
   async function readBootstrap(): Promise<{ ownerId: string; configured: boolean; envelope: VaultKeyEnvelope | null; envelopeRevision: number; usage: VaultUsage; cleanupPending: boolean }> {
@@ -206,7 +242,7 @@ export function createVaultService(backend: VaultBackend, crypto: VaultCryptoPor
   ): Promise<CreatedVaultKeys> {
     const ownerId = await withVaultSetupTiming("owner_check", () => owner(expectedOwner), onProgress);
     action?.assertActive();
-    const created = await createVaultKeys(ownerId, passphrase, crypto, onProgress);
+    const created = await createVaultKeys(ownerId, passphrase, crypto, onProgress, action?.assertActive);
     try {
       action?.assertActive();
       await withVaultSetupTiming("owner_recheck", () => owner(ownerId), onProgress);
@@ -247,7 +283,7 @@ export function createVaultService(backend: VaultBackend, crypto: VaultCryptoPor
     ensureOwner(state.ownerId, expectedOwner);
     action?.assertActive();
     if (!state.envelope) throw new VaultActionError("VAULT_NOT_INITIALIZED");
-    const key = await unlockVaultWithPassphrase(state.ownerId, passphrase, state.envelope, crypto);
+    const key = await unlockKey(unlockVaultWithPassphrase(state.ownerId, passphrase, state.envelope, crypto));
     return { ownerId: state.ownerId, key, envelopeRevision: state.envelopeRevision };
   }
 
@@ -256,7 +292,7 @@ export function createVaultService(backend: VaultBackend, crypto: VaultCryptoPor
     ensureOwner(state.ownerId, expectedOwner);
     action?.assertActive();
     if (!state.envelope) throw new VaultActionError("VAULT_NOT_INITIALIZED");
-    const key = await unlockVaultWithRecoveryKey(state.ownerId, recoveryKey, state.envelope, crypto);
+    const key = await unlockKey(unlockVaultWithRecoveryKey(state.ownerId, recoveryKey, state.envelope, crypto));
     return { ownerId: state.ownerId, key, envelopeRevision: state.envelopeRevision };
   }
 
@@ -619,14 +655,14 @@ export function createVaultService(backend: VaultBackend, crypto: VaultCryptoPor
     const [entryValue, folderValue] = await Promise.all([backend.rpc("list_vault_entries"), backend.rpc("list_vault_folders")]);
     const rows = parseVaultEntries(entryValue, ownerId);
     const folderRows: VaultFolderRow[] = parseVaultFolders(folderValue);
-    const entries = await Promise.all(rows.map(async row => {
+    const entries = await readMetadataBatches(rows, async row => {
       const plain = await decryptVaultMetadata(ownerId, row.id, masterKey, row.encryptedMetadata, crypto);
       try { return { row, metadata: parseVaultEntryMetadata(plain, row.kind) }; }
       finally { plain.fill(0); }
-    }));
-    const folders = await Promise.all(folderRows.map(async folder => ({ ...folder,
+    });
+    const folders = await readMetadataBatches(folderRows, async folder => ({ ...folder,
       name: await decryptVaultFolderName(ownerId, folder.id, masterKey, folder.encryptedName, crypto),
-    })));
+    }));
     return { entries, folders };
   }
 
@@ -687,19 +723,24 @@ export function createVaultService(backend: VaultBackend, crypto: VaultCryptoPor
 
   async function deleteItem(ownerId: string, row: VaultEntryRow): Promise<void> {
     await owner(ownerId);
+    const storageKey = ownerId + "/" + row.id;
+    if (!isVaultUuid(row.id) || row.storageKey !== storageKey) throw new VaultActionError("VAULT_DELETE_NOT_CONFIRMED");
     const result = responseObject(await backend.rpc("begin_delete_vault_entry", { p_entry_id: row.id, p_expected_revision: row.revision }), "begin_delete_vault_entry");
     if (result.state === "deleted") return;
-    if (result.state !== "deleting" || result.storage_key !== `${ownerId}/${row.id}`) throw new VaultActionError("VAULT_DELETE_NOT_CONFIRMED");
-    await backend.remove([row.storageKey]);
+    if (result.state !== "deleting" || result.storage_key !== storageKey) throw new VaultActionError("VAULT_DELETE_NOT_CONFIRMED");
+    await owner(ownerId);
+    await backend.remove([storageKey]);
     const finished = responseObject(await backend.rpc("finish_delete_vault_entry", { p_entry_id: row.id }), "finish_delete_vault_entry");
     if (finished.state !== "deleted") throw new VaultActionError("VAULT_DELETE_NOT_CONFIRMED");
   }
 
   async function cancelUpload(ownerId: string, entryId: string): Promise<void> {
     await owner(ownerId);
+    if (!isVaultUuid(entryId)) throw new VaultActionError("VAULT_CLEANUP_NOT_CONFIRMED");
     const result = responseObject(await backend.rpc("cancel_vault_upload", { p_entry_id: entryId }), "cancel_vault_upload");
     if (result.state === "cancelled") return;
     if (result.state !== "deleting" || result.storage_key !== `${ownerId}/${entryId}`) throw new VaultActionError("VAULT_CLEANUP_NOT_CONFIRMED");
+    await owner(ownerId);
     await backend.remove([String(result.storage_key)]);
     const finished = responseObject(await backend.rpc("finish_cancel_vault_upload", { p_entry_id: entryId }), "finish_cancel_vault_upload");
     if (finished.state !== "cancelled") throw new VaultActionError("VAULT_CLEANUP_NOT_CONFIRMED");

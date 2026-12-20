@@ -3,7 +3,7 @@
 ## DV-BUG-001 — Android Vault setup remains on “Setting up…”
 
 - **Severity:** Major (P1; blocks Android Vault setup validation)
-- **Status:** Open pending a new APK runtime check. Build 9 (`5d5c8f3f-0945-4783-9b58-dcb77f0d9f43`) reproduced an Android process crash during setup; the local source fix is implemented and validated, but was not installed because another APK requires owner approval.
+- **Status:** Fixed on OnePlus 13R in preview 6f702a53 on 13 December 2026. The owner confirmed the recovery key appeared after successful initialization. Further Vault acceptance remains separate.
 - **Observed:** Build 8 stayed on “Setting up…” for more than three minutes. On build 9, the owner entered the synthetic passphrase and tapped Create; LifeOS returned to the launcher during setup.
 - **Production state:** A TLS-authorized, read-only aggregate query against `ifyauujemdbwyybemkhw` returned zero rows for Vault envelopes, settings, usage, entries, folders, unfinished reservations, `vault_initialized` audit events, and Vault Storage objects. No partial setup records were present at query time.
 - **Trace:** Setup checks the authenticated owner, generates random master/recovery/salt bytes, derives the wrapping key with Noble `pbkdf2Async` at 600,000 PBKDF2-HMAC-SHA-256 iterations, wraps the master key twice with Expo Crypto AES-256-GCM, then calls the atomic `initialize_vault` RPC. The RPC is wrapped by a 20-second request deadline. The repository's Noble async loop performs synchronous JS work in host-scheduled slices (10 ms default), so it does not hold one uninterrupted 3-minute JS task, but it can still consume substantial Hermes executor time. The RPC cannot create partial rows because the database function's writes are transactional.
@@ -38,3 +38,44 @@
 - Root cause is the unsupported Android `accessibilityRole="status"` on the dynamic progress `AppText`, not KDF work or an AES/RPC failure. Replaced it with `accessibilityLiveRegion="polite"`; all cryptographic protocol values are unchanged. The new static regression test passed.
 - Validation: full client test suite 140/140, zero skips; Android Hermes export passed (6.4 MB); PowerShell 5.1 script parsing passed. TypeScript remains blocked by eight errors in the untracked Statement Import source file; that file was not changed.
 - Build 9 itself still contains the defect. Keep DV-BUG-001 and Android P0 open until an owner-approved APK with this source fix passes physical setup through the initialize RPC.
+
+### OnePlus runtime follow-up · 13 December 2026
+
+- Internal preview df024983 was installed over the existing app. The installed base APK SHA-256 matched the verified download. Home, Finance and Vault selected states passed. Vault opened to setup. The owner confirmed a dedicated test account and empty Storage and entered the passphrase privately.
+- The app survived the original accessibility crash point. Sanitized events showed owner and random material checks, then passphrase derivation. The JS thread accumulated more than 180 seconds of CPU time over its lifetime. This is not an exact KDF duration. The phone entered Dozing. On wake the passphrase and recovery wraps completed (8 ms and 3 ms). No owner recheck or initialize RPC event was observed. The action guard invalidates work on background. Do not assume that a server save occurred or retry automatically.
+- Local follow-up uses an Android Expo module for PBKDF2WithHmacSHA256 on API 26+, with the same NFC UTF-8 input, 16-byte salt, 600,000 iterations and 32-byte output. A public multi-script known-answer check precedes use of a passphrase. The JS adapter rejects incompatible results. Other platforms keep the portable implementation. Setup requests wake protection only while deriving in the foreground.
+- Keep P0 open. Android prebuild and autolinking are configuration checks. Native compilation, provider timing, setup through initialization, recovery, cross-client unlock and background interruption still require device evidence. Do not record keys or passphrases.
+
+### 13 December 2026 · updated Android preview
+
+- Native Kotlin compilation passed in preview 6f702a53. OnePlus 13R received the update in place, verified by SHA-256. The signed-in test account reached setup. No screen inspection during passphrase or recovery key handling. Record only the sanitized stage timings and outcome.
+- Sanitized setup stages completed on device. Owner check 36 ms, random material 2 ms, passphrase derivation 1259 ms, passphrase wrap 15 ms, recovery wrap 12 ms, owner recheck 18 ms and initialize RPC 659 ms. The owner confirmed that the recovery key appeared. DV-BUG-001 is resolved for this preview. This is one device observation, not a performance guarantee or full Vault acceptance.
+
+## DV-BUG-002 — Android passphrase unlock returned a generic action error
+
+- Open on OnePlus 13R preview 6f702a53 after setup. Owner attributed the error to Unlock Vault. Do not infer incorrect entry or data loss. Do not repeat initialization, rotate credentials or collect the screen.
+- Confirmed a local messaging defect. Protocol failures were plain errors while the UI selected the two unlock messages only for VaultActionError. The service now translates only the known passphrase and recovery codes. This change is not in the installed APK.
+- Regression tests passed for rejected inputs followed by successful passphrase and recovery unlock of an unchanged synthetic envelope. Edge also exercised the actual screen with intercepted requests, including tab lock and passphrase retry. The cause of the original device failure is unconfirmed.
+- A subsequent connection message was independently reproduced with failed project DNS and failed bootstrap reads. Six public phone health probes passed after cellular stabilized. This does not explain the earlier generic passphrase error conclusively. The new local bootstrap connectivity message passed the browser DNS simulation.
+- Owner confirmed Vault opens again on 13 December after connectivity returned. The symptom cleared. The exact cause of the first generic error and the successful unlock method are unconfirmed. No setup retry required.
+
+## DV-BUG-003 — Android Vault rejects a supported PDF with a note validation error
+
+**PDF retest passed on 78dbac37, 14 December 2026.** After a fresh zero inventory, the owner confirmed one visible item and working preview for the staged 769-byte synthetic PDF. This resolves the reproduced PDF validation failure. Other providers and personal files were not tested.
+
+- Owner clarified that the first selection was an unrelated image, then separately reproduced the same title/category/tags/expiry warning with LifeOSQA644e5b3bd14.pdf on 644e5b3b. Do not inspect, retry, upload or delete any personal image. No successful upload was confirmed on 644e5b3b. The owner subsequently confirmed a fresh empty inventory. Stop if unexpected objects exist.
+- The previous picker derived the name from the URI basename. Android provider IDs can lack extensions. This is a likely explanation, not a captured URI. In this flow unsupported names raised the note metadata warning before upload. The generic Retry button only reloaded state.
+- Local fix uses expo-document-picker display name and MIME with cache copying disabled. File bytes remain gated by confirmation, size limits and preflight signatures. Supported typed names without extensions get an explicit suffix. Added format-specific feedback and clearer refresh wording.
+- Nine preflight tests passed, including the staged PDF bytes, JPEG and PNG. TypeScript, 202 client tests without skips, Hermes and 28 web routes passed. Archive matched 118 files. Expo Free reported 5/15 Android used and zero overage. The later approved preview 78dbac37 was installed and tested in place.
+
+## DV-BUG-004 — native binary upload and download compatibility
+
+**PDF and JPEG transfers passed on 78dbac37 paired with the browser.** The installed React Native source rejects constructing a Blob from an ArrayBuffer. Its native Blob implementation also lacks a browser-style arrayBuffer method. This is a second issue after picker validation. Build 041f105d was submitted before it was identified.
+
+- Use an isolated copy of ciphertext with binary content type and no-store. On download use a direct browser read or native FileReader with size checks and cleanup.
+- The current picker checks declared size and type before reading, discards changed lengths and shows the selection only inside the unlocked Vault. Eleven local file checks passed. Synthetic Edge rejected WebP and invalid JPEG content before a reservation.
+- 78dbac37 contains both corrections. The PDF exported on the PC and the JPEG exported on Android each matched the original SHA-256. The image actually used was JPEG. PNG passed in local simulation only. Hosted PNG coverage remains open.
+
+## DV-BUG-005 — note retry ignored changes typed after a failed upload
+
+**Fixed in local Edge.** A prepared encrypted note retains its initial bytes to allow safe replay. After simulated failure the previous UI still accepted edits that retry would ignore. The new UI locks those fields until the prepared operation succeeds or Vault locks, identifies the original note retry and disables competing uploads. An isolated browser check verified one stored object and restored editing after a successful retry.

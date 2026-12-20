@@ -1,5 +1,9 @@
 # LifeOS Digital Vault release runbook
 
+**14 December 2026 · OnePlus 13R, preview 78dbac37** · The owner verified biometric unlock after enabling it. The 769-byte PDF transferred from Android to web and the 752-byte JPEG from web to Android. Both exports matched the reference SHA-256. An Android secure note appeared on the web. Exact hosted Unicode content was not separately confirmed. Project inventory started and ended at zero bytes, zero objects and zero unverifiable sizes. The intermediate 1,577 bytes matched the two remaining test documents, which the owner then deleted through LifeOS. No direct Storage deletions or account reset. See the [runtime report](ANDROID_RUNTIME_TEST_REPORT.md).
+
+**13 December 2026 update** · Internal Android preview 6f702a53 is installed and verified on OnePlus 13R. Setup succeeded through the server save and one-time key display. Do not repeat setup on the initialized account. Older build and quota notes below are historical. See [device evidence](VAULT_BUGS.md). Migration 012 remains a local draft outside this Vault deployment.
+
 Use this runbook for production migration `202611270011_vault_core.sql` and the first post-audit Android preview APK. Record the migration SHA-256, client build or bundle identifier, date, and result of each gate. Record `Blocked` when a required check cannot be performed. Use synthetic documents and notes until hosted and runtime tests pass.
 
 The intended production project is `ifyauujemdbwyybemkhw`. On 2 December 2026, the owner reported migration 011 deployed and the TLS-verified read-only postcheck passed. A current read-only Supabase CLI migration-history check confirms remote and local history match for 001–011; there are no pending migrations. Do not rerun the deployment command below.
@@ -93,7 +97,9 @@ The owner-confirmed result is `Vault migration 011 POST-CHECK: PASS`. Reported c
 
 ### Synthetic hosted Storage test and cleanup
 
-Use a dedicated synthetic test account that has no real Vault data. No test-account credentials or authorized session were available during this release-preparation pass, so these hosted writes were not attempted. Use only a short synthetic note and a small generated PDF or image. Do not use real personal documents or copy recovery keys, tokens, or decrypted content into logs. Record the production postcheck baseline (`0` bytes, `0` objects, `0` unverifiable sizes) before testing.
+For an unlinked checkout, run the [same aggregate inventory query](../../supabase/scripts/vault_storage_inventory.sql) in the intended LifeOS project SQL Editor before testing and after cleanup. Stop unless all three counts are zero and empty_baseline is PASS.
+
+Use a dedicated synthetic test account that has no real Vault data. Use only a short synthetic note and a small generated PDF or image. Do not use real personal documents or copy recovery keys, tokens, or decrypted content into logs. Record the production postcheck baseline (`0` bytes, `0` objects, `0` unverifiable sizes) before testing.
 
 1. In the current audited web client, create a Vault for the synthetic test account, add one synthetic note and upload one small synthetic file. Confirm the UI shows the entry and usage, then open/download the file and verify its bytes locally.
 2. With the same test account, attempt the ordinary upload flow without completing the app's reservation flow only in an isolated synthetic environment; expect Storage to reject it and leave no object. Do not improvise a request using copied bearer tokens.
@@ -137,7 +143,7 @@ If a command fails or the postcheck reports a failure, stop the Vault rollout, r
 
 Prefer an existing isolated Supabase test environment with 011 and a test user. Run both clients against the same test owner UUID to validate interoperability. A raw local PostgreSQL test cluster cannot provide Supabase Auth, PostgREST and Storage API behavior. If authorized to do a hosted smoke after the postcheck, use the intended project with approved synthetic records only. Verify Storage usage remains comfortably within the current Free allowances. Use small synthetic files for repeated interactions.
 
-Runtime status for this checkpoint: no dedicated synthetic account/session was available, and the earlier local-browser attempt could not reach the sandboxed loopback server. Do not repeat that known-blocked attempt. Browser and hosted Storage behavior remain unverified; continue when an authorized synthetic session and reachable runtime are available.
+The paired test above covers the normal hosted transfer and cleanup paths. Hosted interruption, recovery, credential rotation, biometric cancellation and enrollment invalidation remain separate checks. Never alter personal device enrollment to test invalidation.
 
 ### Browser setup
 

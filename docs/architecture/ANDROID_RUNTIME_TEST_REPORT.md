@@ -1,10 +1,61 @@
 # Android Runtime Smoke Report
 
+## 14 December 2026 · 78dbac37 installed on OnePlus 13R
+
+The owner approved the in-place installation. The installed base APK matched the verified hash below. Android 17 retained the signed-in session. App data was preserved.
+
+| Check | Observed |
+| --- | --- |
+| Startup | Cold activity launches took 183, 174 and 164 ms. Warm launches reported 0 ms on the existing task. These are activity times, not time to interaction. |
+| Foreground guard | The first launch check stopped before focus settled. The timer now waits for verified focus after timing and still requires the foreground check. Three runs passed. |
+| Navigation | Ten Finance routes reached the expected headings and returned with Android Back. No transaction or import submitted. |
+| CSV | The hash-matched 334-byte CSV showed header row 1, rows 2–5 and Date, Description, Reference, Debit, Credit and Balance. Removed only the checked temporary CSV copy. |
+| Home | The on-demand forecast exposed its detail link. Vault showed zero used and reserved. This does not verify other buckets or accounts. |
+| Stability | No crash or ANR entries in the 16 retained package exit records at this check. |
+| Vault | The owner reported a fresh PASS with three zeros. The staged synthetic PDF matched the reference hash. The owner then confirmed one item and a working Android preview. The owner saw the same PDF in the PC browser. Its exported copy matched all 769 bytes by SHA-256. The reverse export was a JPEG, confirmed by the owner. The 752-byte copy in Android Downloads matched the reference SHA-256. No hosted PNG result is claimed. Hash-verified temporary exports and the staged PDF were removed. |
+| Secure note | Owner confirmed Android save and visibility on the web. Exact text comparison remains unconfirmed. |
+| Cleanup | The owner reported two remaining objects totaling 1,577 bytes with zero unverifiable sizes. The refreshed list showed the test PDF and JPEG. After removing both via LifeOS the owner reported 0, 0, 0 and PASS. |
+| Biometrics | Owner enabled and successfully tested biometric unlock. Cancellation, passphrase fallback and enrollment invalidation remain open. |
+
+## 14 December 2026 · preview 78dbac37 · static verification only
+
+[Internal Android preview](https://expo.dev/accounts/mandava_saak/projects/lifeos/builds/78dbac37-37dc-43bd-8da7-779e2f2ab24b) finished. The local copy is output/LifeOS-preview-78dbac37.apk, 128,213,644 bytes. Package com.lifeos.personal, version 0.1.0, code 1.
+
+SHA-256 `B169641A1176EC350089B4BFB0209334037B34261D98FFD1BBCB2D633F860242`
+
+Android backup policy and SQLCipher markers passed for all four SQLite libraries. Six Hermes string markers matched the pre-submission export. The unknown-size guard and expiry review markers distinguish this candidate from 041f105d. These checks do not verify on-device encryption, picker behavior or transfer.
+
+No installation performed. The last verified OnePlus preview is 644e5b3b. Follow the [installation checklist](../../ANDROID_REGRESSION_CHECKLIST.md#installation-and-evidence) after approval and keep the existing Vault. Check the empty Storage baseline before the approved synthetic transfer. Use the current web client for cleanup after confirming the test objects. The APK predates the extra cleanup validation and Cancel-first dialog. Recheck those changes on a future approved build before release.
+
+## 13 December 2026 · OnePlus 13R
+
+Internal preview [6f702a53](https://expo.dev/accounts/mandava_saak/projects/lifeos/builds/6f702a53-d972-4054-ac4a-3cc38105e113) is installed in place. The installed base APK matched the downloaded package by SHA-256. Android P0 remains open for the outstanding checks below.
+
+| Area | Evidence | Result |
+| --- | --- | --- |
+| Startup | Three cold activity launches took 205, 258 and 170 ms. Existing session restored. Warm starts reused the task. | Passed smoke test. Time to interactive unmeasured. |
+| Stability | 16 package exit records. Three crashes dated 2 December, no ANR exits, no new crash recorded since this update. | No recurrence observed during these checks. |
+| Navigation | All ten Finance routes opened from Finance, showed the expected headings and returned. | Passed navigation only. |
+| Quick Add | Expense, income and transfer amount fields ended at y967 with keyboard top y2037. Back dismissed the keyboard. | Passed at default text scale. |
+| Offline Finance | One approved fictional INR 1 expense stayed pending after force-stop and offline restart. Reconnection cleared the queue. Filtered online history returned one matching posted result. | Passed for the dedicated test owner. The test record remains. |
+| Vault setup | Derivation took 1259 ms. Initialization took 659 ms. Owner confirmed the one-time key appeared. | DV-BUG-001 resolved for this preview. |
+| Vault reopening | Owner reported a generic unlock error, then a connection error. Project DNS failed intermittently. Six mobile health probes succeeded after connectivity returned. Owner confirmed Vault reopened. | DV-BUG-002 needs repeat verification. Do not repeat setup. |
+| Backup | Manifest disables backup. Compiled rules exclude SecureStore and include only shared preferences. Four SQLite libraries contain SQLCipher markers. | Packaging passed. Owner isolation still needs a device test. |
+
+### Remaining gates
+
+- Verify repeated lock, recovery and cross-client unlock privately. Retain the documented Storage safeguards.
+- Validate offline owner changes and storage failure on an isolated test device. Do not repeat the approved posting.
+- Verify the native import worker using synthetic documents before considering migration 012. Do not deploy the draft without approval.
+- Test large text, screen reader behavior and the local updates to history, reminders, authentication replay and Vault messaging on a future approved build.
+
+## Historical evidence · 2 December 2026
+
 **Checkpoint:** 2 December 2026  
 **Device:** OnePlus 13R (`CPH2691`), Android 17  
 **Installed app:** `com.lifeos.personal`, EAS Android preview Build 9 (`5d5c8f3f-0945-4783-9b58-dcb77f0d9f43`)
 
-This is an evidence-only runtime report, not full release qualification. The historical Build 8 notes below are retained for context; the Build 9 section at the end is the current result. No test Finance records were changed, no setup RPC was reached, and no app data was cleared or uninstalled. No new EAS build was submitted.
+This is an evidence-only runtime report, not full release qualification. The historical Build 8 notes below are retained for context; the Build 9 section at the end is the result at that checkpoint. No test Finance records were changed, no setup RPC was reached, and no app data was cleared or uninstalled. No new EAS build was submitted.
 
 ## Findings register
 
@@ -58,3 +109,27 @@ The previous continuation note was superseded by the completed Build 9 test belo
 - **Source fix:** Replaced `accessibilityRole="status"` with `accessibilityLiveRegion="polite"`. This retains accessible progress announcements and does not change KDF parameters or cryptographic behavior. Added a regression test.
 - **Local validation:** `npm test` **140/140 passed, 0 skipped**; Android Hermes Expo export passed with one 6.4 MB bundle; the modified PowerShell scripts parsed under Windows PowerShell 5.1. `npm run typecheck` did not pass: eight diagnostics are confined to the current untracked `apps/client/src/features/finance/domain/statementImport.ts` (TS2367, TS2353, TS2740, TS18048 and TS2339); that importer file was not modified. No APK containing the source fix was built or submitted.
 - **Remaining runtime scope:** The Build 9 APK still contains the crash. DV-BUG-001 and Android P0 remain open until an owner-approved APK with the fix is tested. Hosted Storage, note/file CRUD, biometric enrollment/invalidation, backup restore, browser interoperability, Finance workflows beyond read-only navigation, and broader Foundation/Auth regression remain untested. No production Vault initialization write occurred because timing never reached the RPC stage.
+
+## 14 December 2026 · native Statement Import
+
+| Check | Preview 6f702a53 |
+| --- | --- |
+| Text PDF | Local worker displayed six expected headers and four data rows. |
+| Excel | Local worker displayed a worksheet with the same mapping and row count. |
+| CSV | Disabled by DocumentsUI because the OS used text/comma-separated-values. Retest passed in 644e5b3b below. |
+| Cancellation and background | Picker cancellation retained the previous workbook. Backgrounding cleared the review on return. |
+
+The phone returned to Home. All three temporary copies were removed after hash verification. No file was confirmed for import. These checks establish native parsing and review behavior only.
+
+### 14 December 2026 · preview 644e5b3b on OnePlus 13R
+
+The package was updated in place with matching SHA-256 and retained sign-in. Backup policy and SQLite marker checks passed on all four packaged ABIs.
+
+| Check | Observation |
+| --- | --- |
+| CSV selection | DocumentsUI allowed the synthetic standard CSV. Review recognized the first row and all six column names. Removed the verified copy after leaving review without confirmation. |
+| Header list | A terminal newline appeared as a sixth selectable row. The local parser fix passed LF and CRLF tests and awaits future device verification. |
+| History | Filters expanded and collapsed. Each status choice and the toggle measured 168 px high at 560 dpi. |
+| Home | First two visible reminder buttons had distinct labels and 48 dp height. Neither was activated. TalkBack traversal remains open. |
+
+- 14 December 2026 · Owner confirmed repeated passphrase unlock after switching to Home and returning to Vault, including after closing and reopening LifeOS on preview 644e5b3b. No issue reported. Recovery, biometrics and cross-client testing remain separate.

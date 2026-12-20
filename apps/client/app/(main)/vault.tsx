@@ -1,6 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { deviceCalendarDate, expiryLabel, vaultRenewals } from "@/features/vault/domain/vaultRenewals";
+import { formatBytes } from "@/shared/utils/formatBytes";
+import { useKeepAwake } from "expo-keep-awake";
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { ActivityIndicator, AppState, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import * as DocumentPicker from "expo-document-picker";
 import { File, Directory, Paths } from "expo-file-system";
 import * as Crypto from "expo-crypto";
 import { ActionButton, AppText, Card, HeroCard } from "@/shared/components/Primitives";
@@ -9,7 +13,7 @@ import { useAuthOwner } from "@/features/auth/AuthBoundary";
 import { vaultBiometricStore } from "@/features/vault/data/vaultBiometricStore";
 import { vaultBiometricEnvelopeBinding } from "@/features/vault/domain/vaultBiometricProtocol";
 import { vaultRepository, VaultActionError, type PreparedVaultItem, type UnlockedVaultEntry, type UnlockedVaultFolder } from "@/features/vault/data/vaultRepository";
-import { MAX_VAULT_FILE_BYTES, type VaultMimeType } from "@/features/vault/domain/filePreflight";
+import { readSelectedDocument, MAX_VAULT_FILE_BYTES, type SelectedDocument, type VaultMimeType } from "@/features/vault/domain/filePreflight";
 import { MAX_VAULT_QUOTA_BYTES, searchableVaultText, type VaultActivity, type VaultEntryMetadata, type VaultEntryRow, type VaultUsage } from "@/features/vault/domain/vaultContract";
 import type { VaultSetupProgressStage } from "@/features/vault/domain/vaultSetupDiagnostics";
 import { VAULT_BACKUP_MANIFEST_NAME, VAULT_BACKUP_MAX_MANIFEST_BYTES } from "@/features/vault/domain/vaultBackupContract";
@@ -19,11 +23,11 @@ import { decodeUtf8, encodeUtf8 } from "@/features/vault/domain/utf8";
 import { validateVaultPassphrase, wipeVaultKey } from "@/features/vault/domain/vaultCryptoProtocol";
 
 type VaultSnapshot = { ownerId: string; configured: boolean; envelopeRevision: number; usage: VaultUsage; cleanupPending: boolean };
+const VAULT_PAGE_SIZE = 20;
 type VaultItem = { row: VaultEntryRow; metadata: VaultEntryMetadata };
-type FileInput = { name: string; size: number; bytes: Uint8Array };
 type BackupFile = { name: string; size: number; bytes(): Promise<Uint8Array> };
 type OpenNote = { item: VaultItem; title: string; body: string; draftBody?: string; editing: boolean };
-type NativeSelection = { kind: "upload"; file: File; folderId: string | null }
+type NativeSelection = { kind: "upload"; file: SelectedDocument; folderId: string | null }
   | { kind: "export"; directory: Directory; entryId: string }
   | { kind: "backup"; directory: Directory } | { kind: "restore"; directory: Directory };
 type WebDirectoryPicker = Window & { showDirectoryPicker?: (options: { mode: "readwrite" }) => Promise<FileSystemDirectoryHandle> };
@@ -34,8 +38,8 @@ const ERROR_TEXT: Record<string, string> = {
   VAULT_NOT_CONFIGURED: "Vault services are not available yet. Your local data has not changed.",
   VAULT_NOT_INITIALIZED: "This account does not have a Vault yet.",
   VAULT_ALREADY_INITIALIZED: "Vault setup was already completed. Unlock it to continue.",
-  VAULT_UNLOCK_FAILED: "That passphrase did not unlock this Vault.",
-  VAULT_RECOVERY_FAILED: "That recovery key could not unlock this Vault.",
+  VAULT_UNLOCK_FAILED: "Couldn’t unlock this Vault. Check capitalization and spaces in your passphrase, or use your saved recovery key.",
+  VAULT_RECOVERY_FAILED: "Couldn’t unlock this Vault with that key. Check that you’re using the latest recovery key for this account.",
   VAULT_BACKUP_UNLOCK_FAILED: "The backup could not be unlocked with that passphrase or recovery key.",
   VAULT_BACKUP_KEY_MISMATCH: "This backup belongs to a different Vault key. No data was imported.",
   VAULT_QUOTA_EXCEEDED: "This upload would exceed your Vault quota. Reduce the file size or lower stored usage.",
@@ -44,7 +48,12 @@ const ERROR_TEXT: Record<string, string> = {
   STORAGE_USAGE_UNVERIFIABLE: "Project storage usage could not be verified, so uploads are paused safely.",
   REVISION_CONFLICT: "This item changed elsewhere. Reload the list before editing it again.",
   FOLDER_NOT_EMPTY: "Move or remove the folder contents before archiving it.",
-  VAULT_FILE_SIZE_LIMIT: "Files must be 10,000,000 bytes or smaller.",
+  VAULT_FILE_UNSUPPORTED_TYPE: "Choose a PDF, JPEG or PNG with a valid filename. For other formats, export a supported copy first.",
+  VAULT_FILE_SIGNATURE_MISMATCH: "The file contents don’t match the format. Choose a valid PDF, JPEG or PNG.",
+  VAULT_FILE_SIZE_LIMIT: "Choose a nonempty file of 10 MB or less.",
+  VAULT_FILE_SIZE_UNKNOWN: "The provider didn’t report a file size. Save a local copy and choose it from Downloads.",
+  VAULT_FILE_READ_FAILED: "Couldn’t read this file. Choose it again from Downloads.",
+  VAULT_FILE_CHANGED: "The file changed after selection. Select it again to review the current copy.",
   INVALID_VAULT_METADATA: "Check the title, category, tags and expiry date.",
   PASSPHRASE_REQUIREMENTS: "Use at least 12 characters and no more than 256 UTF-8 bytes.",
   VAULT_BACKUP_CHECKSUM_MISMATCH: "A backup file failed its integrity check. Restore stopped.",
@@ -61,6 +70,7 @@ const ERROR_TEXT: Record<string, string> = {
   VAULT_BACKUP_RESTORE_PENDING: "Another restore or cleanup is still settling. Refresh and retry with the same backup. If a transfer was interrupted, its reservation expires after 30 minutes.",
   VAULT_BIOMETRIC_KEY_MISSING: "No current biometric key is available. Unlock with your passphrase or recovery key, then re-enroll this device.",
   VAULT_PREVIEW_UNAVAILABLE: "No device viewer is available for this file. You can choose Export to save a decrypted copy.",
+  VAULT_CONNECTION_FAILED: "LifeOS couldn’t reach the Vault service. Check Wi-Fi or switch to mobile data, then tap Retry.",
   NETWORK_OR_TIMEOUT: "The Vault request timed out or could not reach the service. Retry when connected.",
 };
 
@@ -72,29 +82,21 @@ function safeMessage(error: unknown): string {
   return "The Vault action could not be completed. Your encrypted records were not intentionally changed.";
 }
 
-function mimeFromName(name: string): VaultMimeType | null {
-  const ext = name.toLowerCase().split(".").pop();
-  if (ext === "pdf") return "application/pdf";
-  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
-  if (ext === "png") return "image/png";
-  return null;
-}
-
-function chooseWebDocument(): Promise<FileInput | null> {
-    return new Promise((resolve, reject) => {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
-      input.onchange = async () => {
-        const selected = input.files?.[0];
-        if (!selected) { resolve(null); return; }
-        if (selected.size < 1 || selected.size > MAX_VAULT_FILE_BYTES) { resolve({ name: selected.name, size: selected.size, bytes: new Uint8Array() }); return; }
-        try { resolve({ name: selected.name, size: selected.size, bytes: new Uint8Array(await selected.arrayBuffer()) }); }
-        catch (cause) { reject(cause); }
-      };
-      input.oncancel = () => resolve(null);
-      input.click();
-    });
+function chooseWebDocument(): Promise<SelectedDocument | null> {
+  return new Promise(resolve => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
+    input.onchange = () => {
+      const selected = input.files?.[0];
+      resolve(selected ? {
+        name: selected.name, mimeType: selected.type, size: selected.size,
+        read: async () => new Uint8Array(await selected.arrayBuffer()),
+      } : null);
+    };
+    input.oncancel = () => resolve(null);
+    input.click();
+  });
 }
 
 async function chooseWebBackupFiles(): Promise<BackupFile[] | null> {
@@ -113,10 +115,20 @@ async function chooseWebBackupFiles(): Promise<BackupFile[] | null> {
   });
 }
 
+// Mount only for foreground setup. Recovery display and background locking remain unchanged.
+function SetupWakeGuard() {
+  useKeepAwake("lifeos-vault-setup", { suppressDeactivateWarnings: true });
+  return null;
+}
+
 export default function Vault() {
+  const [deriving, setDeriving] = useState(false);
   const owner = useAuthOwner();
   const [snapshot, setSnapshot] = useState<VaultSnapshot | null>(null);
   const [items, setItems] = useState<VaultItem[]>([]);
+  const [itemPage, setItemPage] = useState(0);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const listTop = useRef(0);
   const [folders, setFolders] = useState<UnlockedVaultFolder[]>([]);
   const [activity, setActivity] = useState<VaultActivity[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -133,6 +145,9 @@ export default function Vault() {
   const requestSequence = useRef(0);
   const actionSequence = useRef(0);
   const actionInProgress = useRef(false);
+  const setupRunning = useRef(false);
+  const setupInterrupted = useRef(false);
+  const focused = useRef(false);
   const nativePickerSequence = useRef(0);
   const [nativeSelection, setNativeSelection] = useState<NativeSelection | null>(null);
   const lastActivity = useRef(Date.now());
@@ -212,6 +227,11 @@ export default function Vault() {
       previewWindow.current = null;
     }
     requestSequence.current += 1;
+    if (setupRunning.current || pendingKey.current) {
+      setupRunning.current = false;
+      setupInterrupted.current = true;
+      setSnapshot(null);
+    }
     actionSequence.current += 1;
     actionInProgress.current = false;
     if (!preserveNativeSelection) {
@@ -231,9 +251,11 @@ export default function Vault() {
     pendingUpload.current = null;
     setMasterKey(null);
     setBusy(false);
+    setDeriving(false);
     setLoading(false);
     setError("");
     setItems([]);
+    setItemPage(0);
     setFolders([]);
     setActivity(null);
     setActiveFolder(null);
@@ -254,6 +276,8 @@ export default function Vault() {
   }, [clearSensitiveDrafts, wipeVolatileFiles]);
 
   const refresh = useCallback(async () => {
+    // A previous unconfigured response cannot authorize a new setup after a failed refresh.
+    if (!keyRef.current) setSnapshot(null);
     if (!owner) { setSnapshot(null); setLoading(false); return; }
     const id = ++requestSequence.current;
     setLoading(true); setError("");
@@ -261,6 +285,12 @@ export default function Vault() {
       const state = await vaultRepository.readBootstrap();
       if (id !== requestSequence.current || state.ownerId !== owner) return;
       setSnapshot(state);
+      if (setupInterrupted.current) {
+        setupInterrupted.current = false;
+        setMessage(state.configured
+          ? "Your Vault was created. Unlock with your passphrase. If you missed the recovery key, replace it in unlock settings."
+          : "Setup stopped when the Vault locked. No Vault was found. Enter your passphrase again and keep LifeOS open.");
+      }
       setQuotaInput(String(state.usage.quotaBytes));
       if (state.cleanupPending) setMessage("A pending upload or deletion needs cleanup. Retry the Vault refresh while online.");
     } catch (cause) {
@@ -288,15 +318,17 @@ export default function Vault() {
   }, [owner]);
 
   useFocusEffect(useCallback(() => {
+    focused.current = true;
     lock();
     void refresh();
-    return () => { lock(false); };
+    return () => { focused.current = false; lock(false); };
   }, [lock, refresh]));
 
   useEffect(() => {
     const listener = AppState.addEventListener("change", state => {
       if (state === "background" && Platform.OS !== "web") lock(true, true, true);
       if (state === "active") {
+        if (focused.current && setupInterrupted.current) void refresh();
         previewHandoff.current = false;
         wipeVolatileFiles();
       }
@@ -306,6 +338,7 @@ export default function Vault() {
       visibility = () => {
         if (document.visibilityState === "hidden") lock(true, true);
         else {
+          if (focused.current && setupInterrupted.current) void refresh();
           previewHandoff.current = false;
           try { previewWindow.current?.close(); } catch { /* ignore closed preview tab */ }
           previewWindow.current = null;
@@ -331,7 +364,7 @@ export default function Vault() {
         document.removeEventListener("keydown", webActivity);
       }
     };
-  }, [lock, wipeVolatileFiles]);
+  }, [lock, refresh, wipeVolatileFiles]);
 
   const touch = () => { lastActivity.current = Date.now(); };
   const run = async (work: (action: VaultActionScope) => Promise<void>) => {
@@ -342,7 +375,7 @@ export default function Vault() {
     touch(); setBusy(true); setError(""); setMessage("");
     try { await work(action); }
     catch (cause) { if (action.active()) { setMessage(""); setError(safeMessage(cause)); } }
-    finally { if (action.active()) { actionInProgress.current = false; setBusy(false); } }
+    finally { if (action.active()) { actionInProgress.current = false; setupRunning.current = false; setBusy(false); setDeriving(false); } }
   };
 
   async function pickNative(select: () => Promise<NativeSelection | null>) {
@@ -357,7 +390,7 @@ export default function Vault() {
   }
 
   async function initialize() {
-    if (!owner) return;
+    if (!owner || loading || !snapshot || snapshot.configured || setupInterrupted.current || actionInProgress.current) return;
     if (setupPassphrase !== confirmPassphrase) { setError("The passphrases do not match."); return; }
     try { validateVaultPassphrase(setupPassphrase); }
     catch (cause) { setError(safeMessage(cause)); return; }
@@ -375,15 +408,23 @@ export default function Vault() {
       setup_commit_reconciliation: "Checking whether the Vault setup was saved…",
     };
     await run(async action => {
+      setupRunning.current = true;
       const created = action.accept(await vaultRepository.initialize(setupPassphrase, owner, action,
-        stage => { if (action.active()) setMessage(stageMessages[stage]); }), value => wipeVaultKey(value.masterKey));
+        stage => {
+          if (!action.active()) return;
+          setDeriving(stage === "passphrase_kdf");
+          setMessage(stageMessages[stage]);
+        }), value => wipeVaultKey(value.masterKey));
+      setupRunning.current = false;
       pendingKey.current = created.masterKey;
+      lastActivity.current = Date.now();
+      setMessage("");
       setRecoveryCode(created.recoveryKey);
       setRecoverySaved(false);
       setSetupPassphrase(""); setConfirmPassphrase("");
       await refresh();
     });
-    setSetupPassphrase(""); setConfirmPassphrase("");
+    if (!actionInProgress.current) { setSetupPassphrase(""); setConfirmPassphrase(""); }
   }
 
   async function confirmRecoverySaved() {
@@ -396,7 +437,7 @@ export default function Vault() {
         setRecoveryCode("");
         await loadUnlocked(key);
         action.assertActive();
-        setMessage("Vault initialized. Save the recovery key separately; it is shown only once.");
+        setMessage("Vault ready. Keep your saved recovery key in a safe place.");
       } else if (keyRef.current && rotation) {
         await vaultRepository.commitUnlockSecrets(rotation, action);
         action.assertActive();
@@ -524,7 +565,7 @@ export default function Vault() {
         prepared = action.accept(await vaultRepository.prepareItem(owner, keyRef.current!, bytes, metadata(noteTitle, noteCategory, noteTags, noteExpiry, null, "text/plain"), "note", activeFolder), vaultRepository.wipePreparedItem);
         pendingUpload.current = prepared;
         setNoteBody("");
-      } else if (prepared.kind !== "note") throw new VaultActionError("VAULT_UPLOAD_RETRY_MISMATCH");
+      } else if (prepared.kind !== "note" || prepared.replacement) throw new VaultActionError("VAULT_UPLOAD_RETRY_MISMATCH");
       await vaultRepository.uploadPrepared(prepared, action);
       action.assertActive();
       vaultRepository.wipePreparedItem(prepared); pendingUpload.current = null;
@@ -537,25 +578,34 @@ export default function Vault() {
     if (!owner || !keyRef.current) return;
     if (Platform.OS !== "web" && !pendingUpload.current && !fileSelection) {
       await pickNative(async () => {
-        const picked = await File.pickFileAsync({ mimeTypes: ["application/pdf", "image/jpeg", "image/png"] });
-        return picked.canceled || !picked.result ? null : { kind: "upload", file: picked.result, folderId: activeFolder };
+        const picked = await DocumentPicker.getDocumentAsync({
+          type: ["application/pdf", "image/jpeg", "image/png"],
+          copyToCacheDirectory: false, multiple: false, base64: false,
+        });
+        if (picked.canceled) return null;
+        const asset = picked.assets[0];
+        if (!asset) return null;
+        return {
+          kind: "upload", folderId: activeFolder,
+          file: { name: asset.name, mimeType: asset.mimeType, size: asset.size,
+            read: () => new File(asset.uri).bytes() },
+        };
       });
       return;
     }
     await run(async action => {
       let prepared = pendingUpload.current;
       if (!prepared) {
-        const file = action.accept(fileSelection
-          ? { name: fileSelection.file.name, size: fileSelection.file.size,
-            bytes: fileSelection.file.size >= 1 && fileSelection.file.size <= MAX_VAULT_FILE_BYTES ? await fileSelection.file.bytes() : new Uint8Array() }
-          : await chooseWebDocument(), value => value?.bytes.fill(0));
-        if (!file) return;
-        const mime = mimeFromName(file.name);
-        if (!mime) { file.bytes.fill(0); throw new VaultActionError("INVALID_VAULT_METADATA"); }
-        if (file.size < 1 || file.size > MAX_VAULT_FILE_BYTES || file.bytes.length !== file.size) { file.bytes.fill(0); throw new VaultActionError("VAULT_FILE_SIZE_LIMIT"); }
-        const title = file.name.replace(/\.[^.]+$/, "").slice(0, 120);
+        const selection = fileSelection?.file ?? action.accept(await chooseWebDocument());
+        if (!selection) return;
+        const file = action.accept(await readSelectedDocument(selection), value => {
+          if (value.ok) value.bytes.fill(0);
+        });
+        if (fileSelection) setNativeSelection(null);
+        if (!file.ok) throw new VaultActionError(file.code);
+        const { title, fileName, mimeType } = file.document;
         prepared = action.accept(await vaultRepository.prepareItem(owner, keyRef.current!, file.bytes,
-          metadata(title, "", "", "", file.name, mime), "document", fileSelection ? fileSelection.folderId : activeFolder), vaultRepository.wipePreparedItem);
+          metadata(title, "", "", "", fileName, mimeType), "document", fileSelection ? fileSelection.folderId : activeFolder), vaultRepository.wipePreparedItem);
         pendingUpload.current = prepared;
         setNativeSelection(null);
       }
@@ -725,7 +775,9 @@ export default function Vault() {
       } finally { opened.plaintext.fill(0); }
       action.assertActive();
       setNativeSelection(null);
-      setMessage("Decrypted export saved to the location you selected. Protect or remove that exported copy when finished.");
+      setMessage(Platform.OS === "web"
+        ? "Download requested. Check your browser’s downloads and protect or remove the decrypted copy when finished."
+        : "Decrypted export saved to the selected folder. Protect or remove the copy when finished.");
     });
   }
 
@@ -776,7 +828,8 @@ export default function Vault() {
 
   async function restoreBackup(directory?: Directory) {
     if (!owner) return;
-    if (snapshot?.configured && !keyRef.current) { setError("Unlock the current Vault first. Restore checks that the backup uses the same key before importing."); return; }
+    if (loading || !snapshot) { setError("Refresh Vault status before restoring a backup."); return; }
+    if (snapshot.configured && !keyRef.current) { setError("Unlock the current Vault first. Restore checks that the backup uses the same key before importing."); return; }
     if (Platform.OS !== "web" && !directory) {
       await pickNative(async () => ({ kind: "restore", directory: await Directory.pickDirectoryAsync() }));
       return;
@@ -876,9 +929,20 @@ export default function Vault() {
     const query = search.trim().toLocaleLowerCase();
     return items.filter(item => (item.row.folderId === activeFolder || (activeFolder === null && (query.length > 0 || favouritesOnly)))
       && (!favouritesOnly || item.metadata.favourite)
-      && searchableVaultText(item.metadata).includes(query));
+      && (!query || searchableVaultText(item.metadata).includes(query)));
   }, [items, activeFolder, search, favouritesOnly]);
-  const expiring = useMemo(() => items.filter(item => item.metadata.expiryDate !== null && item.metadata.expiryDate <= localDateAfter(30)), [items]);
+
+  const pageCount = Math.ceil(filtered.length / VAULT_PAGE_SIZE);
+  const page = Math.max(0, Math.min(itemPage, pageCount - 1));
+  const offset = page * VAULT_PAGE_SIZE;
+  const visible = filtered.slice(offset, offset + VAULT_PAGE_SIZE);
+  useEffect(() => { setItemPage(0); }, [activeFolder, search, favouritesOnly]);
+  useEffect(() => { if (itemPage > page) setItemPage(page); }, [itemPage, page]);
+
+  function moveToPage(next: number) {
+    setItemPage(next);
+    scroll.current?.scrollTo({ y: listTop.current, animated: false });
+  }
 
   function beginEdit(item: VaultItem) {
     setSelected(item); setEditTitle(item.metadata.title); setEditCategory(item.metadata.category ?? ""); setEditTags(item.metadata.tags.join(", "));
@@ -886,14 +950,18 @@ export default function Vault() {
   }
 
   const locked = !masterKey;
-  return <ScrollView keyboardShouldPersistTaps="handled" onTouchStart={() => touch()} contentContainerStyle={s.page}>
+  const pending = pendingUpload.current;
+  const retryNote = pending?.kind === "note" && !pending.replacement;
+  const canEditNote = !busy && !retryNote;
+  return <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" onTouchStart={() => touch()} contentContainerStyle={s.page}>
+    {Platform.OS === "android" && busy && deriving && !recoveryCode && <SetupWakeGuard />}
     <HeroCard><AppText accessibilityRole="header" style={s.title}>Digital Vault</AppText><AppText style={s.muted}>Encrypted on this device before storage. Your passphrase and recovery key are never uploaded.</AppText></HeroCard>
-    {error ? <Card><AppText accessibilityRole="alert" style={s.error}>{error}</AppText><ActionButton secondary label="Retry" onPress={() => { touch(); if (masterKey) void run(reloadItems); else void refresh(); }} /></Card> : null}
+    {error ? <Card><AppText accessibilityRole="alert" style={s.error}>{error}</AppText><ActionButton secondary label={masterKey ? "Refresh Vault" : "Retry"} onPress={() => { touch(); if (masterKey) void run(reloadItems); else void refresh(); }} /></Card> : null}
     {message ? <AppText accessibilityLiveRegion="polite" style={s.status}>{message}</AppText> : null}
     {loading ? <Card><ActivityIndicator color={colors.accent} /><AppText style={s.muted}>Checking Vault state…</AppText></Card> : null}
-    {!loading && !snapshot && !error ? <Card><AppText style={s.section}>Vault services are unavailable</AppText><AppText style={s.muted}>This app build includes the local Vault implementation. The approved migration and private storage configuration must be deployed before online Vault operations can succeed.</AppText><ActionButton secondary label="Retry service check" onPress={() => void refresh()} /></Card> : null}
+    {!loading && !snapshot && !error && !recoveryCode ? <Card><AppText style={s.section}>Vault status unavailable</AppText><AppText style={s.muted}>Reconnect and refresh to check your Vault.</AppText><ActionButton secondary label="Retry service check" onPress={() => void refresh()} /></Card> : null}
 
-    {!loading && snapshot && recoveryCode ? <Card><AppText style={s.section}>Save your recovery key</AppText><AppText style={s.muted}>This key is shown once. Keep it somewhere separate from this device. Anyone with it can unlock your encrypted Vault.</AppText><AppText selectable style={s.recovery}>{recoveryCode}</AppText><Pressable accessibilityRole="checkbox" accessibilityState={{ checked: recoverySaved }} onPress={() => setRecoverySaved(!recoverySaved)} style={s.choice}><AppText>{recoverySaved ? "✓ I saved the recovery key separately" : "I saved the recovery key separately"}</AppText></Pressable><ActionButton disabled={!recoverySaved || busy} label={pendingRotation.current ? "Confirm and rotate unlock settings" : "Continue to Vault"} onPress={() => void confirmRecoverySaved()} /></Card> : null}
+    {recoveryCode ? <Card><AppText style={s.section}>Save your recovery key</AppText><AppText style={s.muted}>This key is shown once. Keep it somewhere separate from this device. Anyone with it can unlock your encrypted Vault.</AppText><AppText selectable style={s.recovery}>{recoveryCode}</AppText><Pressable accessibilityRole="checkbox" accessibilityState={{ checked: recoverySaved }} onPress={() => setRecoverySaved(!recoverySaved)} style={s.choice}><AppText>{recoverySaved ? "✓ I saved the recovery key separately" : "I saved the recovery key separately"}</AppText></Pressable><ActionButton disabled={!recoverySaved || busy || loading || !snapshot?.configured} label={pendingRotation.current ? "Confirm and rotate unlock settings" : "Continue to Vault"} onPress={() => void confirmRecoverySaved()} /></Card> : null}
 
     {!loading && snapshot && locked && !recoveryCode ? <>
       {!snapshot.configured ? <Card><AppText style={s.section}>Set up your Vault</AppText><AppText style={s.muted}>Create a unique passphrase with at least 12 characters. LifeOS cannot reset it. A separate high-entropy recovery key will be shown once.</AppText><TextInput value={setupPassphrase} onChangeText={setSetupPassphrase} secureTextEntry autoCorrect={false} autoComplete="off" autoCapitalize="none" accessibilityLabel="Vault passphrase" placeholder="New passphrase" placeholderTextColor={colors.secondaryText} style={s.input} /><TextInput value={confirmPassphrase} onChangeText={setConfirmPassphrase} secureTextEntry autoCorrect={false} autoComplete="off" autoCapitalize="none" accessibilityLabel="Confirm Vault passphrase" placeholder="Confirm passphrase" placeholderTextColor={colors.secondaryText} style={s.input} /><ActionButton disabled={busy} label={busy ? "Setting up…" : "Create encrypted Vault"} onPress={() => void initialize()} /></Card>
@@ -906,8 +974,14 @@ export default function Vault() {
       <TextInput value={backupSecret} onChangeText={setBackupSecret} secureTextEntry autoCorrect={false} autoComplete="off" autoCapitalize="none" accessibilityLabel="Backup unlock secret" placeholder={backupRecovery ? "Recovery key" : "Backup passphrase"} placeholderTextColor={colors.secondaryText} style={s.input} />
       {Platform.OS === "web" ? <ActionButton secondary disabled={busy || !backupSecret} label="Choose backup folder and restore" onPress={() => void restoreBackup()} /> : nativeSelection?.kind !== "restore" ? <ActionButton secondary disabled={busy} label="Choose backup folder" onPress={() => void restoreBackup()} /> : null}
     </Card> : null}
-    {nativeSelection && !recoveryCode ? <Card>
+    {nativeSelection && snapshot && !recoveryCode ? <Card>
       <AppText style={s.section}>File selection ready</AppText>
+      {!locked && nativeSelection.kind === "upload" && (
+        <AppText>{nativeSelection.file.name}
+          {typeof nativeSelection.file.size === "number" && Number.isSafeInteger(nativeSelection.file.size)
+            ? " · " + formatBytes(nativeSelection.file.size) : ""}
+        </AppText>
+      )}
       <AppText style={s.muted}>{locked && (nativeSelection.kind !== "restore" || snapshot?.configured) ? "Unlock the Vault to continue." : "Confirm to continue with this selection."}</AppText>
       <ActionButton disabled={busy || loading || (locked && (nativeSelection.kind !== "restore" || !!snapshot?.configured)) || (nativeSelection.kind === "restore" && !backupSecret)} label="Continue with selected file or folder" onPress={() => continueNativeSelection(nativeSelection)} />
       <ActionButton secondary disabled={busy} label="Discard selection" onPress={() => { nativePickerSequence.current += 1; setNativeSelection(null); }} />
@@ -915,8 +989,87 @@ export default function Vault() {
 
     {snapshot && !locked ? <>
       <Card><View style={s.rowBetween}><View><AppText style={s.section}>Storage</AppText><AppText style={s.muted}>{formatBytes(snapshot.usage.committedBytes)} used · {formatBytes(snapshot.usage.availableBytes)} available</AppText></View><Pressable accessibilityRole="button" onPress={() => lock()} style={s.choice}><AppText style={s.choiceText}>Lock now</AppText></Pressable></View><View style={s.progressTrack}><View style={[s.progressFill, { width: `${Math.min(100, (snapshot.usage.committedBytes / snapshot.usage.quotaBytes) * 100)}%` }]} /></View><AppText style={s.muted}>Encrypted files count their ciphertext, encrypted metadata, key wrap and active upload reservations.</AppText>{snapshot.cleanupPending ? <AppText style={s.warning}>A previous upload or delete is awaiting cleanup. Keep the app online and retry.</AppText> : null}</Card>
-      <Card><AppText style={s.section}>Documents and notes</AppText><TextInput value={search} onChangeText={setSearch} accessibilityLabel="Search encrypted Vault metadata" placeholder="Search title, file, category or tags" placeholderTextColor={colors.secondaryText} style={s.input} /><View style={s.rowWrap}><Choice label="Vault root" active={activeFolder === null} onPress={() => setActiveFolder(null)} /><Choice label="Favourites" active={favouritesOnly} onPress={() => setFavouritesOnly(!favouritesOnly)} />{activeFolder ? <Choice label={`← ${folders.find(folder => folder.id === activeFolder)?.parentId ? folders.find(folder => folder.id === folders.find(folder => folder.id === activeFolder)?.parentId)?.name ?? "Parent folder" : "All folders"}`} active={false} onPress={() => setActiveFolder(folders.find(folder => folder.id === activeFolder)?.parentId ?? null)} /> : null}</View>{folders.filter(folder => !folder.archived && folder.parentId === activeFolder).map(folder => <View key={folder.id} style={s.folderRow}><Choice label={`Folder · ${folder.name}`} active={activeFolder === folder.id} onPress={() => setActiveFolder(folder.id)} /><SmallAction label="Manage" onPress={() => beginFolderEdit(folder)} /></View>)}<View style={s.row}><TextInput value={newFolderName} onChangeText={setNewFolderName} accessibilityLabel="New folder name" placeholder="New folder" placeholderTextColor={colors.secondaryText} style={[s.input, s.flex]} /><ActionButton disabled={busy || !newFolderName.trim()} label="Create folder" onPress={() => void createFolder()} /></View><View style={s.rowWrap}>{pendingUpload.current?.replacement ? <ActionButton disabled={busy} label="Retry encrypted note update" onPress={() => void saveOpenNote()} /> : <ActionButton disabled={busy} label={pendingUpload.current?.kind === "document" ? "Retry encrypted upload" : "Add PDF or image"} onPress={() => void uploadDocument()} />}<ActionButton secondary disabled={busy || !!pendingUpload.current?.replacement} label="Create secure note" onPress={() => { if (!noteBody && !noteTitle) setError("Enter a note below before saving."); else void createSecureNote(); }} /></View><TextInput value={noteTitle} onChangeText={setNoteTitle} accessibilityLabel="Secure note title" placeholder="Note title" placeholderTextColor={colors.secondaryText} style={s.input} /><TextInput value={noteBody} onChangeText={setNoteBody} multiline accessibilityLabel="Secure note content" placeholder="Write a private note" placeholderTextColor={colors.secondaryText} style={[s.input, s.textArea]} /><View style={s.row}><TextInput value={noteCategory} onChangeText={setNoteCategory} accessibilityLabel="Secure note category" placeholder="Category" placeholderTextColor={colors.secondaryText} style={[s.input, s.flex]} /><TextInput value={noteTags} onChangeText={setNoteTags} accessibilityLabel="Secure note tags" placeholder="Tags, comma separated" placeholderTextColor={colors.secondaryText} style={[s.input, s.flex]} /></View><TextInput value={noteExpiry} onChangeText={setNoteExpiry} accessibilityLabel="Secure note expiry date" placeholder="Expiry date (YYYY-MM-DD, optional)" placeholderTextColor={colors.secondaryText} style={s.input} /><AppText style={s.muted}>{filtered.length} item{filtered.length === 1 ? "" : "s"} in this view</AppText>{filtered.map(item => <View key={item.row.id} style={s.item}><View style={s.flex}><AppText style={s.itemTitle}>{item.metadata.title}</AppText><AppText style={s.muted}>{item.row.kind === "note" ? "Secure note" : item.metadata.fileName} · {formatBytes(item.row.plaintextBytes)}</AppText><AppText style={s.muted}>{[item.metadata.category, ...item.metadata.tags, item.metadata.expiryDate ? `Expires ${item.metadata.expiryDate}` : ""].filter(Boolean).join(" · ")}</AppText></View><View style={s.itemActions}><SmallAction label={item.row.kind === "note" ? "Open" : "Preview"} onPress={() => void openSelected(item)} /><SmallAction label={item.metadata.favourite ? "Unfavourite" : "Favourite"} onPress={() => void toggleFavourite(item)} /><SmallAction label="Edit" onPress={() => beginEdit(item)} /><SmallAction label="Export" onPress={() => void exportItem(item)} /><SmallAction label="Delete" danger onPress={() => setDeleteTarget(item)} /></View></View>)}</Card>
-      {expiring.length ? <Card><AppText style={s.section}>Expiry tracking</AppText><AppText style={s.muted}>{expiring.length} item{expiring.length === 1 ? "" : "s"} expires within 30 days or is past its expiry date.</AppText>{expiring.map(item => <AppText key={item.row.id}>{item.metadata.title} · {item.metadata.expiryDate}</AppText>)}</Card> : null}
+      <RenewalReview items={items} busy={busy} onEdit={beginEdit} />
+      <Card><AppText style={s.section}>Documents and notes</AppText><TextInput value={search} onChangeText={setSearch} accessibilityLabel="Search encrypted Vault metadata" placeholder="Search title, file, category or tags" placeholderTextColor={colors.secondaryText} style={s.input} /><View style={s.rowWrap}><Choice label="Vault root" active={activeFolder === null} onPress={() => setActiveFolder(null)} /><Choice label="Favourites" active={favouritesOnly} onPress={() => setFavouritesOnly(!favouritesOnly)} />{activeFolder ? <Choice label={`← ${folders.find(folder => folder.id === activeFolder)?.parentId ? folders.find(folder => folder.id === folders.find(folder => folder.id === activeFolder)?.parentId)?.name ?? "Parent folder" : "All folders"}`} active={false} onPress={() => setActiveFolder(folders.find(folder => folder.id === activeFolder)?.parentId ?? null)} /> : null}</View>{folders.filter(folder => !folder.archived && folder.parentId === activeFolder).map(folder => <View key={folder.id} style={s.folderRow}><Choice label={`Folder · ${folder.name}`} active={activeFolder === folder.id} onPress={() => setActiveFolder(folder.id)} /><SmallAction label="Manage" onPress={() => beginFolderEdit(folder)} /></View>)}<View style={s.row}><TextInput value={newFolderName} onChangeText={setNewFolderName} accessibilityLabel="New folder name" placeholder="New folder" placeholderTextColor={colors.secondaryText} style={[s.input, s.flex]} /><ActionButton disabled={busy || !newFolderName.trim()} label="Create folder" onPress={() => void createFolder()} /></View>
+        {pending && !busy && (
+          <AppText style={s.muted} accessibilityLiveRegion="polite">
+            {pending.kind === "note"
+              ? "Save not confirmed. Retry sends the original encrypted note. Check your notes before creating another copy."
+              : "Upload not confirmed. Retry sends the same encrypted file. You don’t need to choose it again."}
+          </AppText>
+        )}
+        <View style={s.rowWrap}>
+          {pending?.replacement ? (
+            <ActionButton disabled={busy} label="Retry encrypted note update" onPress={() => void saveOpenNote()} />
+          ) : (
+            <ActionButton disabled={busy || retryNote}
+              label={pending?.kind === "document" ? "Retry encrypted upload" : "Add PDF or image"}
+              onPress={() => void uploadDocument()} />
+          )}
+        </View>
+        <TextInput editable={canEditNote} value={noteTitle} onChangeText={setNoteTitle}
+          accessibilityLabel="Secure note title" placeholder="Note title"
+          placeholderTextColor={colors.secondaryText} style={s.input} />
+        <TextInput editable={canEditNote} value={noteBody} onChangeText={setNoteBody} multiline
+          accessibilityLabel="Secure note content" placeholder={retryNote ? "Encrypted note awaiting retry" : "Write a private note"}
+          placeholderTextColor={colors.secondaryText} style={[s.input, s.textArea]} />
+        <View style={s.row}>
+          <TextInput editable={canEditNote} value={noteCategory} onChangeText={setNoteCategory}
+            accessibilityLabel="Secure note category" placeholder="Category"
+            placeholderTextColor={colors.secondaryText} style={[s.input, s.flex]} />
+          <TextInput editable={canEditNote} value={noteTags} onChangeText={setNoteTags}
+            accessibilityLabel="Secure note tags" placeholder="Tags, comma separated"
+            placeholderTextColor={colors.secondaryText} style={[s.input, s.flex]} />
+        </View>
+        <TextInput editable={canEditNote} value={noteExpiry} onChangeText={setNoteExpiry}
+          accessibilityLabel="Secure note expiry date" placeholder="Expiry date (YYYY-MM-DD, optional)"
+          placeholderTextColor={colors.secondaryText} style={s.input} />
+        <ActionButton secondary disabled={busy || (!!pending && !retryNote)}
+          label={retryNote ? "Retry encrypted note" : "Create secure note"}
+          onPress={() => {
+            if (!retryNote && (!noteTitle.trim() || !noteBody.trim())) {
+              setError("Enter a title and note before saving.");
+              return;
+            }
+            void createSecureNote();
+          }} />
+      </Card>
+      <View onLayout={event => { listTop.current = event.nativeEvent.layout.y; }}>
+        <Card>
+          <AppText style={s.muted} accessibilityLiveRegion="polite">
+            {filtered.length === 0
+              ? (search.trim() || favouritesOnly ? "No items match these filters." : "No items in this folder.")
+              : pageCount > 1
+                ? `Items ${offset + 1}–${offset + visible.length} of ${filtered.length}`
+                : `${filtered.length} item${filtered.length === 1 ? "" : "s"} in this view`}
+          </AppText>
+          {pageCount > 1 && <View style={s.rowWrap}>
+            <ActionButton secondary label="Previous items" disabled={busy || page === 0} onPress={() => moveToPage(page - 1)} />
+            <ActionButton secondary label="Next items" disabled={busy || page + 1 === pageCount} onPress={() => moveToPage(page + 1)} />
+          </View>}
+          {visible.map(item => (
+            <View key={item.row.id} style={s.item}>
+              <AppText style={s.itemTitle}>{item.metadata.title}</AppText>
+              <AppText style={s.muted}>
+                {item.row.kind === "note" ? "Secure note" : item.metadata.fileName} · {formatBytes(item.row.plaintextBytes)}
+              </AppText>
+              {(item.metadata.category || item.metadata.tags.length > 0 || item.metadata.expiryDate) &&
+                <AppText style={s.muted}>{[item.metadata.category, ...item.metadata.tags,
+                  item.metadata.expiryDate ? "Expires " + item.metadata.expiryDate : ""].filter(Boolean).join(" · ")}</AppText>}
+              <View style={s.itemActions}>
+                <SmallAction label={item.row.kind === "note" ? "Open" : "Preview"} onPress={() => void openSelected(item)} />
+                <SmallAction label={item.metadata.favourite ? "Unfavourite" : "Favourite"} onPress={() => void toggleFavourite(item)} />
+                <SmallAction label="Edit" onPress={() => beginEdit(item)} />
+                <SmallAction label="Export" onPress={() => void exportItem(item)} />
+                <SmallAction label="Delete" danger onPress={() => setDeleteTarget(item)} />
+              </View>
+            </View>
+          ))}
+          {pageCount > 1 && page + 1 < pageCount && (
+            <ActionButton secondary label="Continue to next page" disabled={busy} onPress={() => moveToPage(page + 1)} />
+          )}
+        </Card>
+      </View>
       <Card><AppText style={s.section}>Backup and recovery</AppText><AppText style={s.muted}>Backups contain encrypted file bytes, encrypted metadata and the key envelope. Keep the backup folder and its passphrase or recovery key in separate secure locations.</AppText><ActionButton secondary disabled={busy} label="Export encrypted backup" onPress={() => void createBackup()} /><AppText style={s.muted}>Change passphrase to rotate the recovery key. The new recovery key is shown once.</AppText><TextInput value={setupPassphrase} onChangeText={setSetupPassphrase} secureTextEntry autoCorrect={false} autoComplete="off" autoCapitalize="none" accessibilityLabel="New Vault passphrase" placeholder="New passphrase" placeholderTextColor={colors.secondaryText} style={s.input} /><TextInput value={confirmPassphrase} onChangeText={setConfirmPassphrase} secureTextEntry autoCorrect={false} autoComplete="off" autoCapitalize="none" accessibilityLabel="Confirm new Vault passphrase" placeholder="Confirm new passphrase" placeholderTextColor={colors.secondaryText} style={s.input} /><ActionButton secondary disabled={busy || !setupPassphrase || !confirmPassphrase} label="Rotate passphrase and recovery key" onPress={() => void saveNewPassphrase()} />{vaultBiometricStore.isAvailable() ? <View style={s.rowWrap}><ActionButton secondary disabled={busy} label="Enable device biometrics" onPress={() => void enableBiometrics()} /><ActionButton secondary disabled={busy} label="Remove biometric key" onPress={() => void disableBiometrics()} /></View> : null}</Card>
       <Card>
         <AppText style={s.section}>Recent Vault activity</AppText>
@@ -932,7 +1085,26 @@ export default function Vault() {
 
         <Modal transparent visible={!!folderEditing} animationType="fade" onRequestClose={() => setFolderEditing(null)}><View style={s.scrim}><Card style={s.dialog}><AppText style={s.section}>Manage encrypted folder</AppText><TextInput value={folderEditName} onChangeText={setFolderEditName} accessibilityLabel="Folder name" placeholder="Folder name" placeholderTextColor={colors.secondaryText} style={s.input} /><ActionButton disabled={busy} label="Save folder name" onPress={() => void saveFolderEdit(false)} /><AppText style={s.muted}>Archive only works after active items and child folders have been moved or archived.</AppText><ActionButton secondary disabled={busy} label="Archive empty folder" onPress={() => void saveFolderEdit(true)} /><ActionButton secondary label="Cancel" onPress={() => setFolderEditing(null)} /></Card></View></Modal>
 <Modal transparent visible={!!selected} animationType="fade" onRequestClose={() => setSelected(null)}><View style={s.scrim}><Card style={s.dialog}><AppText style={s.section}>Edit encrypted details</AppText><TextInput value={editTitle} onChangeText={setEditTitle} accessibilityLabel="Edit title" placeholder="Title" placeholderTextColor={colors.secondaryText} style={s.input} /><TextInput value={editCategory} onChangeText={setEditCategory} accessibilityLabel="Edit category" placeholder="Category" placeholderTextColor={colors.secondaryText} style={s.input} /><TextInput value={editTags} onChangeText={setEditTags} accessibilityLabel="Edit tags" placeholder="Tags, comma separated" placeholderTextColor={colors.secondaryText} style={s.input} /><TextInput value={editExpiry} onChangeText={setEditExpiry} accessibilityLabel="Edit expiry date" placeholder="Expiry date (YYYY-MM-DD)" placeholderTextColor={colors.secondaryText} style={s.input} /><AppText style={s.muted}>Move to folder</AppText><View style={s.rowWrap}><Choice label="No folder" active={editFolder === null} onPress={() => setEditFolder(null)} />{folders.filter(folder => !folder.archived).map(folder => <Choice key={folder.id} label={folder.name} active={editFolder === folder.id} onPress={() => setEditFolder(folder.id)} />)}</View><ActionButton disabled={busy} label="Save encrypted changes" onPress={() => void saveEdit()} /><ActionButton secondary label="Cancel" onPress={() => setSelected(null)} /></Card></View></Modal>
-    <Modal transparent visible={!!deleteTarget} animationType="fade" onRequestClose={() => setDeleteTarget(null)}><View style={s.scrim}><Card style={s.dialog}><AppText style={s.section}>Permanently delete this item?</AppText><AppText style={s.muted}>The ciphertext object and its encrypted metadata will be removed. This cannot be undone unless you have an encrypted backup.</AppText><ActionButton disabled={busy} label="Confirm permanent delete" onPress={() => void deleteSelected()} /><ActionButton secondary label="Cancel" onPress={() => setDeleteTarget(null)} /></Card></View></Modal>
+    <Modal transparent visible={!locked && !!deleteTarget} animationType="fade"
+      onRequestClose={() => { if (!actionInProgress.current) setDeleteTarget(null); }}>
+      <View style={s.scrim}>
+        <Card style={s.dialog}>
+          <AppText style={s.section}>Permanently delete this item?</AppText>
+          {!locked && deleteTarget && (
+            <ScrollView style={{ flexShrink: 1 }}>
+              <AppText style={s.itemTitle}>{deleteTarget.metadata.title}</AppText>
+              <AppText style={s.muted}>
+                {deleteTarget.row.kind === "note" ? "Secure note" : deleteTarget.metadata.fileName} · {formatBytes(deleteTarget.row.plaintextBytes)}
+              </AppText>
+              <AppText style={s.muted}>This removes the item and its encrypted details. You can only restore it from an encrypted backup.</AppText>
+            </ScrollView>
+          )}
+          {/* The first button receives keyboard focus when the dialog opens. */}
+          <ActionButton secondary disabled={busy} label="Cancel" onPress={() => setDeleteTarget(null)} />
+          <ActionButton disabled={busy} label="Confirm permanent delete" onPress={() => void deleteSelected()} />
+        </Card>
+      </View>
+    </Modal>
     <Modal transparent visible={!!externalPreview} animationType="fade" onRequestClose={() => { if (!actionInProgress.current) cancelPreview(); }}>
       <View style={s.scrim}><Card style={s.dialog}>
         <AppText style={s.section}>Open decrypted document?</AppText>
@@ -945,16 +1117,41 @@ export default function Vault() {
   </ScrollView>;
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1000) return `${bytes} B`;
-  if (bytes < 1_000_000) return `${(bytes / 1000).toFixed(1)} kB`;
-  return `${(bytes / 1_000_000).toFixed(1)} MB`;
-}
 
-function localDateAfter(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+function RenewalReview({ items, busy, onEdit }: {
+  items: VaultItem[];
+  busy: boolean;
+  onEdit: (item: VaultItem) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [today, setToday] = useState(() => deviceCalendarDate());
+  useEffect(() => {
+    // This timer lives only while the Vault is unlocked. Recheck after clock changes.
+    const timer = setInterval(() => setToday(deviceCalendarDate()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  const reminders = useMemo(() => vaultRenewals(items, today), [items, today]);
+  if (!reminders.length) return null;
+
+  return <Card>
+    <AppText accessibilityRole="header" style={s.section}>Expiry and renewals</AppText>
+    <AppText style={s.muted}>Due within 30 days or already expired. Dates use this device’s calendar.</AppText>
+    {(expanded ? reminders : reminders.slice(0, 3)).map(({ item, date, days }, index) => (
+      <View key={item.row.id} style={s.renewal}>
+        <AppText style={s.itemTitle}>{item.metadata.title}</AppText>
+        <AppText style={s.muted}>{expiryLabel(days)} · {date}</AppText>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Review expiry ${index + 1} of ${reminders.length}`}
+          accessibilityState={{ disabled: busy }} disabled={busy}
+          style={s.reviewDate} onPress={() => onEdit(item)}>
+          <AppText style={{ color: colors.softViolet }}>Review date</AppText>
+        </Pressable>
+      </View>
+    ))}
+    {reminders.length > 3 && <ActionButton secondary
+      label={expanded ? "Show fewer dates" : `Show all ${reminders.length} dates`}
+      onPress={() => setExpanded(value => !value)} />}
+  </Card>;
 }
 
 function Choice({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
@@ -966,8 +1163,10 @@ function SmallAction({ label, onPress, danger = false }: { label: string; onPres
 }
 
 const s = StyleSheet.create({
+  renewal: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 4 },
+  reviewDate: { minHeight: 48, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 8 },
   page: { maxWidth: 1050, width: "100%", alignSelf: "center", padding: 18, paddingBottom: 44, gap: 14 },
   title: { fontSize: 26, fontWeight: "800", color: colors.text }, muted: { color: colors.secondaryText }, section: { color: colors.text, fontSize: 17, fontWeight: "700" },
   error: { color: colors.error, fontWeight: "600" }, status: { color: colors.softViolet }, warning: { color: colors.warning }, recovery: { fontFamily: Platform.OS === "web" ? "monospace" : undefined, color: colors.softViolet, fontSize: 17, letterSpacing: 1.2, paddingVertical: 12 },
-  input: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.secondary, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, marginVertical: 3 }, textArea: { minHeight: 130, textAlignVertical: "top" }, row: { flexDirection: "row", gap: 8, alignItems: "center" }, rowWrap: { flexDirection: "row", gap: 8, flexWrap: "wrap" }, rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }, flex: { flex: 1, minWidth: 120 }, choice: { minHeight: 42, borderRadius: 24, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated, paddingHorizontal: 14, justifyContent: "center" }, choiceText: { color: colors.secondaryText }, active: { borderColor: colors.accent, backgroundColor: "#35283d" }, activeText: { color: colors.softViolet, fontWeight: "600" }, progressTrack: { height: 8, borderRadius: 8, backgroundColor: colors.elevated, overflow: "hidden" }, progressFill: { height: "100%", backgroundColor: colors.accent, borderRadius: 8 }, folderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderColor: colors.border, paddingVertical: 8 }, item: { borderTopWidth: 1, borderColor: colors.border, paddingVertical: 12, gap: 8 }, itemTitle: { fontWeight: "700", color: colors.text }, itemActions: { flexDirection: "row", gap: 6, flexWrap: "wrap" }, smallAction: { minHeight: 38, minWidth: 60, alignItems: "center", justifyContent: "center", borderRadius: 20, paddingHorizontal: 10, backgroundColor: colors.elevated }, scrim: { flex: 1, justifyContent: "center", backgroundColor: "#000000BB", padding: 20 }, dialog: { maxWidth: 560, width: "100%", alignSelf: "center", maxHeight: "88%" }, noteView: { maxHeight: 380 },
+  input: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.secondary, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, marginVertical: 3 }, textArea: { minHeight: 130, textAlignVertical: "top" }, row: { flexDirection: "row", gap: 8, alignItems: "center" }, rowWrap: { flexDirection: "row", gap: 8, flexWrap: "wrap" }, rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }, flex: { flex: 1, minWidth: 120 }, choice: { minHeight: 42, borderRadius: 24, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated, paddingHorizontal: 14, justifyContent: "center" }, choiceText: { color: colors.secondaryText }, active: { borderColor: colors.accent, backgroundColor: "#35283d" }, activeText: { color: colors.softViolet, fontWeight: "600" }, progressTrack: { height: 8, borderRadius: 8, backgroundColor: colors.elevated, overflow: "hidden" }, progressFill: { height: "100%", backgroundColor: colors.accent, borderRadius: 8 }, folderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderColor: colors.border, paddingVertical: 8 }, item: { borderTopWidth: 1, borderColor: colors.border, paddingVertical: 12, gap: 8 }, itemTitle: { fontWeight: "700", color: colors.text }, itemActions: { flexDirection: "row", gap: 6, flexWrap: "wrap" }, smallAction: { minHeight: 48, minWidth: 60, alignItems: "center", justifyContent: "center", borderRadius: 20, paddingHorizontal: 10, backgroundColor: colors.elevated }, scrim: { flex: 1, justifyContent: "center", backgroundColor: "#000000BB", padding: 20 }, dialog: { maxWidth: 560, width: "100%", alignSelf: "center", maxHeight: "88%" }, noteView: { maxHeight: 380 },
 });

@@ -15,7 +15,7 @@ import { loadFinance, loadFinanceChoices } from "@/features/finance/data/finance
 import { buildConfirmEntries, reconcileImportSource, repeatedMovementKeys, type ImportReviewRow, type ImportReviewSource } from "@/features/finance/domain/statementImportReview";
 import { detectDuplicateCandidates, detectStatementFormat, normalizeStatementRows, parseCsvStatement, parsePdfStatementPages,
   parseStatementAmount, parseStatementDate, parseXlsxStatement, suggestColumnMapping, validateStatementPdfEnvelope,
-  STATEMENT_LIMITS, type ColumnMapping, type ParsedStatement, type StatementFormat, type StatementRow } from "@/features/finance/domain/statementImport";
+  STATEMENT_PICKER_TYPES, STATEMENT_LIMITS, type ColumnMapping, type ParsedStatement, type StatementFormat, type StatementRow } from "@/features/finance/domain/statementImport";
 import { suggestExpenseCategory } from "@/features/finance/domain/expenseClassification";
 import { parseRupeesToPaise } from "@/features/finance/domain/money";
 import type { Account, Category } from "@/features/finance/data/financeContract";
@@ -42,6 +42,12 @@ function StatementImport() {
   const owner = useAuthOwner();
   const pdfWorker = useRef<StatementPdfWorkerHandle>(null);
   const fileBytes = useRef(new Map<number, Uint8Array>());
+  const submitting = useRef(false);
+  const [restoring, setRestoring] = useState(true);
+  const [storageFailed, setStorageFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // Discard late reads after unmount or background, including a completed worker job.
+  const reviewGeneration = useRef(0);
   const pickerActive = useRef(false);
   const frozenConfirm = useRef<{ operationId: string; request: ConfirmImportRequest } | null>(null);
   const [sources, setSources] = useState<SourceDraft[]>([]);
@@ -79,26 +85,36 @@ function StatementImport() {
         setClassifier(profile);
         setHistory(batches);
       }).catch(() => { if (active) setError("Finance accounts and categories are unavailable. Retry after Finance loads."); });
+    return () => { active = false; };
+  }, [owner]);
+
+  useEffect(() => {
+    if (!owner) return;
+    let active = true;
+    setRestoring(true);
+    setStorageFailed(false);
     void loadPendingImport(owner).then(saved => {
       if (!active || !saved) return;
       setPending(saved);
       setPendingMessage("Checking the previous request status. Do not start another import until its result is known.");
-      void getFinanceImportBatch(owner, saved.batchId).then(detail => {
+      return getFinanceImportBatch(owner, saved.batchId).then(async detail => {
         if (!active) return;
         if (saved.command === "confirm" || detail.state === "rolled_back" && detail.rollback_operation_id === saved.operationId) {
           setReceipt(detail); setPending(null); setPendingMessage("");
-          void clearPendingImport(owner).catch(() => {});
+          await clearPendingImport(owner).catch(() => { if (active) setStorageFailed(true); });
         } else {
           setPendingMessage("A prior rollback is still unresolved. Retry that same rollback request or check its receipt before editing Finance.");
         }
       }).catch(() => {
         if (active) setPendingMessage("The prior request has no visible receipt yet. Its outcome is still unknown; refresh status before starting another import.");
       });
-    }).catch(() => {});
+    }).catch(() => { if (active) setStorageFailed(true); })
+      .finally(() => { if (active) setRestoring(false); });
     return () => { active = false; };
-  }, [owner]);
+  }, [owner, attempt]);
 
   useEffect(() => () => {
+    reviewGeneration.current++;
     for (const bytes of fileBytes.current.values()) bytes.fill(0);
     fileBytes.current.clear();
   }, []);
@@ -106,6 +122,7 @@ function StatementImport() {
   useEffect(() => {
     const listener = AppState.addEventListener("change", state => {
       if (state !== "active" && !pickerActive.current) {
+        reviewGeneration.current++;
         for (const bytes of fileBytes.current.values()) bytes.fill(0);
         fileBytes.current.clear();
         setSources([]); setContext(null); frozenConfirm.current = null;
@@ -193,10 +210,11 @@ function StatementImport() {
   async function pickSource(sourceNo: 1 | 2) {
     if (busy || pending) return;
     setBusy(true); setBusyLabel("Opening local file picker…"); setError(""); setReceipt(null);
+    const generation = reviewGeneration.current;
     pickerActive.current = true;
     let asset: DocumentPicker.DocumentPickerAsset | undefined;
     try {
-      const result = await DocumentPicker.getDocumentAsync({ type: ["text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/pdf"],
+      const result = await DocumentPicker.getDocumentAsync({ type: [...STATEMENT_PICKER_TYPES],
         copyToCacheDirectory: true, multiple: false, base64: false });
       if (!result.canceled && result.assets[0]) asset = result.assets[0];
     } catch { setError("The file picker could not open. Retry or choose a local CSV, XLSX, or supported text PDF."); }
@@ -204,10 +222,12 @@ function StatementImport() {
     if (!asset) { setBusy(false); setBusyLabel(""); return; }
     let bytes: Uint8Array | null = null;
     try {
+      if (generation !== reviewGeneration.current) return;
       const ext = asset.name.toLowerCase().split(".").pop();
       const maximum = ext === "csv" ? MAX_BY_FORMAT.csv : ext === "xlsx" ? MAX_BY_FORMAT.xlsx : ext === "pdf" ? MAX_BY_FORMAT.pdf : 0;
       if (!maximum) throw new Error("Choose a .csv, .xlsx, or selectable-text .pdf statement.");
       bytes = await readBoundedAsset(asset, maximum);
+      if (generation !== reviewGeneration.current) return;
       const format = detectStatementFormat(bytes, asset.name);
       setBusyLabel(format === "pdf" ? "Checking the local PDF statement…" : format === "xlsx" ? "Validating the workbook locally…" : "Reading CSV locally…");
       const digest = hex(sha256(bytes));
@@ -220,8 +240,7 @@ function StatementImport() {
         if (!pages) throw new Error("The offline PDF worker is unavailable. Export the statement to CSV or XLSX and retry.");
         statement = parsePdfStatementPages(pages);
       }
-      if (fileBytes.current.has(sourceNo)) fileBytes.current.get(sourceNo)!.fill(0);
-      if (format === "xlsx") fileBytes.current.set(sourceNo, bytes.slice());
+      if (generation !== reviewGeneration.current) return;
       const normalized = reviewRows(statement);
       const dates = normalized.map(row => row.bookingDate).filter((value): value is string => !!value).sort();
       const first = dates[0] ?? ""; const last = dates.at(-1) ?? "";
@@ -230,10 +249,13 @@ function StatementImport() {
       const source: SourceDraft = { sourceNo, accountId: previous?.accountId || sourceAccount, format, sheetIndex: format === "xlsx" ? 1 : 0,
         fileSha256: digest, start: first, endExclusive: last ? addDay(last) : "", mode: "unverified", openingMinor: null, closingMinor: null,
         acknowledgeUnverified: false, rows: normalized, context: null, fileName: asset.name, statement, openingInput: "", closingInput: "", anchorError: "", periodInferred: true };
+      fileBytes.current.get(sourceNo)?.fill(0);
+      fileBytes.current.delete(sourceNo);
+      if (format === "xlsx") fileBytes.current.set(sourceNo, bytes.slice());
       setSources(current => [...current.filter(item => item.sourceNo !== sourceNo), source].sort((a, b) => a.sourceNo - b.sourceNo));
       setContext(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Statement could not be read. Try a supported CSV, XLSX, or text PDF.");
+      if (generation === reviewGeneration.current) setError(cause instanceof Error ? cause.message : "Statement could not be read. Try a supported CSV, XLSX, or text PDF.");
     } finally {
       bytes?.fill(0);
       if (asset && !asset.file && asset.uri.startsWith("file://")) { try { new LocalFile(asset.uri).delete(); } catch { /* best-effort picker cache cleanup */ } }
@@ -242,11 +264,13 @@ function StatementImport() {
   }
 
   async function changeSheet(source: SourceDraft, sheetIndex: number) {
+    const generation = reviewGeneration.current;
     const bytes = fileBytes.current.get(source.sourceNo);
     if (!bytes) { setError("The workbook bytes were released. Select the XLSX again to change worksheets."); return; }
     setBusy(true); setBusyLabel("Reading the selected worksheet locally…"); setError("");
     try {
       const statement = await parseWorkbook(bytes, sheetIndex);
+      if (generation !== reviewGeneration.current) return;
       const rows = reviewRows(statement); const dates = rows.map(row => row.bookingDate).filter((value): value is string => !!value).sort();
       setSource(source.sourceNo, { sheetIndex, statement, rows, start: dates[0] ?? "", endExclusive: dates.length ? addDay(dates.at(-1)!) : "",
         openingMinor: null, closingMinor: null, openingInput: "", closingInput: "", periodInferred: true });
@@ -331,6 +355,7 @@ function StatementImport() {
 
   async function refreshReviewContext() {
     if (!owner || pending) return;
+    const generation = reviewGeneration.current;
     setBusy(true); setBusyLabel("Refreshing account balances and duplicate matches…"); setError(""); setContext(null);
     try {
       if (!sources.length || sources.length > 2) throw new Error("Choose one or two statements before reviewing Finance matches.");
@@ -346,6 +371,7 @@ function StatementImport() {
       });
       if (new Set(request.map(item => item.account_id)).size !== request.length) throw new Error("Choose a different owned account for each statement.");
       const value = await getFinanceImportContext(owner, request);
+      if (generation !== reviewGeneration.current) return;
       setContext(value);
       if (value.sources.some(item => item.existing_batch_id)) setError("A selected statement is already covered by a live import. Review Import history and its guarded rollback before retrying.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Finance review context could not be refreshed."); }
@@ -398,53 +424,72 @@ function StatementImport() {
     return { version: 1, snapshot: context!.snapshot, sources: outgoingSources, entries: built.entries };
   }
 
+  function clearReview() {
+    frozenConfirm.current = null;
+    setSources([]);
+    setContext(null);
+    for (const bytes of fileBytes.current.values()) bytes.fill(0);
+    fileBytes.current.clear();
+  }
+
   async function confirmRequest(operationId: string, request: ConfirmImportRequest) {
     if (!owner) return;
     setBusy(true); setBusyLabel("Confirming the reviewed transaction batch atomically…"); setError("");
     try {
       const value = await confirmFinanceImport(owner, operationId, request);
-      setReceipt(value); setPending(null); setPendingMessage(""); frozenConfirm.current = null;
+      setReceipt(value); setPending(null); setPendingMessage(""); clearReview();
       await Promise.all([refreshHistory(), loadFinance().catch(() => null)]);
-      setSources([]); setContext(null); for (const bytes of fileBytes.current.values()) bytes.fill(0); fileBytes.current.clear();
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "The batch could not be confirmed.";
       setError(message);
       if (cause instanceof StatementImportError && cause.uncertain) {
         setPending({ owner, command: "confirm", operationId, batchId: operationId });
         setPendingMessage("The outcome is unknown. Retry this exact frozen request or check Import history; do not create a new operation ID.");
-      } else { frozenConfirm.current = null; setPending(null); }
+      } else { frozenConfirm.current = null; setPending(null); setPendingMessage(""); }
     } finally { setBusy(false); setBusyLabel(""); }
   }
 
   async function onConfirm() {
-    if (pending) return;
+    if (!owner || submitting.current || busy || restoring || storageFailed) return;
+    submitting.current = true;
     try {
-      if (frozenConfirm.current) return void await confirmRequest(frozenConfirm.current.operationId, frozenConfirm.current.request);
+      if (pending) {
+        const frozen = frozenConfirm.current;
+        if (pending.owner === owner && pending.command === "confirm" && frozen?.operationId === pending.operationId) {
+          await confirmRequest(frozen.operationId, frozen.request);
+        }
+        return;
+      }
       const request = buildRequest();
       const operationId = Crypto.randomUUID();
       frozenConfirm.current = { operationId, request };
       await confirmRequest(operationId, request);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Review the import before confirming."); }
+    finally { submitting.current = false; }
   }
 
   async function retryPendingStatus() {
-    if (!owner || !pending) return;
+    if (!owner || !pending || submitting.current || busy) return;
+    submitting.current = true;
     setBusy(true); setBusyLabel("Checking the original import receipt…"); setError("");
     try {
       const detail = await getFinanceImportBatch(owner, pending.batchId);
       if (pending.command === "confirm" || detail.state === "rolled_back" && detail.rollback_operation_id === pending.operationId) {
+        await clearPendingImport(owner);
+        if (pending.command === "confirm") clearReview();
+        else setRollbackReview(null);
         setReceipt(detail); setPending(null); setPendingMessage("");
-        const module = await import("@/features/finance/data/statementImportRepository"); await module.clearPendingImport(owner);
         await Promise.all([refreshHistory(), loadFinance().catch(() => null)]);
-      } else setPendingMessage("The batch is still committed. Confirm its rollback explicitly in Import history.");
+      } else setPendingMessage("The original rollback is unconfirmed. Retry the same rollback or check again.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The request status is still unknown."); }
-    finally { setBusy(false); setBusyLabel(""); }
+    finally { submitting.current = false; setBusy(false); setBusyLabel(""); }
   }
 
   async function onRollback(batchId: string) {
-    if (!owner || pending && !(pending.command === "rollback" && pending.batchId === batchId)) return;
+    if (!owner || busy || submitting.current || restoring || storageFailed || pending && !(pending.command === "rollback" && pending.batchId === batchId)) return;
     const existingPending = pending;
     const operationId = existingPending?.command === "rollback" && existingPending.batchId === batchId ? existingPending.operationId : Crypto.randomUUID();
+    submitting.current = true;
     setBusy(true); setBusyLabel("Requesting guarded atomic rollback…"); setError("");
     try {
       const result = await rollbackFinanceImport(owner, operationId, batchId);
@@ -455,8 +500,8 @@ function StatementImport() {
       if (cause instanceof StatementImportError && cause.uncertain) {
         setPending({ owner, command: "rollback", operationId, batchId });
         setPendingMessage("Rollback outcome is unknown. Retry the same operation ID or inspect the batch receipt.");
-      }
-    } finally { setBusy(false); setBusyLabel(""); }
+      } else { setPending(null); setPendingMessage(""); }
+    } finally { submitting.current = false; setBusy(false); setBusyLabel(""); }
   }
 
   function markTransfer(candidate: typeof transferSuggestions[number]) {
@@ -476,6 +521,14 @@ function StatementImport() {
       ? { ...row, decision: "create", transferPairId: null, error: null } : row) })));
     setContext(null);
   }
+
+  if (restoring || storageFailed) return <View style={styles.page}>
+    <ActionButton secondary label="Back to Finance" onPress={() => router.back()} />
+    {restoring ? <AppText>Checking for unfinished imports…</AppText> : <>
+      <AppText accessibilityRole="alert">LifeOS could not read the previous request on this device. Imports are paused to prevent duplicates.</AppText>
+      <ActionButton label="Check again" onPress={() => setAttempt(value => value + 1)} />
+    </>}
+  </View>;
 
   const canConfirm = !!context && sources.length > 0 && !pending && !busy;
   const review = (() => { try { return context ? importSources().map(source => ({ source, result: reconcileImportSource(source, source.context!) })) : []; }
@@ -512,7 +565,7 @@ function StatementImport() {
       </View>)}
     </Card> : null}
 
-    {sources.map(source => <View key={`review-${source.sourceNo}`}>
+    {!pending && sources.map(source => <View key={`review-${source.sourceNo}`}>
       <Card><AppText style={styles.section}>Statement {source.sourceNo} mapping and period</AppText>
         <AppText style={styles.muted}>Keep the raw evidence on this device. Choose the account and the complete statement period, including days without transactions.</AppText>
         <AppText>INR account</AppText><View style={styles.row}>{accounts.map(account => <Choice key={account.id} label={account.name} active={source.accountId === account.id}

@@ -1,15 +1,40 @@
-import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Link, useFocusEffect } from "expo-router";
+import { VaultOverview } from "@/features/dashboard/VaultOverview";
+import { SpendingReview } from "@/features/finance/components/SpendingReview";
+import { offlineFinance } from "@/features/finance/offline/service";
+import { useAuthOwner } from "@/features/auth/AuthBoundary";
+import { ActivityRow } from "@/features/finance/components/ActivityRow";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { reportingDayChanged } from "@/features/dashboard/dashboardData";
+import { Alert, AppState, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import ArrowDownLeft from "lucide-react-native/icons/arrow-down-left";
+import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
+import Eye from "lucide-react-native/icons/eye";
+import EyeOff from "lucide-react-native/icons/eye-off";
+import RefreshCw from "lucide-react-native/icons/refresh-cw";
+import { Link, router, useFocusEffect } from "expo-router";
 import { supabase } from "@/infrastructure/supabase/client";
-import { loadDashboard, type DashboardData } from "@/features/dashboard/dashboardRepository";
+import {
+  loadDashboard,
+  loadPreferences,
+  toggleReminders,
+  type DashboardData,
+} from "@/features/dashboard/dashboardRepository";
+import { loadSevenDayForecast } from "@/features/finance/data/financeForecastRepository";
 import { formatPaise } from "@/features/finance/domain/money";
 import { ActionButton, AppText, Card, HeroCard } from "@/shared/components/Primitives";
 import { colors } from "@/shared/theme/tokens";
 
+import { recurringItems, goals } from "@/features/finance/data/financeAdvanced";
+import { loadAccountBalances } from "@/features/finance/data/financeAccounts";
+import { balanceAlerts, paymentAlerts, goalAlerts } from "@/features/dashboard/financeAlerts";
+import { useReminderHistory } from "@/features/dashboard/useReminderHistory";
+import { budgetAlerts } from "@/features/dashboard/budgetAlerts";
+
 function safeDate(value: Date, timeZone?: string, options?: Intl.DateTimeFormatOptions): string {
   try {
-    return new Intl.DateTimeFormat("en-IN", { ...options, ...(timeZone ? { timeZone } : {}) }).format(value);
+    return new Intl.DateTimeFormat("en-IN", { ...options, ...(timeZone ? { timeZone } : {}) }).format(
+      value,
+    );
   } catch {
     return "Date unavailable";
   }
@@ -38,124 +63,579 @@ function safePercent(spent: string, limit: string): number | null {
     const spentMinor = BigInt(spent);
     const limitMinor = BigInt(limit);
     if (limitMinor <= 0n || spentMinor < 0n) return null;
-    return Math.min(100, Number(spentMinor * 100n / limitMinor));
+    return Math.min(100, Number((spentMinor * 100n) / limitMinor));
   } catch {
     return null;
   }
 }
 
+function ForecastPreview() {
+  const [forecast, setForecast] = useState<Awaited<ReturnType<typeof loadSevenDayForecast>> | null>(
+    null,
+  );
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!attempt) return;
+    let active = true;
+    void loadSevenDayForecast()
+      .then((result) => {
+        if (active) setForecast(result);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
+
+  if (!forecast) {
+    if (attempt && !failed)
+      return <ActivityIndicator color={colors.accent} accessibilityLabel="Loading forecast" />;
+    return (
+      <ActionButton
+        secondary
+        label={failed ? "Forecast unavailable · Retry" : "Show seven-day forecast"}
+        onPress={() => {
+          setFailed(false);
+          setAttempt((value) => value + 1);
+        }}
+      />
+    );
+  }
+
+  const last = forecast.days[6];
+  return (
+    <View>
+      {forecast.status === "available" && last && (
+        <>
+          <AppText style={s.muted}>Estimated balance on {last.date}</AppText>
+          <AppText style={s.metric}>{safeMoney(last.projected_balance_minor, false)}</AppText>
+          <AppText style={s.muted}>
+            Estimated range {safeMoney(last.lower_balance_minor, false)} to{" "}
+            {safeMoney(last.upper_balance_minor, false)}
+          </AppText>
+        </>
+      )}
+      <AppText style={s.muted}>{forecast.message}</AppText>
+      <Link href="/finance-forecast" style={s.link}>
+        View forecast details
+      </Link>
+    </View>
+  );
+}
+
 export default function Home() {
+  const owner = useAuthOwner();
+  const [signingOut, setSigningOut] = useState(false);
+  async function signOut() {
+    if (!owner || !supabase || signingOut) return;
+    setSigningOut(true);
+    try {
+      if (offlineFinance) {
+        const pending = await offlineFinance.pending(owner).catch(() => null);
+        if (!pending || pending.length) {
+          const proceed = await new Promise<boolean>((resolve) =>
+            Alert.alert(
+              pending ? "Expenses awaiting sync" : "Could not check pending expenses",
+              "Unsynced expenses stay locked to this account. Uninstalling LifeOS or losing this device can erase them.",
+              [
+                { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+                {
+                  text: "Review and sync",
+                  onPress: () => {
+                    resolve(false);
+                    router.push("/finance");
+                  },
+                },
+                { text: "Sign out and keep locked", onPress: () => resolve(true) },
+              ],
+              { cancelable: true, onDismiss: () => resolve(false) },
+            ),
+          );
+          if (!proceed) return;
+        }
+      }
+      const session = await supabase.auth.getSession();
+      if (session.data.session?.user.id !== owner) return;
+      const result = await supabase.auth.signOut();
+      if (result.error) throw result.error;
+    } catch {
+      setError("Could not sign out. Please try again.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [hidden, setHidden] = useState(false);
+  const [preferences, setPreferences] = useState<Awaited<ReturnType<typeof loadPreferences>> | null>(
+    null,
+  );
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [privacy, setHidden] = useState(false);
+  const hidden = privacy || !preferences;
+  const history = useReminderHistory();
+  const [showHistory, setShowHistory] = useState(false);
+  const alerts =
+    preferences?.notifications_enabled && data && !loading && !error && !hidden
+      ? budgetAlerts(data)
+      : [];
+  const [balances, setBalances] = useState<ReturnType<typeof balanceAlerts>>([]);
+  const [expanded, setExpanded] = useState(false);
+  const [payments, setPayments] = useState<ReturnType<typeof paymentAlerts>>([]);
+  const [milestones, setMilestones] = useState<ReturnType<typeof goalAlerts>>([]);
+  const [reminderError, setReminderError] = useState(false);
+  const reminders = [
+    ...alerts.map((item) => ({
+      id: item.id,
+      href: "/finance-analytics" as const,
+      label: `${item.category} · ${item.threshold === 100 ? "Limit reached" : "At least 80% spent"}`,
+    })),
+    ...balances.map((item) => ({
+      id: item.id,
+      href: "/finance-accounts" as const,
+      label: `${item.name} · ${BigInt(item.amount) < 0n ? "Negative balance" : "Zero balance"} · ${safeMoney(item.amount, hidden)}`,
+    })),
+    ...payments.map((item) => ({
+      id: item.id,
+      href: "/finance-recurring" as const,
+      label: `Payment · ${safeMoney(item.amount, hidden)} · ${item.days < 0 ? "Overdue" : item.days === 0 ? "Due today" : "Due in " + item.days + (item.days === 1 ? " day" : " days")}`,
+    })),
+    ...milestones.map((item) => ({
+      id: item.id,
+      href: "/finance-goals" as const,
+      label: `${item.name} · ${item.milestone}% saved`,
+    })),
+  ].map((item) => ({ ...item, dismissedAt: history.dismissedAt(item.id) }));
+  const insights = reminders.filter((item) => item.dismissedAt === undefined);
+  const dismissed = reminders
+    .filter((item) => item.dismissedAt !== undefined)
+    .sort((a, b) => Number(b.dismissedAt) - Number(a.dismissedAt));
   const requestSequence = useRef(0);
+  const dayChanged = useRef<ReturnType<typeof reportingDayChanged> | null>(null);
 
   const refresh = useCallback(async () => {
     const requestId = ++requestSequence.current;
+    const started = new Date();
+    dayChanged.current = null;
     setError("");
     setLoading(true);
+    setBalances([]);
+    setPayments([]);
+    setMilestones([]);
+    setReminderError(false);
     try {
-      const next = await loadDashboard();
+      const [next, settings] = await Promise.all([loadDashboard(), loadPreferences().catch(() => null)]);
       if (requestId !== requestSequence.current) return;
+      dayChanged.current = reportingDayChanged(next.profile.reporting_timezone, started);
       setData(next);
-      setHidden(next.profile.privacy_mode);
+      setPreferences(settings);
+      setHidden((current) => current || next.profile.privacy_mode || !!settings?.balance_hidden);
+      if (!settings?.notifications_enabled) return;
+      void Promise.allSettled([recurringItems(), goals(), loadAccountBalances()]).then(
+        ([scheduled, savings, accounts]) => {
+          if (requestSequence.current !== requestId) return;
+          if (scheduled.status === "fulfilled") {
+            setPayments(paymentAlerts(scheduled.value, next.profile.reporting_timezone));
+          }
+          if (savings.status === "fulfilled") setMilestones(goalAlerts(savings.value));
+          if (accounts.status === "fulfilled") setBalances(balanceAlerts(accounts.value));
+          setReminderError(
+            [scheduled, savings, accounts].some((result) => result.status === "rejected"),
+          );
+        },
+      );
     } catch (caught) {
       if (requestId !== requestSequence.current) return;
-      setError(caught instanceof Error ? caught.message : "Dashboard could not be refreshed. Please retry.");
+      setData(null);
+      setPreferences(null);
+      setError(
+        caught instanceof Error ? caught.message : "Dashboard could not be refreshed. Please retry.",
+      );
     } finally {
       if (requestId === requestSequence.current) setLoading(false);
     }
   }, []);
 
-  useFocusEffect(useCallback(() => {
-    void refresh();
-    return () => { requestSequence.current += 1; };
-  }, [refresh]));
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+      const unsubscribe = owner
+        ? offlineFinance?.subscribe(owner, (committed) => {
+            if (committed) void refresh();
+          })
+        : undefined;
+      const checkDate = () => {
+        const visible = Platform.OS === "web"
+          ? document.visibilityState === "visible"
+          : AppState.currentState === "active";
+        if (visible && !savingRef.current && dayChanged.current?.(new Date())) void refresh();
+      };
+      const timer = setInterval(checkDate, 30_000);
+      const appState = Platform.OS === "web" ? null : AppState.addEventListener("change", checkDate);
+      if (Platform.OS === "web") document.addEventListener("visibilitychange", checkDate);
+      return () => {
+        clearInterval(timer);
+        appState?.remove();
+        if (Platform.OS === "web") document.removeEventListener("visibilitychange", checkDate);
+        unsubscribe?.();
+        requestSequence.current += 1;
+      };
+    }, [refresh, owner]),
+  );
+
+  async function changeReminders() {
+    if (!preferences || savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    const requestId = ++requestSequence.current;
+    try {
+      const saved = await toggleReminders(preferences);
+      if (requestId !== requestSequence.current) return;
+      setPreferences(saved);
+      await refresh();
+    } catch {
+      if (requestId === requestSequence.current) setPreferences(null);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
 
   const timeZone = data?.profile.reporting_timezone;
   const today = safeDate(new Date(), timeZone, { weekday: "long", day: "numeric", month: "long" });
 
-  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
-    <View style={s.top}>
-      <AppText style={s.brand}><AppText style={s.mark}>◈</AppText> LifeOS</AppText>
-      <Pressable accessibilityRole="button" accessibilityLabel={hidden ? "Show balances" : "Hide balances"}
-        onPress={() => setHidden((current) => !current)} style={s.icon}>
-        <AppText>{hidden ? "○" : "◉"}</AppText>
-      </Pressable>
-    </View>
-    <AppText style={s.muted}>{today}</AppText>
-    <AppText style={s.title}>Good afternoon{data?.profile.display_name ? `, ${data.profile.display_name}` : ""}</AppText>
-
-    {error ? <Card>
-      <AppText accessibilityRole="alert" style={s.error}>{error}</AppText>
-      <ActionButton label="Retry" secondary onPress={() => void refresh()} />
-      <Link href="/login" style={s.link}>Sign in</Link>
-    </Card> : null}
-
-    <HeroCard>
-      <AppText style={s.muted}>Total balance</AppText>
-      {loading ? <ActivityIndicator color={colors.accent} accessibilityLabel="Loading dashboard" />
-        : <AppText style={s.balance}>{data ? safeMoney(data.summary.balance_minor, hidden) : "—"}</AppText>}
-      <AppText style={s.muted}>{data
-        ? `As of ${safeTime(new Date(data.as_of), data.profile.reporting_timezone)} · INR`
-        : "Sign in to see your private totals."}</AppText>
-    </HeroCard>
-
-    <View style={s.row}>
-      <Card style={s.stat}><AppText style={s.muted}>This month’s income</AppText>
-        <AppText style={s.metric}>{data ? safeMoney(data.summary.income_minor, hidden) : "—"}</AppText></Card>
-      <Card style={s.stat}><AppText style={s.muted}>This month’s spending</AppText>
-        <AppText style={s.metric}>{data ? safeMoney(data.summary.expense_minor, hidden) : "—"}</AppText></Card>
-    </View>
-
-    <View style={s.rowHead}><AppText style={s.section}>Budgets</AppText><Link href="/finance" style={s.link}>Finance &gt;</Link></View>
-    {!loading && data?.budgets.length
-      ? data.budgets.slice(0, 3).map((budget) => {
-        const percentage = safePercent(budget.spent_minor, budget.limit_minor);
-        return <Card key={budget.budget_id}>
-          <View style={s.rowHead}><AppText>{budget.category_name}</AppText>
-            <AppText style={s.muted}>{hidden ? "••••" : percentage === null ? "—" : `${percentage}%`}</AppText></View>
-          <View style={s.progress}><View style={[s.fill, { width: `${percentage ?? 0}%` }]} /></View>
-          <AppText style={s.muted}>{hidden ? "Amounts hidden" : `${safeMoney(budget.spent_minor, false)} spent of ${safeMoney(budget.limit_minor, false)}`}</AppText>
-        </Card>;
-      })
-      : <Card><AppText style={s.muted}>{loading ? "Loading budgets…" : "Budgets will appear here when you create them."}</AppText></Card>}
-
-    <View style={s.rowHead}><AppText style={s.section}>Recent activity</AppText><Link href="/finance" style={s.link}>See finance &gt;</Link></View>
-    {loading ? <ActivityIndicator color={colors.accent} />
-      : data?.recent_transactions.length
-        ? data.recent_transactions.slice(0, 5).map((transaction) => <View key={transaction.id} style={s.activity}>
-          <View><AppText>{hidden ? "Activity hidden" : transaction.note || transaction.kind}</AppText>
-            <AppText style={s.muted}>{safeDate(new Date(transaction.occurred_at), timeZone)} | {transaction.kind}</AppText></View>
-          <AppText style={transaction.kind === "income" ? s.income : undefined}>
-            {hidden ? "••••" : `${transaction.kind === "expense" ? "−" : transaction.kind === "income" ? "+" : ""}${safeMoney(transaction.amount_minor, false)}`}
+  return (
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
+      <View style={s.top}>
+        <View style={s.greeting}>
+          <AppText style={s.muted}>{today}</AppText>
+          <AppText accessibilityRole="header" style={s.title}>
+            {data?.profile.display_name ? `Welcome, ${data.profile.display_name}` : "Overview"}
           </AppText>
-        </View>)
-        : <Card><AppText style={s.muted}>Your transactions will appear here.</AppText></Card>}
+        </View>
+        <Pressable
+          accessibilityLabel="Refresh dashboard"
+          accessibilityRole="button"
+          disabled={loading || saving}
+          style={s.icon}
+          onPress={() => void refresh()}
+        >
+          <RefreshCw size={19} color={colors.secondaryText} />
+        </Pressable>
+        <Pressable
+          disabled={!preferences}
+          accessibilityRole="button"
+          style={s.icon}
+          accessibilityLabel={hidden ? "Show balances" : "Hide balances"}
+          onPress={() => setHidden((current) => !current)}
+        >
+          {hidden ? <EyeOff size={20} color={colors.text} /> : <Eye size={20} color={colors.text} />}
+        </Pressable>
+      </View>
+      {error ? (
+        <Card>
+          <AppText accessibilityRole="alert" style={s.error}>
+            {error}
+          </AppText>
+          <ActionButton label="Retry" secondary onPress={() => void refresh()} />
+          <Link href="/login" style={s.link}>
+            Sign in
+          </Link>
+        </Card>
+      ) : null}
 
-    <View style={s.rowHead}><AppText style={s.section}>Quick actions</AppText></View>
-    <Link href="/quick-add" style={s.quick}>＋ Add a transaction</Link>
-    <ActionButton label="Sign out" secondary onPress={() => {
-      void supabase?.auth.signOut()
-        .then(({ error: signOutError }) => { if (signOutError) setError("Could not sign out. Please try again."); })
-        .catch(() => setError("Could not sign out. Please try again."));
-    }} />
-  </ScrollView>;
+      <View style={s.overview}>
+        <View style={s.summary}>
+          <HeroCard>
+            <View style={s.rowHead}>
+              <AppText style={s.balanceLabel}>Total balance</AppText>
+              {data && (
+                <AppText style={s.muted}>
+                  As of {safeTime(new Date(data.as_of), data.profile.reporting_timezone)}
+                </AppText>
+              )}
+            </View>
+            {loading ? (
+              <ActivityIndicator color={colors.accent} accessibilityLabel="Loading dashboard" />
+            ) : (
+              <AppText style={s.balance}>
+                {data ? safeMoney(data.summary.balance_minor, hidden) : "—"}
+              </AppText>
+            )}
+            <View style={s.cashFlow}>
+              <View style={s.stat}>
+                <View style={s.statLabel}>
+                  <ArrowDownLeft color={colors.success} size={17} />
+                  <AppText style={s.detail}>Income</AppText>
+                </View>
+                <AppText style={s.metric}>
+                  {data ? safeMoney(data.summary.income_minor, hidden) : "—"}
+                </AppText>
+              </View>
+              <View style={s.stat}>
+                <View style={s.statLabel}>
+                  <ArrowUpRight color={colors.softViolet} size={17} />
+                  <AppText style={s.detail}>Spent</AppText>
+                </View>
+                <AppText style={s.metric}>
+                  {data ? safeMoney(data.summary.expense_minor, hidden) : "—"}
+                </AppText>
+              </View>
+            </View>
+            <View style={s.rowHead}>
+              <AppText style={s.detail}>Net this month</AppText>
+              <AppText style={s.net}>
+                {data ? safeMoney(data.summary.net_savings_minor, hidden) : "—"}
+              </AppText>
+            </View>
+          </HeroCard>
+          {data && !hidden && !loading && !error && (
+            <>
+              <VaultOverview />
+              <ForecastPreview />
+              <SpendingReview zone={data.profile.reporting_timezone} asOf={data.as_of} />
+            </>
+          )}
+        </View>
+        <View style={s.side}>
+          {preferences?.notifications_enabled &&
+            !hidden &&
+            !loading &&
+            !error &&
+            (reminders.length > 0 || reminderError || history.failed) && (
+              <Card>
+                <AppText style={s.section}>Finance reminders</AppText>
+                {(expanded ? insights : insights.slice(0, 3)).map((item, index) => (
+                  <View key={item.id} style={s.reminder}>
+                    <Link href={item.href} style={[s.link, s.greeting]}>
+                      {item.label}
+                    </Link>
+                    <Pressable
+                      disabled={history.busy}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Dismiss reminder ${index + 1} of ${insights.length}`}
+                      accessibilityState={{ disabled: history.busy }}
+                      style={s.dismiss}
+                      onPress={() => void history.change(item.id, true)}
+                    >
+                      <AppText style={s.muted}>Dismiss</AppText>
+                    </Pressable>
+                  </View>
+                ))}
+                {insights.length > 3 && (
+                  <ActionButton
+                    secondary
+                    label={expanded ? "Show fewer" : `Show all ${insights.length} reminders`}
+                    onPress={() => setExpanded((value) => !value)}
+                  />
+                )}
+                {dismissed.length > 0 && (
+                  <ActionButton
+                    secondary
+                    label={
+                      showHistory ? "Hide dismissed" : `Dismissed on this device (${dismissed.length})`
+                    }
+                    onPress={() => setShowHistory((value) => !value)}
+                  />
+                )}
+                {showHistory &&
+                  dismissed.map((item, index) => (
+                    <View key={item.id}>
+                      <AppText>{item.label}</AppText>
+                      <AppText style={s.muted}>
+                        Dismissed {safeDate(new Date(Number(item.dismissedAt)), timeZone)}
+                      </AppText>
+                      <ActionButton
+                        secondary
+                        disabled={history.busy}
+                        label={`Restore reminder ${index + 1} of ${dismissed.length}`}
+                        onPress={() => void history.change(item.id, false)}
+                      />
+                    </View>
+                  ))}
+                {history.failed && (
+                  <AppText accessibilityRole="alert" style={s.error}>
+                    Couldn’t access reminder history on this device. Try again.
+                  </AppText>
+                )}
+                {reminderError && (
+                  <ActionButton
+                    secondary
+                    label="Some reminders unavailable · Retry"
+                    onPress={() => void refresh()}
+                  />
+                )}
+              </Card>
+            )}
+          {data &&
+            !error &&
+            (preferences ? (
+              <View style={s.rowHead}>
+                <AppText style={s.muted}>{saving ? "Saving preferences…" : "In-app reminders"}</AppText>
+                <Switch
+                  accessibilityLabel="In-app reminders"
+                  value={preferences.notifications_enabled}
+                  thumbColor={
+                    preferences.notifications_enabled ? colors.softViolet : colors.secondaryText
+                  }
+                  trackColor={{ false: colors.elevated, true: colors.deepViolet }}
+                  disabled={loading || saving}
+                  onValueChange={() => void changeReminders()}
+                />
+              </View>
+            ) : (
+              <ActionButton
+                secondary
+                disabled={loading}
+                label="Preferences unavailable · Refresh"
+                onPress={() => void refresh()}
+              />
+            ))}
+          <View style={s.rowHead}>
+            <AppText style={s.section}>Budgets</AppText>
+            <Link href="/finance-analytics" style={s.link}>
+              View budgets
+            </Link>
+          </View>
+          {!loading && data?.budgets.length ? (
+            data.budgets.slice(0, 3).map((budget) => {
+              const percentage = safePercent(budget.spent_minor, budget.limit_minor);
+              return (
+                <Card key={budget.budget_id}>
+                  <View style={s.rowHead}>
+                    <AppText>{hidden ? "Budget" : budget.category_name}</AppText>
+                    <AppText style={s.muted}>
+                      {hidden ? "••••" : percentage === null ? "—" : `${percentage}%`}
+                    </AppText>
+                  </View>
+                  <View style={s.progress}>
+                    <View style={[s.fill, { width: hidden ? "0%" : `${percentage ?? 0}%` }]} />
+                  </View>
+                  <AppText style={s.muted}>
+                    {hidden
+                      ? "Amounts hidden"
+                      : `${safeMoney(budget.spent_minor, false)} spent of ${safeMoney(budget.limit_minor, false)}`}
+                  </AppText>
+                </Card>
+              );
+            })
+          ) : (
+            <Card>
+              <AppText style={s.muted}>
+                {loading
+                  ? "Loading budgets…"
+                  : error
+                    ? "Budgets unavailable."
+                    : "Budgets will appear here when you create them."}
+              </AppText>
+            </Card>
+          )}
+        </View>
+      </View>
+      <View style={s.rowHead}>
+        <AppText style={s.section}>Recent activity</AppText>
+        <Link href="/finance-history" style={s.link}>
+          View history
+        </Link>
+      </View>
+      {loading ? (
+        <ActivityIndicator color={colors.accent} />
+      ) : data?.recent_transactions.length ? (
+        data.recent_transactions
+          .slice(0, 5)
+          .map((transaction) => (
+            <ActivityRow
+              key={transaction.id}
+              transaction={transaction}
+              timezone={timeZone}
+              hidden={hidden}
+            />
+          ))
+      ) : (
+        <Card>
+          <AppText style={s.muted}>
+            {error ? "Activity unavailable." : "Your transactions will appear here."}
+          </AppText>
+        </Card>
+      )}
+
+      <Link href="/quick-add" style={s.quick}>
+        ＋ Add a transaction
+      </Link>
+      <ActionButton
+        label={signingOut ? "Signing out..." : "Sign out"}
+        secondary
+        disabled={signingOut || !owner}
+        onPress={() => void signOut()}
+      />
+    </ScrollView>
+  );
 }
 
 const s = StyleSheet.create({
+  reminder: { flexDirection: "row", alignItems: "center", gap: 10 },
+  dismiss: { minHeight: 48, justifyContent: "center", paddingHorizontal: 4 },
   page: { maxWidth: 1060, width: "100%", alignSelf: "center", padding: 20, gap: 16, paddingBottom: 40 },
-  top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  brand: { fontWeight: "700", fontSize: 19 }, mark: { color: colors.accent },
-  icon: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 24, backgroundColor: colors.elevated },
-  muted: { color: colors.secondaryText }, title: { fontSize: 27, fontWeight: "700", color: colors.text },
-  balance: { fontSize: 32, fontWeight: "700", color: colors.text, marginVertical: 4 },
-  row: { flexDirection: "row", gap: 12 }, stat: { flex: 1 }, metric: { fontSize: 19, color: colors.text, fontWeight: "600" },
-  section: { fontWeight: "700", fontSize: 18 }, rowHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  link: { color: colors.softViolet, paddingVertical: 10 }, progress: { height: 5, backgroundColor: colors.elevated, borderRadius: 5, overflow: "hidden" },
+  top: { gap: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  greeting: { flex: 1, minWidth: 0, gap: 3 },
+  overview: { flexDirection: "row", flexWrap: "wrap", gap: 20 },
+  summary: { flexBasis: 380, flexGrow: 1, flexShrink: 1, minWidth: 0, gap: 12 },
+  side: { flexBasis: 320, flexGrow: 1, flexShrink: 1, minWidth: 0, gap: 12 },
+  balanceLabel: { color: colors.softViolet, fontWeight: "600" },
+  cashFlow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    paddingVertical: 14,
+    borderColor: "#584361",
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+  },
+  statLabel: { flexDirection: "row", alignItems: "center", gap: 4 },
+  detail: { fontSize: 14, color: "#D9CDDF" },
+  net: { fontWeight: "600", fontVariant: ["tabular-nums"] },
+  icon: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 24,
+    backgroundColor: colors.elevated,
+  },
+  muted: { color: colors.secondaryText },
+  title: { fontSize: 25, lineHeight: 32, fontWeight: "700", color: colors.text },
+  balance: { fontSize: 34, lineHeight: 43, fontWeight: "700", color: colors.text, marginVertical: 4 },
+  stat: { flexGrow: 1, flexBasis: 110, gap: 4 },
+  metric: {
+    fontSize: 18,
+    lineHeight: 25,
+    fontVariant: ["tabular-nums"],
+    color: colors.text,
+    fontWeight: "600",
+  },
+  section: { fontWeight: "700", fontSize: 18 },
+  rowHead: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  link: { color: colors.softViolet, minHeight: 48, paddingVertical: 12 },
+  progress: { height: 5, backgroundColor: colors.elevated, borderRadius: 5, overflow: "hidden" },
   fill: { height: "100%", backgroundColor: colors.accent, borderRadius: 5 },
-  activity: { minHeight: 58, borderBottomWidth: 1, borderColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  income: { color: colors.success, fontWeight: "600" }, error: { color: colors.error },
-  quick: { color: colors.softViolet, backgroundColor: colors.surface, padding: 16, borderRadius: 14, overflow: "hidden", textAlign: "center" },
+  error: { color: colors.error },
+  quick: {
+    color: colors.softViolet,
+    backgroundColor: colors.surface,
+    padding: 16,
+    borderRadius: 14,
+    overflow: "hidden",
+    textAlign: "center",
+  },
 });

@@ -1,5 +1,5 @@
 import { supabase } from "@/infrastructure/supabase/client";
-import { parseFinanceSection } from "./financeContract";
+import { parseFinanceSection, parseForecastRows } from "./financeContract";
 import { calculateSevenDayForecast, type ForecastTransaction, type SevenDayForecast } from "../domain/sevenDayForecast";
 import { getReportingDate, getReportingPeriod } from "@/shared/utils/reportingPeriod";
 import { localDateBoundary } from "@/shared/utils/localDateBoundary";
@@ -21,14 +21,14 @@ export async function loadSevenDayForecast(asOf=new Date()):Promise<SevenDayFore
  let stablePages = true;
  for(let offset=0;offset<maxRows;offset+=pageSize){
   const response=await withRequestDeadline(supabase.from("finance_transactions")
-   .select("id,kind,amount_minor,occurred_at,note,status,revision",{count:"exact"})
+   .select("id,kind,amount_minor,occurred_at,status",{count:"exact"})
    .gte("occurred_at",startBoundary).lt("occurred_at",endBoundary)
    .order("occurred_at",{ascending:true}).order("id",{ascending:true}).range(offset,offset+pageSize-1),15000,
    "Transaction history timed out. Retry.","Transaction history is unavailable. Retry.");
   if(response.error||!Number.isSafeInteger(response.count)||response.count===null||response.count<0)throw new Error("Transaction history is unavailable. Retry.");
   if (total !== null && response.count !== total) { stablePages = false; break; }
   total=response.count;
-  const rows=parseFinanceSection("transactions",response.data);
+  const rows=parseForecastRows(response.data);
   for(const row of rows){
    if(seenIds.has(row.id)){stablePages=false;continue;}
    seenIds.add(row.id);

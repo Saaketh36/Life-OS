@@ -21,7 +21,7 @@ for ($index = 0; $index -lt $Runs; $index++) {
   $lines = @(Invoke-LifeOSAdb -Serial $Serial -Arguments @('shell','am','start','-W','-n',$launcherComponent))
   $watch.Stop()
   if (-not ($lines | Where-Object { [string]$_ -match '^Status:\s*ok\s*$' })) { throw 'Cold startup did not report Status: ok.' }
-  Assert-LifeOSForeground -Serial $Serial
+  Wait-LifeOSLaunchFocus -Serial $Serial
   $totalLine = $lines | Where-Object { [string]$_ -match '^TotalTime:\s*\d+' } | Select-Object -First 1
   if ($totalLine -and [string]$totalLine -match '^TotalTime:\s*(\d+)') { $cold += [int]$Matches[1] } else { $cold += [int]$watch.ElapsedMilliseconds }
   Start-Sleep -Milliseconds 500
@@ -29,7 +29,7 @@ for ($index = 0; $index -lt $Runs; $index++) {
   $warmLines = @(Invoke-LifeOSAdb -Serial $Serial -Arguments @('shell','am','start','-W','-n',$launcherComponent))
   $warmWatch.Stop()
   if (-not ($warmLines | Where-Object { [string]$_ -match '^Status:\s*ok\s*$' })) { throw 'Warm startup did not report Status: ok.' }
-  Assert-LifeOSForeground -Serial $Serial
+  Wait-LifeOSLaunchFocus -Serial $Serial
   $warmLine = $warmLines | Where-Object { [string]$_ -match '^TotalTime:\s*\d+' } | Select-Object -First 1
   if ($warmLine -and [string]$warmLine -match '^TotalTime:\s*(\d+)') { $warm += [int]$Matches[1] } else { $warm += [int]$warmWatch.ElapsedMilliseconds }
 }
