@@ -8,6 +8,7 @@ param(
   [switch]$BeforeStatement012,
   [string]$VerifyStatement012Snapshot,
   [switch]$UseLinkedDirectHost,
+  [switch]$UseLinkedSessionPooler,
   [switch]$CheckPrerequisitesOnly
 )
 
@@ -19,6 +20,9 @@ $postVault011 = -not [string]::IsNullOrWhiteSpace($VerifyVault011Snapshot)
 $vault011 = $BeforeVault011 -or $postVault011
 $postStatement012 = -not [string]::IsNullOrWhiteSpace($VerifyStatement012Snapshot)
 $statement012 = $BeforeStatement012 -or $postStatement012
+if ($UseLinkedSessionPooler -and ($UseLinkedDirectHost -or -not $statement012)) {
+  throw 'Choose only the session pooler for a statement import checkpoint.'
+}
 if ($UseLinkedDirectHost -and -not $statement012) {
   throw 'The linked direct host option requires a statement import checkpoint.'
 }
@@ -140,6 +144,13 @@ $caContents = Get-Content -LiteralPath $CaCertPath -Raw
 if ($caContents -notmatch '-----BEGIN CERTIFICATE-----' -or $caContents -notmatch '-----END CERTIFICATE-----') {
   throw 'The CA file is not a PEM certificate. Use the official Supabase CA certificate download. No connection or backup was started.'
 }
+if ($UseLinkedSessionPooler) {
+  $poolerFile = Join-Path $repoRoot 'supabase/.temp/pooler-url'
+  $poolerHost = ([uri](Get-Content -LiteralPath $poolerFile -Raw).Trim()).Host
+  if ($poolerHost -notmatch '^aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com$') {
+    throw 'Unexpected linked session pooler host.'
+  }
+}
 if ($statement012 -or $CheckPrerequisitesOnly) {
   foreach ($tool in @($psql,$pgDump,$pgRestore)) {
     $info = & $tool --version
@@ -158,7 +169,11 @@ if ([Console]::IsInputRedirected) {
   throw 'Run this script from an interactive Windows PowerShell console so libpq can prompt for the password without echoing it.'
 }
 
-if ($UseLinkedDirectHost) {
+if ($UseLinkedSessionPooler) {
+  $dbHost = $poolerHost
+  $dbUser = "postgres.$linkedRef"
+  $dbName = 'postgres'
+} elseif ($UseLinkedDirectHost) {
   $dbHost = "db.$linkedRef.supabase.co"
   $dbUser = 'postgres'
   $dbName = 'postgres'

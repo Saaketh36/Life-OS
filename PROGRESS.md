@@ -1154,3 +1154,6 @@ Owner paused until tomorrow. Project linked and read-only preflight passed. Wind
 - Added private schema and 25 public table definition/data checks before 012 checkpoint creation. All 102 omitted/duplicate cases rejected and 14 prior checkpoint negative cases passed. The initial test ran too early and correctly rejected missing Vault tables. Moved to the 011 source before the separate full restore.
 - Fresh loopback PostgreSQL 16 run with -IncludeOfflineReplay and -ApplicationClientBin pointing at the per-user LifeOS PostgreSQL 17 bin passed. Custom public/private archive listed and decompressed, full synthetic 011 restore and 012 rehearsal passed, 250/251 boundaries, rollback and duplicate replay passed. This does not prove hosted recovery.
 - Resume with the owner present for private interactive backup. Verify checkpoint and hashes before separate migration approval. No hosted writes, phone access, builds or publishing in this pass.
+
+## 2026-12-20 21:43:18 IST · Statement 012 backup retry
+Windows PowerShell failed before login on Get-FileHash. PowerShell 7 with Microsoft.PowerShell.Utility loaded reached interactive psql using -BeforeStatement012 -UseLinkedSessionPooler. Offline archive checks, checkpoint round trip, 14 negative cases and two invalid option combinations passed. No migration performed.

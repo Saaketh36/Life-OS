@@ -197,3 +197,5 @@ The digest covers profiles, preferences, ledger and audit tables, Vault records,
 ### Synthetic capacity result · 14 December 2026
 
 [The capacity regression](supabase/tests/statement_import_capacity.sql) runs inside a transaction on the restored local test database. It rejects 251 entries, commits 250 distinct expenses totaling 56,125 paise, retries with the same operation ID and rolls back twice with one rollback ID. The closing ledger balance returned to 80,000 paise. One PostgreSQL 16 run measured 746 ms for initial confirmation and 416 ms for initial rollback. These timings exclude network and client work. The hosted statement timeout remains unverified.
+
+For an IPv4-only connection use PowerShell 7 with Microsoft.PowerShell.Utility loaded. Replace -UseLinkedDirectHost with -UseLinkedSessionPooler for 012. This reads only the hostname from linked pooler metadata and uses session port 5432. Supply the password only at native PostgreSQL prompts.
