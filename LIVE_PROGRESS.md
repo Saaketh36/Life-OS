@@ -1,12 +1,12 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-14 23:28:31 IST
+Last updated 2026-12-20 21:41:21 IST
 
 **Phase** · Statement import rehearsal and V1 release checks
 
-**Current task** · Await private hosted backup and release approvals
+**Current task** · Verify the private pre-012 backup through the session pooler
 
-**Status** · Local database rehearsal passed. No hosted backup or migration performed.
+**Status** · PostgreSQL 17 prerequisites passed. Direct host unavailable on this network. Session pooler TCP reachable. Backup and migration unverified.
 
 ## Phase checklist
 
@@ -27,6 +27,8 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — preview installed, acceptance pending
 
 ## Latest tests
+
+- 2026-12-20 21:41:21 IST · Client regression passed 228/228 and TypeScript passed.
 
 - PostgreSQL 17.12 application archive passed locally. All 102 incomplete or duplicate inventory cases rejected.
 
