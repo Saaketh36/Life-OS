@@ -37,7 +37,12 @@ export function useReminderHistory() {
     writing.current = true;
     setBusy(true);
     try {
-      const next = updateDismissals(rows, fingerprint(owner, id), dismiss, Date.now());
+      // A different tab may have saved a dismissal since this view loaded.
+      const saved = Platform.OS === "web"
+        ? window.localStorage.getItem(storageKey)
+        : await SecureStore.getItemAsync(storageKey);
+      const now = Date.now();
+      const next = updateDismissals(readDismissals(saved, now), fingerprint(owner, id), dismiss, now);
       const raw = JSON.stringify(next);
       if (Platform.OS === "web") window.localStorage.setItem(storageKey, raw);
       else await SecureStore.setItemAsync(storageKey, raw);

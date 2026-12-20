@@ -481,8 +481,19 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     await button("Dismissed on this device (1)").waitFor();
     await page.reload();
     await button("Dismissed on this device (1)").click();
+    // Simulate a completed save from a different tab while this list is open.
+    const otherKey = "a".repeat(64);
+    const historyKey = await page.evaluate((key) => {
+      const name = Object.keys(localStorage).find(name => name.startsWith("reminders."));
+      if (!name) throw Error("Missing reminder history");
+      const rows = JSON.parse(localStorage.getItem(name));
+      localStorage.setItem(name, JSON.stringify([...rows, { key, at: rows[0].at }]));
+      return name;
+    }, otherKey);
     await button("Restore reminder 1 of 1").click();
     await button("Dismiss reminder 2 of 2").waitFor();
+    const remaining = await page.evaluate(name => JSON.parse(localStorage.getItem(name)), historyKey);
+    assert.deepEqual(remaining.map(row => row.key), [otherKey]);
     await button("Hide balances").click();
     assert.equal(await page.getByText(/Synthetic food|Synthetic travel/).count(), 0);
     console.log("Reminder target sizes, reload, restore and hidden balances passed");

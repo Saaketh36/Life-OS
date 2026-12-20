@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-20 22:03:36 IST
+Last updated 2026-12-20 22:06:52 IST
 
 **Phase** · Statement import rehearsal and V1 release checks
 
-**Current task** · Complete configured application and physical Android acceptance
+**Current task** · Configured application checks and physical Android acceptance
 
 **Status** · Isolated PostgreSQL 17.12 restore and migration 012 passed. Hosted 012 not applied.
 
@@ -27,6 +27,8 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — preview installed, acceptance pending
 
 ## Latest tests
+
+- 2026-12-20 22:06:52 IST · Stale reminder regression reproduced on the previous export and passed after the fix. TypeScript, 228 client tests and fresh synthetic Edge suite passed.
 
 - 2026-12-20 22:03:36 IST · Android prebuild passed package, backup rules, native KDF linkage and SQLCipher checks. Physical device not detected.
 
