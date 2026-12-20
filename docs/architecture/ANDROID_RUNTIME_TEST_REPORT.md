@@ -137,3 +137,9 @@ The package was updated in place with matching SHA-256 and retained sign-in. Bac
 ## 2026-12-20 22:30:03 IST · Preview 78dbac37 follow-up
 
 Owner confirmed biometric cancellation kept the Vault locked, retry succeeded and returning from Home relocked it. On-device merchant, keyword and training example selection passed without saving. Existing classification controls measured approximately 45 dp. EAS archive matched all 125 client files. Free Android quota showed 7 of 15 consumed before the approved preview.
+
+## 2026-12-20 22:48:43 IST · [Android preview ba6ea2a8](https://expo.dev/accounts/mandava_saak/projects/lifeos/builds/ba6ea2a8-50d6-4383-b20f-75d2fa85750a)
+
+EAS completed the approved internal preview from 33b1a71. The downloaded APK is 128,215,828 bytes, package com.lifeos.personal 0.1.0 (1), SHA-256 D5CEC97B362533D4600A64DDA2BD8161C6A916619EDAB8760168D8DB3D4FE277. Backup rules and SQLCipher markers passed for all four packaged architectures. Hermes contained the configured project endpoint and no synthetic endpoint. These static checks do not establish runtime storage protection. The subsequent Quick Add session guard in 10081af is outside this preview.
+
+ADB lost the phone before installation. Resume with the approved in-place update from %LOCALAPPDATA%\LifeOS\runtime\preview-ba6ea2a8.apk after matching the digest and previous device installation. Check installed hash, retained session, Vault lock, navigation, classification and Finance touch targets. Never clear app data.

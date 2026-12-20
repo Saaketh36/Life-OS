@@ -1181,3 +1181,9 @@ Owner confirmed biometric cancellation kept the Vault locked, retry succeeded an
 
 ## 2026-12-20 22:36:29 IST · Web release candidate
 Configured client export passed the package guard. Direct entry to Quick Add failed to show sign-in and raised a page error. Wrapped the shortcut in AuthBoundary. The updated configured export passed 17 direct signed-out routes in Edge with requests intercepted. The separate synthetic browser suite exercised signed-in Quick Add and three widths. TypeScript and 228 client tests passed. No authenticated production exercise or publication. Android preview ba6ea2a8 was submitted before the shortcut fix.
+
+## 2026-12-20 22:48:43 IST · [Android preview ba6ea2a8](https://expo.dev/accounts/mandava_saak/projects/lifeos/builds/ba6ea2a8-50d6-4383-b20f-75d2fa85750a)
+
+EAS completed the approved internal preview from 33b1a71. The downloaded APK is 128,215,828 bytes, package com.lifeos.personal 0.1.0 (1), SHA-256 D5CEC97B362533D4600A64DDA2BD8161C6A916619EDAB8760168D8DB3D4FE277. Backup rules and SQLCipher markers passed for all four packaged architectures. Hermes contained the configured project endpoint and no synthetic endpoint. These static checks do not establish runtime storage protection. The subsequent Quick Add session guard in 10081af is outside this preview.
+
+ADB lost the phone before installation. Resume with the approved in-place update from %LOCALAPPDATA%\LifeOS\runtime\preview-ba6ea2a8.apk after matching the digest and previous device installation. Check installed hash, retained session, Vault lock, navigation, classification and Finance touch targets. Never clear app data.

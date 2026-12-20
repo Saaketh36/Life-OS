@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-20 22:36:29 IST
+Last updated 2026-12-20 22:48:43 IST
 
 **Phase** · Statement import rehearsal and V1 release checks
 
-**Current task** · Verify and install Android preview ba6ea2a8 when ready
+**Current task** · Reconnect OnePlus for the approved in-place preview ba6ea2a8 update
 
 **Status** · Isolated PostgreSQL 17.12 restore and migration 012 passed. Hosted 012 not applied.
 
@@ -27,6 +27,8 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — preview installed, acceptance pending
 
 ## Latest tests
+
+- 2026-12-20 22:48:43 IST · Expo finished ba6ea2a8. Package identity, endpoint, backup policies and SQLCipher markers passed. USB unavailable before installation.
 
 - 2026-12-20 22:34:18 IST · Configured Edge direct entry to Quick Add raised a page error before sign-in. Added the shared session check after preview submission. All 17 configured signed-out routes, synthetic signed-in Quick Add and 228 tests passed.
 
@@ -80,12 +82,12 @@ Checks require full acceptance. Partial implementations stay open.
 ## Upcoming
 
 - Verify recovery and account isolation under controlled conditions.
-- Check the revised Vault confirmation and classification targets on a later approved build.
+- Check the revised Vault confirmation and classification targets on ba6ea2a8.
 - Complete hosted import acceptance only after the backup and migration gates.
 
 ## Blockers
 
-- Vault, classification and forecast changes await a later approved APK.
+- Approved APK ready. Device checks pending reconnection. The Quick Add route fix landed after this preview.
 - Recovery, hosted interruption, owner isolation and final accessibility checks remain open.
 - Project linked and preflight passed. Configured application checks and explicit migration approval remain open.
 
