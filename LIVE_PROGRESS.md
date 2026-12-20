@@ -1,12 +1,12 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-20 21:53:24 IST
+Last updated 2026-12-20 22:03:36 IST
 
 **Phase** · Statement import rehearsal and V1 release checks
 
-**Current task** · Rehearse migration 012 on an isolated restore and finish application acceptance
+**Current task** · Complete configured application and physical Android acceptance
 
-**Status** · Hosted application backup verified. Linked dry run lists only 012. Migration not applied.
+**Status** · Isolated PostgreSQL 17.12 restore and migration 012 passed. Hosted 012 not applied.
 
 ## Phase checklist
 
@@ -27,6 +27,12 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — preview installed, acceptance pending
 
 ## Latest tests
+
+- 2026-12-20 22:03:36 IST · Android prebuild passed package, backup rules, native KDF linkage and SQLCipher checks. Physical device not detected.
+
+- 2026-12-20 22:02:56 IST · Restored application archive, pre/post 012 checks passed with unchanged protected data. Managed dependencies simulated. Drill removed and source hash verified. Edge synthetic recovery and 1,000-item Vault checks passed.
+
+- 2026-12-20 21:59:40 IST · Synthetic Finance, Vault, statement import capacity, rollback and offline replay passed. PostgreSQL 16 rejects the archived MAINTAIN privilege. Matching 17 server needed for recovery.
 
 - 2026-12-20 21:53:24 IST · Verified archive SHA-256, decompression, project, candidate and verifier against the checkpoint. Hosted preflight passed.
 
@@ -67,7 +73,7 @@ Checks require full acceptance. Partial implementations stay open.
 
 - Vault, classification and forecast changes await a later approved APK.
 - Recovery, hosted interruption, owner isolation and final accessibility checks remain open.
-- Project linked and preflight passed. Isolated restore, application checks and explicit migration approval remain open.
+- Project linked and preflight passed. Configured application checks and explicit migration approval remain open.
 
 ## Owner actions
 
