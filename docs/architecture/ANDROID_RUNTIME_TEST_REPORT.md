@@ -143,3 +143,9 @@ Owner confirmed biometric cancellation kept the Vault locked, retry succeeded an
 EAS completed the approved internal preview from 33b1a71. The downloaded APK is 128,215,828 bytes, package com.lifeos.personal 0.1.0 (1), SHA-256 D5CEC97B362533D4600A64DDA2BD8161C6A916619EDAB8760168D8DB3D4FE277. Backup rules and SQLCipher markers passed for all four packaged architectures. Hermes contained the configured project endpoint and no synthetic endpoint. These static checks do not establish runtime storage protection. The subsequent Quick Add session guard in 10081af is outside this preview.
 
 ADB lost the phone before installation. Resume with the approved in-place update from %LOCALAPPDATA%\LifeOS\runtime\preview-ba6ea2a8.apk after matching the digest and previous device installation. Check installed hash, retained session, Vault lock, navigation, classification and Finance touch targets. Never clear app data.
+
+## 2026-12-20 23:25:28 IST · OnePlus preview ba6ea2a8 installed
+
+The in-place upgrade preserved sign-in. The installed base APK matched the recorded digest. No app data cleared. Home, Finance and Vault reported selected tab state. Vault opened locked. Cold activity times 221, 202 and 173 ms measure launch, not interaction readiness. No crash or ANR reasons appeared in 16 retained exit records.
+
+Expense, income, transfer, merchant, keyword and training example controls measured 168 px high at 560 dpi (48 dp). Keyword selection worked. The keyboard appeared and Back dismissed it. Financial reports loaded. The forecast withheld an estimate because more history was needed. Statement Import survived background and resume, and Back returned to Finance. No financial writes. Private unlock and recovery remain distinct from these checks.

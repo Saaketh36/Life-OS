@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-20 22:48:43 IST
+Last updated 2026-12-20 23:25:28 IST
 
 **Phase** · Statement import rehearsal and V1 release checks
 
-**Current task** · Reconnect OnePlus for the approved in-place preview ba6ea2a8 update
+**Current task** · Verify private Vault fallback and prepare hosted Statement Import approval
 
 **Status** · Isolated PostgreSQL 17.12 restore and migration 012 passed. Hosted 012 not applied.
 
@@ -13,20 +13,26 @@ Last updated 2026-12-20 22:48:43 IST
 Checks require full acceptance. Partial implementations stay open.
 
 - [ ] Advanced Finance — local SQL passed, configured checks pending
-- [ ] Expense classification — synthetic checks passed, device acceptance pending
-- [ ] Seven-day forecast — data minimization and incomplete histories passed in Edge, accuracy acceptance pending
+- [ ] Expense classification — mode selection and touch targets passed, accuracy acceptance pending
+- [ ] Seven-day forecast — incomplete histories passed in Edge and on OnePlus, accuracy acceptance pending
 - [ ] Digital Vault — PDF, JPEG, note sync, biometric unlock and cleanup passed. Recovery remains open
 - [ ] Statement Import — device PDF, XLSX and CSV mapping passed, hosted import pending
 - [ ] Reminders and insights — in-app Finance checks passed, delivery pending
 - [ ] Unified dashboard — synthetic and device smoke checks passed, acceptance pending
 - [ ] Offline sync — OnePlus restart and single posting passed, owner isolation pending
-- [ ] UI refinement — Quick Add keyboard passed on device, accessibility pending
+- [ ] UI refinement — Quick Add keyboard and touch targets passed, screen reader and large text pending
 - [ ] Security, performance and regression — physical checks pending
 - [ ] V1 release readiness — acceptance incomplete
 - [ ] Free web hosting — verification and approval pending
 - [ ] Android release — preview installed, acceptance pending
 
 ## Latest tests
+
+- 2026-12-20 23:25:28 IST · Preview ba6ea2a8 passed tab navigation, restart, locked Vault, keyboard, reports, import resume and six 48 dp targets. Forecast correctly withheld estimate. Read-only hosted checks passed.
+
+- 2026-12-20 23:20:29 IST · In-place upgrade installed. Verified the installed hash against the approved preview twice. Signed-in Home returned without clearing data.
+
+- 2026-12-20 23:17:37 IST · Reconnected device and checked both previous and new APK digests before upgrade.
 
 - 2026-12-20 22:48:43 IST · Expo finished ba6ea2a8. Package identity, endpoint, backup policies and SQLCipher markers passed. USB unavailable before installation.
 
@@ -82,12 +88,12 @@ Checks require full acceptance. Partial implementations stay open.
 ## Upcoming
 
 - Verify recovery and account isolation under controlled conditions.
-- Check the revised Vault confirmation and classification targets on ba6ea2a8.
+- Check the revised Vault Cancel action with a disposable test item only.
 - Complete hosted import acceptance only after the backup and migration gates.
 
 ## Blockers
 
-- Approved APK ready. Device checks pending reconnection. The Quick Add route fix landed after this preview.
+- Preview ba6ea2a8 installed and verified. The Quick Add route fix landed after this preview.
 - Recovery, hosted interruption, owner isolation and final accessibility checks remain open.
 - Project linked and preflight passed. Configured application checks and explicit migration approval remain open.
 
