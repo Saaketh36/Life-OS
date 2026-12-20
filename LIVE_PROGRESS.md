@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-20 22:22:18 IST
+Last updated 2026-12-20 22:30:03 IST
 
 **Phase** · Statement import rehearsal and V1 release checks
 
-**Current task** · Await owner biometric check and updated preview approval
+**Current task** · Submit one approved free Android preview and verify in-place upgrade
 
 **Status** · Isolated PostgreSQL 17.12 restore and migration 012 passed. Hosted 012 not applied.
 
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — preview installed, acceptance pending
 
 ## Latest tests
+
+- 2026-12-20 22:30:03 IST · All three Android classification modes selected correctly. Preview archive matched 125 client files. Owner approved one free build and in-place installation.
+
+- 2026-12-20 22:26:50 IST · Owner verified biometric cancellation kept Vault locked, retry unlocked it and returning from Home required unlocking again on 78dbac37.
 
 - 2026-12-20 22:22:18 IST · Raised selected Finance, Vault and import controls to 48 dp minimum height. Edge Quick Add checks passed at 320, 360 and 412 px. TypeScript and Android Hermes export passed. Installed APK predates changes.
 
@@ -71,7 +75,7 @@ Checks require full acceptance. Partial implementations stay open.
 
 ## Upcoming
 
-- Verify recovery, biometric cancellation and account isolation under controlled conditions.
+- Verify recovery and account isolation under controlled conditions.
 - Check the revised Vault confirmation and classification targets on a later approved build.
 - Complete hosted import acceptance only after the backup and migration gates.
 

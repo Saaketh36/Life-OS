@@ -133,3 +133,7 @@ The package was updated in place with matching SHA-256 and retained sign-in. Bac
 | Home | First two visible reminder buttons had distinct labels and 48 dp height. Neither was activated. TalkBack traversal remains open. |
 
 - 14 December 2026 · Owner confirmed repeated passphrase unlock after switching to Home and returning to Vault, including after closing and reopening LifeOS on preview 644e5b3b. No issue reported. Recovery, biometrics and cross-client testing remain separate.
+
+## 2026-12-20 22:30:03 IST · Preview 78dbac37 follow-up
+
+Owner confirmed biometric cancellation kept the Vault locked, retry succeeded and returning from Home relocked it. On-device merchant, keyword and training example selection passed without saving. Existing classification controls measured approximately 45 dp. EAS archive matched all 125 client files. Free Android quota showed 7 of 15 consumed before the approved preview.

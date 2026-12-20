@@ -1174,3 +1174,7 @@ Dismiss and restore now reread saved owner history before applying a change. The
 - Verified installed package against 78dbac37. Pre-test exit history contained 16 records, zero crash or ANR reasons. Home, Finance and Vault exposed selected state. Three cold activity launches took 224, 174 and 178 ms. These measure activity launch only. Signed-in Home returned after restart. No app data cleared.
 - Statement Import remained on screen after background and resume. System Back returned to Finance. Quick Add expense opened, decimal keyboard appeared and Back dismissed it. No amount entered or transaction saved. Financial reports loaded and the forecast screen opened. Forecast accuracy not assessed. Vault remained locked on entry.
 - At 560 dpi and font scale 1, expense, income and transfer measured 158 physical px high (45.1 dp). Increased Finance choices and section headers, Vault choices, recurring chips and import input minimums. Synthetic Edge suite passed with new three-width assertions. TypeScript and Android Hermes export passed. Retest the updated app on a new approved APK. Owner biometric sequence requested.
+
+## 2026-12-20 22:30:03 IST · Preview 78dbac37 follow-up
+
+Owner confirmed biometric cancellation kept the Vault locked, retry succeeded and returning from Home relocked it. On-device merchant, keyword and training example selection passed without saving. Existing classification controls measured approximately 45 dp. EAS archive matched all 125 client files. Free Android quota showed 7 of 15 consumed before the approved preview.
