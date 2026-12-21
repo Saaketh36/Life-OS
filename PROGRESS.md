@@ -1336,3 +1336,6 @@ Vercel Hobby selected. Name remains LifeOS. All four export tests passed and 73 
 
 ## 2026-12-21 22:13:59 IST · V1 web release
 Published https://lifeos36.vercel.app with HTTPS. Verified 51 signed-out routes, recovery UI at four widths, 38 redirects, direct files and transaction fallback. Added the exact Supabase password-reset callback and preserved prior settings. Real-account sign-in and recovery email remain unverified. Oracle stays private.
+
+## 2026-12-21 22:34:29 IST · V1 web release
+Owner deferred personal email password recovery until after V2 Phase 1. No mail provider or account settings changed. Keep V1 focused on current functionality.

@@ -145,4 +145,8 @@ Defer configurable Automation Engine features, SLM integration, agentic personal
 - [x] Test Vault credential rotation and recovery in the isolated browser, including an exact note export.
 - [x] Check classification rule isolation across two concurrent synthetic browser sessions.
 - [ ] Verify the final Android candidate on the target phone. See [current acceptance](LIVE_PROGRESS.md).
-- [ ] Publish the web client only after V1 acceptance and separate approval.
+- [x] Published the web client with owner approval at https://lifeos36.vercel.app. Final device acceptance remains open.
+
+## After V2 Phase 1
+
+- [ ] Revisit free personal account password recovery by email. Review provider options and test delivery only when resumed. This is separate from Vault recovery.

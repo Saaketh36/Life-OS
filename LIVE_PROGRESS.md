@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 22:13:59 IST
+Last updated 2026-12-21 22:34:29 IST
 
 **Phase** · V1 web release verification
 
-**Current task** · LifeOS V1 live on Vercel Hobby
+**Current task** · V1 acceptance and existing feature checks
 
 **Status** · Production 001–012 verified. Android 1.0.0 build 2 installed and hash verified. Full acceptance remains open.
 
@@ -31,6 +31,8 @@ Last updated 2026-12-21 22:13:59 IST
 - 2026-12-21 22:07:56 IST · Vercel Hobby selected. Name remains LifeOS. All four export tests passed and 73 prepared asset hashes match the release ZIP. Oracle stays private. Vercel authentication, domain confirmation and live verification pending.
 
 - 2026-12-21 22:13:59 IST · Published https://lifeos36.vercel.app with HTTPS. Verified 51 signed-out routes, recovery UI at four widths, 38 redirects, direct files and transaction fallback. Added the exact Supabase password-reset callback and preserved prior settings. Real-account sign-in and recovery email remain unverified. Oracle stays private.
+
+- 2026-12-21 22:34:29 IST · Owner deferred personal email password recovery until after V2 Phase 1. No mail provider or account settings changed. Keep V1 focused on current functionality.
 
 ## Phase checklist
 
