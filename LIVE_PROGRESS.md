@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 13:44:57 IST
+Last updated 2026-12-21 13:50:21 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Clarify suggestion confidence, training requirements and forecast uncertainty in Finance
+**Current task** · Public benchmarks and web regression complete. Personal accuracy and native acceptance remain open
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -13,8 +13,8 @@ Last updated 2026-12-21 13:44:57 IST
 Checks require full acceptance. Partial implementations stay open.
 
 - [ ] Advanced Finance — hosted report and balance checks passed, broader acceptance pending
-- [ ] Expense classification — mode selection and touch targets passed, accuracy acceptance pending
-- [ ] Seven-day forecast — incomplete histories passed in Edge and on OnePlus, accuracy acceptance pending
+- [ ] Expense classification — public benchmark measured precision and coverage, personal accuracy open
+- [ ] Seven-day forecast — public weekly error measured, personal accuracy open
 - [ ] Digital Vault — PDF, JPEG, note sync, biometric unlock and cleanup passed. Synthetic recovery passed. Device recovery open
 - [x] Statement Import — device PDF, XLSX and CSV mapping, production 012, authenticated API import, replay and rollback passed
 - [ ] Reminders and insights — in-app Finance checks passed, delivery pending
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 13:50:21 IST · Removed uncalibrated per-suggestion percentages and exposed model training requirements. Edge confirmed changing a note clears stale suggestions and category confirmation does not post transactions. Forecast details compare the last seven completed days with the next seven, excluding today. New comparison is suppressed for sparse, incomplete and duplicate histories. Web reader and interaction suite passed. Forecast method and model thresholds unchanged.
+
+- 2026-12-21 13:49:23 IST · TypeScript and 234 client tests passed. Rechecked 18 classification and forecast tests after singular wording adjustment. Six-entry sparse browser fixture withheld forecast and comparison. Public figures are separate from personal acceptance.
 
 - 2026-12-21 13:44:57 IST · Offline Edge benchmark on Oklahoma public purchasing records covered 11,275 test purchases. Of 4,650 suggestions, 4,542 matched. Across 308 weeks, spending WAPE was 51.71% versus 61.79% for the previous week. Public benchmark reproduced in October and November. Personal accuracy remains unverified. Read-only coverage check only. No private data included.
 

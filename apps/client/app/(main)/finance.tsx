@@ -171,7 +171,7 @@ export default function Finance() {
           setCategoryReview(stageExpenseCategorySuggestion(result.categoryId));
           if (result.categoryId)
             setClassificationMessage(
-              `${result.categoryName} suggested (${Math.round(result.confidence * 100)}%). ${result.explanation} Confirm the suggestion or choose a category manually before saving.`,
+              `${result.categoryName} suggested. ${result.explanation} Confirm the suggestion or choose a category manually before saving.`,
             );
           else setClassificationMessage(result.explanation);
         } catch {
@@ -472,7 +472,7 @@ export default function Finance() {
       {kind === "expense" && (
         <>
           {classifying ? <AppText style={s.muted}>Checking your local category rules…</AppText> : null}
-          {classificationMessage ? <AppText style={s.muted}>{classificationMessage}</AppText> : null}
+          {classificationMessage ? <AppText accessibilityLiveRegion="polite" style={s.muted}>{classificationMessage}</AppText> : null}
           {categoryReview.requiresConfirmation && categoryReview.suggestedCategoryId ? (
             <ActionButton
               secondary

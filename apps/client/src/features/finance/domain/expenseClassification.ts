@@ -99,7 +99,7 @@ export function suggestExpenseCategory(input: {
     let counts=wordCounts.get(example.categoryId);if(!counts){counts=new Map();wordCounts.set(example.categoryId,counts);}
     for(const word of words){vocabulary.add(word);counts.set(word,(counts.get(word)??0)+1);}
   }
-  if (classCounts.size < 2 || totalExamples < 6) return { categoryId:null,categoryName:null,source:"insufficient_examples",confidence:0,explanation:"Add labeled expense examples from at least two categories before using local text classification.",requiresConfirmation:true };
+  if (classCounts.size < 2 || totalExamples < 6) return { categoryId:null,categoryName:null,source:"insufficient_examples",confidence:0,explanation:`Choose a category manually. The local model needs 6 usable examples across at least 2 categories. You have ${totalExamples} usable ${totalExamples === 1 ? "example" : "examples"} across ${classCounts.size} ${classCounts.size === 1 ? "category" : "categories"}.`,requiresConfirmation:true };
   const words = tokenize(input.description).filter(word => vocabulary.has(word));
   if (words.length === 0) return { categoryId:null,categoryName:null,source:"no_match",confidence:0,explanation:"This description does not match your local training examples.",requiresConfirmation:true };
 

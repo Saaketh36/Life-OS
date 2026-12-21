@@ -17,13 +17,14 @@ test('forecasts seven local calendar days from exact paise using a four-week wee
  const transactions=history();transactions.push({kind:'transfer',status:'posted',amount_minor:'900000',occurred_at:'2026-11-25T10:00:00Z'},{kind:'expense',status:'void',amount_minor:'500000',occurred_at:'2026-11-25T11:00:00Z'});
  const result=calculateSevenDayForecast({transactions,actualBalanceMinor:'200000',timezone:'Asia/Kolkata',asOf,completeHistory:true});
  assert.equal(result.status,'available');assert.equal(result.coverage_days,28);assert.equal(result.transactions_used,56);assert.equal(result.days.length,7);
+ assert.equal(result.previous_week_net_minor,'-49000');
  assert.equal(result.history_start,'2026-10-29');assert.equal(result.history_end,'2026-11-25');
  assert.equal(result.days[0].date,'2026-11-27');assert.equal(result.days[0].expected_net_minor,'-7000');assert.equal(result.days[0].projected_balance_minor,'193000');
  assert.equal(result.days[6].projected_balance_minor,'151000');assert.match(result.message,/not included/);
 });
 test('withholds forecast when history is incomplete or sparse',()=>{
  const incomplete=calculateSevenDayForecast({transactions:history(),actualBalanceMinor:'200000',timezone:'Asia/Kolkata',asOf,completeHistory:false});
- assert.equal(incomplete.status,'insufficient_history');assert.equal(incomplete.days.length,0);
+ assert.equal(incomplete.status,'insufficient_history');assert.equal(incomplete.days.length,0);assert.equal(incomplete.previous_week_net_minor,null);
  const sparse=calculateSevenDayForecast({transactions:history().slice(0,4),actualBalanceMinor:'200000',timezone:'Asia/Kolkata',asOf,completeHistory:true});
  assert.equal(sparse.status,'insufficient_history');assert.match(sparse.message,/12 posted/);
 });

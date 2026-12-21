@@ -61,7 +61,8 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     await context.route("**/*", async (r) => {
       const req = r.request(),
         url = new URL(req.url());
-      if (checkingClassification && url.pathname.startsWith("/rest/v1/") &&
+      if (checkingClassification && url.pathname !== "/rest/v1/rpc/get_finance_summary" &&
+          url.pathname.startsWith("/rest/v1/") &&
           !["GET", "HEAD", "OPTIONS"].includes(req.method())) {
         classificationWrites.push(url.pathname);
       }
@@ -184,10 +185,11 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
               id: "day-" + day, kind: "income", status: "posted", amount_minor: "100",
               occurred_at: new Date(first + (day + 0.5) * 86400000).toISOString(),
             }));
+            if (forecastMode === "sparse") rows.splice(6);
             if (forecastMode === "duplicate") rows[27].id = rows[0].id;
             return r.fulfill({ json: rows, headers: {
               "access-control-allow-origin": origin, "access-control-expose-headers": "content-range",
-              "content-range": forecastMode === "partial" ? "0-27/29" : "0-27/28",
+              "content-range": forecastMode === "partial" ? "0-27/29" : `0-${rows.length-1}/${rows.length}`,
             } });
           }
           if (url.searchParams.get("limit") === "500") {
@@ -682,6 +684,7 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     const reset = button("Reset this device's classification settings");
     const remove = button("Remove Merchant mappings Local Rail");
     await checkReader?.(page, "classification", ["Merchant mapping", "keyword", "Training example"]);
+    await page.getByText(/at least 6 usable training examples/).waitFor();
     await merchant.fill("Local Rail", { timeout: 8000 });
     assert.equal(await button("Synthetic Salary").count(), 0);
     await button("Synthetic Travel").click();
@@ -689,6 +692,24 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     await remove.waitFor({ timeout: 5000 });
     await page.reload();
     await remove.waitFor({ timeout: 5000 });
+    await page.goto(origin + "/finance?action=Add%20expense&request=1");
+    const note = page.getByLabel("Note optional", { exact: true });
+    await note.fill("Local Rail ticket");
+    const accept = button("Confirm suggested category: Synthetic Travel");
+    await accept.waitFor();
+    const suggestion = await page.getByText(/Synthetic Travel suggested/).innerText();
+    assert.match(suggestion, /merchant mapping/);
+    assert.doesNotMatch(suggestion, /\d+%/);
+    await note.fill("unknown purchase");
+    await page.getByText(/You have 0 usable examples across 0 categories/).waitFor();
+    assert.equal(await accept.count(), 0);
+    await note.fill("Local Rail ticket");
+    await accept.click();
+    await text("Suggested category confirmed. You can save this expense.").waitFor();
+    assert.deepEqual(classificationWrites, []);
+    await page.goto(origin + "/finance-classification");
+    await remove.waitFor();
+    console.log("Expense suggestion explained, stale choice cleared and confirmation made no transaction write");
     // Both tabs share localStorage. Auth and classification must remain owner-scoped.
     const second = await context.newPage();
     try {
@@ -736,12 +757,19 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     }
     console.log("Local classification rules survived reload, cancel, removal and reset without database writes.");
     checkingClassification = false;
-    for (const mode of ["complete", "partial", "duplicate"]) {
+    for (const mode of ["complete", "partial", "duplicate", "sparse"]) {
       forecastMode = mode;
       await page.goto(origin + "/finance-forecast");
       const complete = mode === "complete";
       await text(complete ? "Method and coverage" : "More history needed").waitFor({ timeout: 7000 });
       assert.equal(await text("Expected net flow").count(), complete ? 7 : 0);
+      assert.equal(await text("Seven-day net flow").count(), complete ? 1 : 0);
+      if (complete) {
+        await text("Previous 7 complete days").waitFor();
+        await text("Next 7 days · estimate").waitFor();
+        await page.getByText(/Estimates can lag sudden changes/).waitFor();
+      }
+      if (mode === "sparse") await page.getByText(/At least 12 posted/).waitFor();
     }
     forecastMode = "large";
     await button("Refresh forecast").click();

@@ -1275,3 +1275,7 @@ Reproduced a stranded transaction deep link. Keyboard return now passes on the t
 ## 2026-12-21 13:44:57 IST · Benchmark LifeOS classification and weekly forecasts on real public purchases
 
 Offline Edge benchmark on Oklahoma public purchasing records covered 11,275 test purchases. Of 4,650 suggestions, 4,542 matched. Across 308 weeks, spending WAPE was 51.71% versus 61.79% for the previous week. Public benchmark reproduced in October and November. Personal accuracy remains unverified. Read-only coverage check only. No private data included.
+
+## 2026-12-21 13:50:21 IST · Explain classifier readiness and compare forecast with completed week
+
+Removed uncalibrated per-suggestion percentages and exposed model training requirements. Edge confirmed changing a note clears stale suggestions and category confirmation does not post transactions. Forecast details compare the last seven completed days with the next seven, excluding today. New comparison is suppressed for sparse, incomplete and duplicate histories. Web reader and interaction suite passed. Forecast method and model thresholds unchanged.

@@ -21,7 +21,17 @@ function Forecast(){
   </View> : result ? <ActionButton secondary label="Refresh forecast" onPress={()=>void refresh()}/> : null}
   {error?<Card><AppText accessibilityRole="alert" style={s.error}>{error}</AppText><ActionButton label="Retry" onPress={()=>void refresh()}/></Card>:null}
   {result?.status==="insufficient_history"?<Card><AppText accessibilityRole="header" style={s.heading}>More history needed</AppText><AppText>{result.message}</AppText><AppText style={s.muted}>Coverage {result.coverage_days} of 28 days · {result.transactions_used} posted income/expense entries</AppText></Card>:null}
-  {result?.status==="available"?<><Card><AppText accessibilityRole="header" style={s.heading}>Method and coverage</AppText><AppText>Weekday averages from {result.history_start} through {result.history_end}, grouped in {result.timezone}.</AppText><AppText style={s.muted}>{result.transactions_used} posted income/expense entries · {result.coverage_days} complete days</AppText><AppText style={s.muted}>{result.message}</AppText></Card>
+  {result?.status==="available"?<>
+   <Card>
+    <AppText accessibilityRole="header" style={s.heading}>Seven-day net flow</AppText>
+    <AppText style={s.muted}>Income minus expenses</AppText>
+    <AppText>Previous 7 complete days</AppText>
+    <AppText style={s.heading}>{formatPaise(BigInt(result.previous_week_net_minor!))}</AppText>
+    <AppText>Next 7 days · estimate</AppText>
+    <AppText style={s.heading}>{formatPaise(result.days.reduce((sum, day) => sum + BigInt(day.expected_net_minor), 0n))}</AppText>
+    <AppText style={s.muted}>Today is excluded from both periods.</AppText>
+   </Card>
+   <Card><AppText accessibilityRole="header" style={s.heading}>Method and coverage</AppText><AppText>Weekday averages from {result.history_start} through {result.history_end}, grouped in {result.timezone}.</AppText><AppText style={s.muted}>{result.transactions_used} posted income/expense entries · {result.coverage_days} complete days</AppText><AppText style={s.muted}>{result.message}</AppText></Card>
    {result.days.map(day=><Card key={day.date}><AppText accessibilityRole="header" style={s.heading}>{new Date(`${day.date}T12:00:00Z`).toLocaleDateString("en-IN",{timeZone:"UTC",weekday:"long",day:"numeric",month:"short"})}</AppText>
     <View style={s.row}><AppText>Expected net flow</AppText><AppText style={BigInt(day.expected_net_minor)<0n?s.negative:s.positive}>{formatPaise(BigInt(day.expected_net_minor))}</AppText></View>
     <AppText style={s.muted}>Historical variability range {formatPaise(BigInt(day.lower_net_minor))} to {formatPaise(BigInt(day.upper_net_minor))}</AppText>

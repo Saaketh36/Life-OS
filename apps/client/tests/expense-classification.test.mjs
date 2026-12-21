@@ -101,3 +101,16 @@ test("mixed-script descriptions tolerate punctuation and case while retaining co
     assert.equal(result.requiresConfirmation, true);
   }
 });
+
+test("model readiness reports usable examples from active expense categories only", () => {
+  const prediction = suggestExpenseCategory({ description: "bus ticket", categories, labeledExamples: [
+    { description: "train ticket", categoryId: "travel" },
+    { description: "!", categoryId: "travel" },
+    { description: "salary payment", categoryId: "salary" },
+    { description: "food bill", categoryId: "removed" },
+  ] });
+  assert.equal(prediction.categoryId, null);
+  assert.equal(prediction.source, "insufficient_examples");
+  assert.match(prediction.explanation, /6 usable examples across at least 2 categories/);
+  assert.match(prediction.explanation, /1 usable example across 1 category/);
+});
