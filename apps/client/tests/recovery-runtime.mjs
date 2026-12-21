@@ -49,6 +49,7 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     let forecastMode;
     const forecastFields = [];
     const classificationWrites = [];
+    const logouts = [];
     const periods = [], reportReads = [];
     const vault = simulatedVault(user.id, origin);
     page.on("pageerror", (e) => errors.push(e.message));
@@ -76,6 +77,9 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
         return vault.handle(r, url, reply);
       }
       switch (url.pathname) {
+        case "/auth/v1/logout":
+          logouts.push([req.method(), url.searchParams.get("scope")]);
+          return reply({});
         case "/auth/v1/token": {
           if (++attempts === 1) return r.abort();
           const identity = req.postDataJSON().email === otherUser.email ? otherUser : user;
@@ -689,6 +693,18 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     assert.ok(forecastFields.length >= 3);
     for (const fields of forecastFields) assert.equal(fields, "id,kind,amount_minor,occurred_at,status");
     console.log("Forecast omitted notes and withheld estimates for partial and duplicate history.");
+    await page.goto(origin + "/home");
+    const signOut = button("Sign out of this session");
+    await signOut.waitFor();
+    await signOut.scrollIntoViewIfNeeded();
+    const box = await signOut.boundingBox();
+    assert.ok(box && box.height >= 48 && box.x >= 0 && box.x + box.width <= 320);
+    await signOut.click();
+    await button("Sign in").waitFor();
+    assert.deepEqual(logouts, [["POST", "local"]]);
+    await page.goto(origin + "/home");
+    await button("Sign in").waitFor();
+    console.log("Narrow session sign-out stayed local and protected Home on re-entry");
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

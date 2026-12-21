@@ -1239,3 +1239,7 @@ Wiped the synthetic source key, unlocked the encrypted backup with the recovery 
 ## 2026-12-21 10:46:05 IST · Android locked Vault and TalkBack
 
 OnePlus 3f5fc3cd dashboard recovered on retry. Both Vault unlock fields masked. TalkBack focused LifeOS, a biometric prompt opened during gesture testing and cancellation left Vault locked. Restored accessibility service list, enabled state and touch exploration. Speech and gesture order remain unverified. Client tests 230/230 passed after source copy fix. The installed app displayed a generic failure after cancellation. Source now explains that biometric unlock did not complete and offers alternate unlock methods. This change requires a future build for device verification. Returned to Home. No personal sign-out or test accounts created. Full device recovery and offline account handoff remain open.
+
+## 2026-12-21 10:51:11 IST · Limit dashboard sign-out to this session and improve small-screen controls
+
+Dashboard sign-out now explicitly targets this session. Edge at 320px confirmed one local logout POST and protected Home re-entry. Shared button labels wrap centrally and dashboard controls expose disabled and busy state. Seven reader screens passed. TypeScript, two export checks and 232 client tests passed. Installed APK still uses the previous sign-out behavior. No personal session changes.

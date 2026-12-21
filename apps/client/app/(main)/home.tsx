@@ -160,7 +160,7 @@ export default function Home() {
       }
       const session = await supabase.auth.getSession();
       if (session.data.session?.user.id !== owner) return;
-      const result = await supabase.auth.signOut();
+      const result = await supabase.auth.signOut({ scope: "local" });
       if (result.error) throw result.error;
     } catch {
       setError("Could not sign out. Please try again.");
@@ -320,6 +320,7 @@ export default function Home() {
         </View>
         <Pressable
           accessibilityLabel="Refresh dashboard"
+          accessibilityState={{ busy: loading, disabled: loading || saving }}
           accessibilityRole="button"
           disabled={loading || saving}
           style={s.icon}
@@ -329,6 +330,7 @@ export default function Home() {
         </Pressable>
         <Pressable
           disabled={!preferences}
+          accessibilityState={{ disabled: !preferences }}
           accessibilityRole="button"
           style={s.icon}
           accessibilityLabel={hidden ? "Show balances" : "Hide balances"}
@@ -344,7 +346,7 @@ export default function Home() {
           </AppText>
           <ActionButton label="Retry" secondary onPress={() => void refresh()} />
           <Link href="/login" style={s.link}>
-            Sign in
+            Sign in again
           </Link>
         </Card>
       ) : null}
@@ -568,7 +570,7 @@ export default function Home() {
         ＋ Add a transaction
       </Link>
       <ActionButton
-        label={signingOut ? "Signing out..." : "Sign out"}
+        label={signingOut ? "Signing out…" : "Sign out of this session"}
         secondary
         disabled={signingOut || !owner}
         onPress={() => void signOut()}

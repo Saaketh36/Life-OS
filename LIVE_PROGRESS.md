@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 10:46:05 IST
+Last updated 2026-12-21 10:51:11 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Android account handoff awaiting decision on global sign-out. Owner session preserved
+**Current task** · Validate Vault scale on fresh web export. Phone testing paused while owner is away
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,8 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 10:51:11 IST · Dashboard sign-out now explicitly targets this session. Edge at 320px confirmed one local logout POST and protected Home re-entry. Shared button labels wrap centrally and dashboard controls expose disabled and busy state. Seven reader screens passed. TypeScript, two export checks and 232 client tests passed. Installed APK still uses the previous sign-out behavior. No personal session changes.
 
 - 2026-12-21 10:46:05 IST · OnePlus 3f5fc3cd dashboard recovered on retry. Both Vault unlock fields masked. TalkBack focused LifeOS, a biometric prompt opened during gesture testing and cancellation left Vault locked. Restored accessibility service list, enabled state and touch exploration. Speech and gesture order remain unverified. Client tests 230/230 passed after source copy fix.
 
