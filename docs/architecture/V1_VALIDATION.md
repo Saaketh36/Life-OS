@@ -114,3 +114,28 @@ The same suite signs out locally, switches to a second synthetic user in the sam
 ### Direct links and keyboard navigation
 
 The synthetic web suite opens a transaction by ID and reloads it. Pressing Enter on Back to history must reach transaction history. At 320px, the suite loads each of the ten Finance destinations directly and returns with Enter. It verifies named headings in the browser accessibility tree, compares title line height to font size and checks horizontal fit. The category controls must each measure at least 48 by 48 pixels. Quick Add must dismiss to Home on Escape and also via Cancel at 568 by 320. These route fixtures intentionally omit some data services. Passing navigation does not validate the individual write operations.
+
+### Public purchase-card benchmark in Edge
+
+Use the [State of Oklahoma FY2015 purchase-card data](https://catalog.data.gov/dataset/purchase-card-pcard-fiscal-year-2015), July–December CSV. Keep the file outside Git. The benchmark checks its SHA-256 before parsing and runs the application domain modules in an offline browser. It needs the same browser and esbuild directories as the virtual reader. No owner data, credentials or hosted writes are needed.
+
+```powershell
+$file = Join-Path $env:TEMP 'lifeos-public-ok-2015.csv'
+Invoke-WebRequest 'https://data.ok.gov/dataset/c9f9ec72-68b1-4a44-886c-68595206afa0/resource/b6cd4d9b-bc30-4e57-ab94-8bbca277151a/download/pcard-fiscal-year-2015-july-december.csv' -OutFile $file
+node scripts/web/public-accuracy.mjs $file 10
+node scripts/web/public-accuracy.mjs $file 11
+```
+
+For each of October and November 2014, select agencies with 50–500 positive charges in the preceding 30 days. Score the first 28 posting days of the calendar month, excluding credits and blank padding. Agency membership can overlap. Processing excludes cardholder names and individual descriptions from browser inputs. Use vendor text to predict the published merchant category. Each agency trains separately on its last 200 labeled purchases from the prior 61 days. Simulate up to 100 saved mappings for unambiguous vendors observed at least twice, without keyword rules. The text-only comparison uses the same examples without mappings. No scoring labels enter that month's training. November can use October history.
+
+| Held-out month | Agencies | Purchases | Correct / suggested | Precision | Coverage | Weekly WAPE | Previous week WAPE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| October | 38 | 5,843 | 2,300 / 2,363 | 97.33% | 40.44% | 53.35% | 61.64% |
+| November | 39 | 5,432 | 2,242 / 2,287 | 98.03% | 42.10% | 49.66% | 61.98% |
+| Combined | | 11,275 | 4,542 / 4,650 | 97.68% | 41.24% | 51.71% | 61.79% |
+
+Of 6,537 previously unseen vendor purchases, 825 of 894 suggestions matched (92.28% precision, 13.68% coverage). Without mappings the model matched 3,636 of 3,731 suggestions across all purchases (97.45% precision, 33.09% coverage). The test checks confirmation is required on every prediction.
+
+For each of 308 agency-weeks, forecast the next seven days using 28 completed days before the origin and excluding the incomplete origin day. Compare with spending in the most recent seven completed days. WAPE is the sum of absolute weekly errors divided by total observed gross spending. No weeks were withheld. Absolute error fell by 16.32% relative to the baseline. Volatile spending still produced substantial error. Only gross outflows were evaluated. No currency conversion was needed.
+
+Institutional purchases, simulated mappings and merchant codes differ from personal notes and categories. These figures do not measure personal accuracy, actual account balances, income, refunds or keyword-rule accuracy. Keep individual acceptance open until sufficient history and independent labels exist.

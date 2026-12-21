@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 13:37:29 IST
+Last updated 2026-12-21 13:44:57 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Web navigation and accessibility checks complete. Android and real-world acceptance remain open
+**Current task** · Clarify suggestion confidence, training requirements and forecast uncertainty in Finance
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 13:44:57 IST · Offline Edge benchmark on Oklahoma public purchasing records covered 11,275 test purchases. Of 4,650 suggestions, 4,542 matched. Across 308 weeks, spending WAPE was 51.71% versus 61.79% for the previous week. Public benchmark reproduced in October and November. Personal accuracy remains unverified. Read-only coverage check only. No private data included.
+
+- 2026-12-21 13:40:21 IST · Starting from fa19b1a. Keep real transaction data and derived personal metrics out of source control.
 
 - 2026-12-21 13:37:29 IST · 13 page headings exposed with sufficient line height and horizontal fit. Category controls met 48px at 320px. Improved Vault title spacing. TypeScript, 233 client tests, two export guards and the seven-screen virtual reader run passed. Separately configured local web export passed all 17 signed-out routes and four recovery widths. No deployment or device access.
 

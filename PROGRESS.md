@@ -1271,3 +1271,7 @@ Reproduced a stranded transaction deep link. Keyboard return now passes on the t
 ## 2026-12-21 13:37:29 IST · Improve Finance headings and verify narrow-screen accessibility
 
 13 page headings exposed with sufficient line height and horizontal fit. Category controls met 48px at 320px. Improved Vault title spacing. TypeScript, 233 client tests, two export guards and the seven-screen virtual reader run passed. Separately configured local web export passed all 17 signed-out routes and four recovery widths. No deployment or device access.
+
+## 2026-12-21 13:44:57 IST · Benchmark LifeOS classification and weekly forecasts on real public purchases
+
+Offline Edge benchmark on Oklahoma public purchasing records covered 11,275 test purchases. Of 4,650 suggestions, 4,542 matched. Across 308 weeks, spending WAPE was 51.71% versus 61.79% for the previous week. Public benchmark reproduced in October and November. Personal accuracy remains unverified. Read-only coverage check only. No private data included.

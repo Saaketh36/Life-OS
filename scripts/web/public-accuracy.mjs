@@ -1,0 +1,148 @@
+// Optional offline benchmark. Accept only the pinned public file, never owner exports.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const client = fileURLToPath(new URL("../../apps/client/", import.meta.url));
+const tools = dir => createRequire(resolve(dir, "package.json"));
+const { chromium } = tools(process.env.LIFEOS_BROWSER_TOOLS)("playwright-core");
+const { build } = tools(process.env.LIFEOS_A11Y_TOOLS)("esbuild");
+const papa = tools(client)("papaparse");
+const bytes = readFileSync(process.argv[2]);
+assert.equal(createHash("sha256").update(bytes).digest("hex"),
+  "feaf85fc7ce5b655b425a7706ddd97fcaf428cc0614bc9346964d2dba36a1c32");
+const csv = papa.parse(new TextDecoder("windows-1252").decode(bytes), { skipEmptyLines: true });
+assert.equal(csv.errors.length, 0);
+const month = Number(process.argv[3] ?? 10);
+assert.ok(month === 10 || month === 11, "Choose October (10) or November (11)");
+const cutoff = Date.UTC(2014, month - 1, 1);
+const agencies = new Map();
+for (const row of csv.data.slice(1)) {
+  // Drop padding, zero amounts and credits. Never pass cardholder fields to the page.
+  const amount = row[6]?.trim().replaceAll(",", "");
+  if (!amount || amount.startsWith("(")) continue;
+  assert.match(amount, /^\$\d+\.\d{2}$/);
+  const cents = Number(amount.slice(1).replace(".", ""));
+  if (!cents) continue;
+  const [month, day, year] = row[9].split(" ")[0].split("/").map(Number);
+  assert.equal(year, 2014);
+  // Day zero is the first day of the test month.
+  const index = (Date.UTC(year, month - 1, day) - cutoff) / 86400000;
+  if (index < -61 || index >= 28) continue;
+  const id = row[1].trim();
+  if (!agencies.has(id)) agencies.set(id, []);
+  agencies.get(id).push({ day: index, cents, vendor: row[7].trim(), label: row[10].trim() });
+}
+const groups = [...agencies.values()].filter(rows => {
+  const count = rows.filter(r => r.day >= -30 && r.day < 0).length;
+  return count >= 50 && count <= 500;
+});
+assert.ok(groups.length);
+const bundle = await build({
+  stdin: { resolveDir: client, contents: `
+    import { suggestExpenseCategory, normalizeExpenseText } from "./src/features/finance/domain/expenseClassification.ts";
+    import { parseExpenseClassifierProfile } from "./src/features/finance/data/expenseClassifierProfileContract.ts";
+    import { calculateSevenDayForecast } from "./src/features/finance/domain/sevenDayForecast.ts";
+    window.life = { suggestExpenseCategory, normalizeExpenseText, parseExpenseClassifierProfile, calculateSevenDayForecast };
+  ` },
+  bundle: true, write: false, platform: "browser",
+});
+const browser = await chromium.launch({ channel: process.env.LIFEOS_BROWSER_CHANNEL || "msedge" });
+try {
+  const context = await browser.newContext({ offline: true, serviceWorkers: "block" });
+  const page = await context.newPage();
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const results = await page.evaluate(({ groups, cutoff }) => {
+    const { suggestExpenseCategory: suggest, normalizeExpenseText: normalize,
+      parseExpenseClassifierProfile: parse, calculateSevenDayForecast: predict } = window.life;
+    const score = () => ({ total: 0, suggested: 0, correct: 0 });
+    const metrics = { agencies: groups.length, hybrid: score(), modelOnly: score(),
+      unseenVendor: score(), majorityCorrect: 0, missingLabelOrVendor: 0,
+      forecast: { weeks: 0, withheld: 0, spend: 0, absoluteError: 0, priorWeekError: 0, dailyError: 0 } };
+    const record = (counter, prediction, actual) => {
+      counter.total++;
+      if (!prediction.requiresConfirmation) throw Error("Confirmation bypassed");
+      if (prediction.categoryId !== null) {
+        counter.suggested++;
+        if (prediction.categoryId === actual) counter.correct++;
+      }
+    };
+    const date = day => new Date(cutoff + (24 * day + 17) * 3600000);
+    for (const rows of groups) {
+      rows.sort((a,b) => a.day - b.day);
+      const labeled = rows.filter(r => r.label && normalize(r.vendor) && r.vendor.length <= 200);
+      const train = labeled.filter(r => r.day < 0).slice(-200);
+      const counts = new Map(), vendors = new Map();
+      for (const { vendor, label } of train) {
+        counts.set(label, (counts.get(label) || 0) + 1);
+        const key = normalize(vendor);
+        if (!vendors.has(key)) vendors.set(key, []);
+        vendors.get(key).push(label);
+      }
+      const majority = [...counts].sort((a,b) => b[1] - a[1])[0]?.[0];
+      const categories = [...counts.keys()].map(id => ({ id, name: id, kind: "expense" }));
+      // Simulate saved rules only for repeated, unambiguous vendors in the training period.
+      const profile = parse({ version: 1, keywordRules: [],
+        merchantMappings: [...vendors].filter(([key, labels]) =>
+          key.length <= 80 && labels.length >= 2 && new Set(labels).size === 1)
+          .sort((a,b) => b[1].length - a[1].length).slice(0,100)
+          .map(([merchant, labels]) => ({ merchant, categoryId: labels[0] })),
+        labeledExamples: train.map(r => ({ description: r.vendor, categoryId: r.label })),
+      });
+      const test = labeled.filter(r => r.day >= 0);
+      metrics.missingLabelOrVendor += rows.filter(r => r.day >= 0).length - test.length;
+      const cache = new Map();
+      for (const { vendor, label } of test) {
+        if (!cache.has(vendor)) {
+          const input = { ...profile, categories, description: vendor };
+          cache.set(vendor, [suggest(input), suggest({ ...input, merchantMappings: [] })]);
+        }
+        const [hybrid, model] = cache.get(vendor);
+        record(metrics.hybrid, hybrid, label);
+        record(metrics.modelOnly, model, label);
+        if (!vendors.has(normalize(vendor))) record(metrics.unseenVendor, hybrid, label);
+        if (majority === label) metrics.majorityCorrect++;
+      }
+      const f = metrics.forecast;
+      const sum = (start, end) => rows.filter(r => r.day >= start && r.day < end)
+        .reduce((total, r) => total + r.cents, 0);
+      for (let start = 0; start < 28; start += 7) {
+        const origin = start - 1;
+        const transactions = rows.filter(r => r.day >= origin - 28 && r.day < origin)
+          .map(r => ({ kind: "expense", status: "posted", amount_minor: String(r.cents),
+            occurred_at: date(r.day).toISOString() }));
+        const result = predict({ transactions, actualBalanceMinor: "0", timezone: "America/Chicago",
+          asOf: date(origin), completeHistory: transactions.length <= 2000 });
+        if (result.status !== "available") { f.withheld++; continue; }
+        if (result.days.length !== 7) throw Error("Unexpected horizon");
+        const actual = sum(start, start + 7);
+        f.weeks++;
+        f.spend += actual;
+        f.absoluteError += Math.abs(actual + Number(result.days[6].projected_balance_minor));
+        f.priorWeekError += Math.abs(actual - sum(origin - 7, origin));
+        result.days.forEach((d, i) => {
+          if (d.date !== date(start + i).toISOString().slice(0,10)) throw Error("Wrong date");
+          f.dailyError += Math.abs(sum(start + i, start + i + 1) + Number(d.expected_net_minor));
+        });
+      }
+    }
+    return metrics;
+  }, { groups, cutoff });
+  assert.equal(results.forecast.weeks + results.forecast.withheld, groups.length * 4);
+  assert.ok(results.forecast.spend > 0 && results.hybrid.total > 0);
+  const pct = (n, d) => d ? Number((100 * n / d).toFixed(2)) : null;
+  for (const s of [results.hybrid, results.modelOnly, results.unseenVendor]) {
+    s.precisionPct = pct(s.correct, s.suggested);
+    s.coveragePct = pct(s.suggested, s.total);
+  }
+  const f = results.forecast;
+  f.weeklyWapePct = pct(f.absoluteError, f.spend);
+  f.baselineWapePct = pct(f.priorWeekError, f.spend);
+  f.errorReductionPct = pct(f.priorWeekError - f.absoluteError, f.priorWeekError);
+  console.log(JSON.stringify({ month, ...results }));
+} finally {
+  await browser.close();
+}
