@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 14:01:53 IST
+Last updated 2026-12-21 14:03:13 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Run configured Web and Android bundle checks
+**Current task** · Browser and bundle checks passed. Personal history and physical Android acceptance pending
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -13,8 +13,8 @@ Last updated 2026-12-21 14:01:53 IST
 Checks require full acceptance. Partial implementations stay open.
 
 - [ ] Advanced Finance — hosted report and balance checks passed, broader acceptance pending
-- [ ] Expense classification — public benchmark measured precision and coverage, personal accuracy open
-- [ ] Seven-day forecast — public weekly error measured, personal accuracy open
+- [ ] Expense classification — public holdout coverage 57.32% and precision 98.52%, personal accuracy open
+- [ ] Seven-day forecast — public weekly WAPE 46.43% vs 48.25% before, personal accuracy open
 - [ ] Digital Vault — PDF, JPEG, note sync, biometric unlock and cleanup passed. Synthetic recovery passed. Device recovery open
 - [x] Statement Import — device PDF, XLSX and CSV mapping, production 012, authenticated API import, replay and rollback passed
 - [ ] Reminders and insights — in-app Finance checks passed, delivery pending
@@ -27,6 +27,8 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 14:03:13 IST · Android Hermes compilation and configured web export passed. Account recovery round trip passed at four widths. All 17 protected web routes showed sign-in without external requests. No device access, cloud build, publication or personal record edits.
 
 - 2026-12-21 14:01:53 IST · The unchanged 9bfb3b0 models improved public holdout coverage and precision, with 2332 additional correct and five fewer incorrect suggestions. Pooled weekly error fell 3.78% relative to the original, with a regression in December. Details and reproduction are in V1 validation. TypeScript, 236 client tests, two export checks and the Edge reader suite passed including exact example, reference pattern, manual confirmation and unknown vendor checks.
 
@@ -167,7 +169,7 @@ Checks require full acceptance. Partial implementations stay open.
 
 ## Blockers
 
-- Installed 3f5fc3cd predates session-only sign-out, updated biometric feedback and recovery target improvements. Leave the owner signed in.
+- Installed 3f5fc3cd predates session-only sign-out, updated biometric feedback, UI and Finance model improvements. Leave the owner signed in.
 - Device recovery, hosted interruption, account isolation, TalkBack speech and reminder delivery remain open. PC simulations are recorded separately.
 - Authenticated import RPCs passed on the hosted project. Updated APK loaded import history after resume.
 

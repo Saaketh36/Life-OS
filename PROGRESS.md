@@ -1287,3 +1287,7 @@ October and November development data yielded 5870 correct suggestions among 598
 ## 2026-12-21 14:01:53 IST · Verify Finance models on held-out purchase data and browser forms
 
 The unchanged 9bfb3b0 models improved public holdout coverage and precision, with 2332 additional correct and five fewer incorrect suggestions. Pooled weekly error fell 3.78% relative to the original, with a regression in December. Details and reproduction are in V1 validation. TypeScript, 236 client tests, two export checks and the Edge reader suite passed including exact example, reference pattern, manual confirmation and unknown vendor checks.
+
+## 2026-12-21 14:03:13 IST · Record final web and local Android checks for revised Finance models
+
+Android Hermes compilation and configured web export passed. Account recovery round trip passed at four widths. All 17 protected web routes showed sign-in without external requests. No device access, cloud build, publication or personal record edits.
