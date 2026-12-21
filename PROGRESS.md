@@ -1207,3 +1207,6 @@ The owner authorized a dedicated temporary account. Signed in through Supabase A
 
 Cleanup verified the generated ID, synthetic email and test marker, removed only the fixture's records and deleted the Auth identity. Checked scoped Finance, import, profile, preference and private owner state tables for leftovers. No fixture rows remained. The read-only postflight matched the original protected fingerprint. No owner credentials were used.
 Owner approved one final free Android build. Expo accepted 3f5fc3cd from 9f312f9, after archive verification. Keep web local until V1 is finished.
+
+## 2026-12-21 09:38:09 IST · Browser account isolation
+Extended the simulated sign-in handler with a second owner. Both tabs shared local storage and maintained separate session storage. The second owner began without mappings and saved a distinct merchant. Reloading the original tab retained its mapping without showing the second mapping. Full synthetic Edge suite passed. No live accounts involved.

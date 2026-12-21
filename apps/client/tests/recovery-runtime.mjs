@@ -36,9 +36,10 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
       user_metadata: {},
       app_metadata: {},
     };
-    const token = [
+    const otherUser = { ...user, id: "20000000-0000-4000-8000-000000000002", email: "second@example.test" };
+    const tokenFor = (identity) => [
       "header",
-      JSON.stringify({ sub: user.id, role: user.role, exp: Math.floor(Date.now() / 1000) + 3600 }),
+      JSON.stringify({ sub: identity.id, role: identity.role, exp: Math.floor(Date.now() / 1000) + 3600 }),
       "signature",
     ]
       .map((s) => Buffer.from(s).toString("base64url"))
@@ -75,15 +76,17 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
         return vault.handle(r, url, reply);
       }
       switch (url.pathname) {
-        case "/auth/v1/token":
+        case "/auth/v1/token": {
           if (++attempts === 1) return r.abort();
+          const identity = req.postDataJSON().email === otherUser.email ? otherUser : user;
           return reply({
-            user,
-            access_token: token,
+            user: identity,
+            access_token: tokenFor(identity),
             expires_in: 3600,
             refresh_token: "synthetic",
             token_type: "bearer",
           });
+        }
         case "/auth/v1/health":
           health++;
           assert.equal(req.method(), "GET");
@@ -620,6 +623,31 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     await remove.waitFor({ timeout: 5000 });
     await page.reload();
     await remove.waitFor({ timeout: 5000 });
+    // Both tabs share localStorage. Auth and classification must remain owner-scoped.
+    const second = await context.newPage();
+    try {
+      second.setDefaultTimeout(10000);
+      await second.goto(origin + "/login");
+      await second.getByLabel("Email", { exact: true }).fill(otherUser.email);
+      await second.getByLabel("Password", { exact: true }).fill("synthetic-password-only");
+      await second.getByRole("button", { name: "Sign in", exact: true }).click();
+      await second.waitForURL("**/home");
+      await second.goto(origin + "/finance-classification");
+      const secondMerchant = second.getByLabel("Merchant mapping", { exact: true });
+      await secondMerchant.waitFor();
+      assert.equal(await second.getByText("None saved.", { exact: true }).count(), 3);
+      assert.equal(await second.getByText("Local Rail", { exact: true }).count(), 0);
+      await secondMerchant.fill("Other Bus");
+      await second.getByRole("button", { name: "Synthetic Travel", exact: true }).click();
+      await second.getByRole("button", { name: "Save locally", exact: true }).click();
+      await second.getByRole("button", { name: "Remove Merchant mappings Other Bus" }).waitFor();
+      await page.reload();
+      await remove.waitFor();
+      assert.equal(await button("Remove Merchant mappings Other Bus").count(), 0);
+    } finally {
+      await second.close();
+    }
+    console.log("Two synthetic owners kept separate sessions and classification rules in shared browser storage");
     await reset.click();
     await button("Cancel").click();
     await remove.waitFor();

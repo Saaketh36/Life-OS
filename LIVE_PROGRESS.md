@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 09:34:27 IST
+Last updated 2026-12-21 09:38:09 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Verify final Android release candidate 3f5fc3cd and continue local release testing
+**Current task** · Verify the final Android artifact and signing identity
 
 **Status** · Production 001–012 verified. Authenticated import API accepted. Device checks remain.
 
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — preview installed, acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 09:38:09 IST · Edge regression passed two separate synthetic sessions sharing browser storage. Each retained its own merchant rule after reload. Native account handoff remains unverified.
+
+- 2026-12-21 09:36:32 IST · Hosted smoke test complete. No personal account data needed for cross-tab regression.
 
 - 2026-12-21 09:34:27 IST · Temporary authenticated account passed import, duplicate replay, history, reports, dashboard, rollback and rollback replay. Account and test rows removed. Hosted fingerprint verified.
 
