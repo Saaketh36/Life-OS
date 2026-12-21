@@ -13,6 +13,7 @@ The Expo client uses static HTML output. Build with the web platform alone in a 
 
 ```powershell
 node --test scripts/web/verify-export.test.mjs
+node scripts/web/prepare-pages.mjs "$env:TEMP/lifeos-tools/web-release"
 node scripts/web/verify-export.mjs "$env:TEMP/lifeos-tools/web-release"
 ```
 
@@ -69,4 +70,8 @@ Target finance backup RPO 24 hours and restore RTO 4 hours once an operator rout
 
 ## Configured sign-in checks
 
-Run `node scripts/web/check-signed-out.mjs DIRECTORY` with the same public variables used to export the configured site. Set LIFEOS_BROWSER_TOOLS to a directory with playwright-core installed. The check launches an isolated Edge context, serves the local files by intercepting requests and fails if a protected route does not show sign-in or tries an external request. Test live hosting and authenticated redirects separately after approval.
+Run `node scripts/web/check-signed-out.mjs DIRECTORY` with the same public variables used to export the configured site. Set LIFEOS_BROWSER_TOOLS to a directory with playwright-core installed. The check launches an isolated Edge context, serves the prepared files and their 302 redirects on loopback and fails if a protected route does not show sign-in or tries an external request. Test live hosting and authenticated redirects separately after approval.
+
+## 2026-12-21 20:45:14 IST · Pages candidate
+
+Run `node scripts/web/prepare-pages.mjs DIRECTORY` before the signed-out check. Keep _redirects at the archive root to handle trailing slashes and nested index.html bookmarks. Use LifeOS-Web-1.0.0-2b8b088-pages.zip (74 verified files, SHA-256 92E2C18DF6C721AA12882B8DADD671804258EC192BF8A44C30CDE2067042AA6F). This supersedes the earlier archive without redirects. Confirm the public address before publishing. Verify HTTPS, bookmarked routes, Supabase redirects, sign-in and email recovery on the approved host.

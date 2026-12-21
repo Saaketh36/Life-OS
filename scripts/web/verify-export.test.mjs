@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { verifyExport } from "./verify-export.mjs";
+import { pagesRedirects, verifyExport } from "./verify-export.mjs";
 
 const env = {
   EXPO_PUBLIC_SUPABASE_URL: "https://isolated-example.supabase.co",
@@ -68,4 +68,17 @@ test("rejects native artifacts, accidental secrets and synthetic builds", async 
   }
   await writeFile(join(root, "extra.js"), "https://lifeos-test.supabase.co");
   await assert.rejects(verifyExport(root, { env }), /Synthetic/);
+});
+
+test("Pages rules allow only same-route aliases", async t => {
+  const root = await fixture(t);
+  const { readdir } = await import("node:fs/promises");
+  const rules = pagesRedirects(await readdir(root));
+  assert.ok(rules.includes("/home/ /home 302\n"));
+  assert.ok(rules.includes("/vault/index.html /vault 302\n"));
+  const file = join(root, "_redirects");
+  await writeFile(file, rules);
+  await verifyExport(root, { env });
+  await writeFile(file, rules + "/home https://example.com 302\n");
+  await assert.rejects(verifyExport(root, { env }), /Unexpected Pages redirects/);
 });

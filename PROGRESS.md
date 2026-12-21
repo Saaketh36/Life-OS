@@ -1324,3 +1324,6 @@ Web 0243021 release ZIP verified with 73 matching files, 17 protected routes and
 
 ## 2026-12-21 20:39:46 IST · V1 web release
 Reproduced the stale Vault loading indicator with an isolated failed read on 0243021. Corrected header now reports Status unavailable, and retry restores Setup required without creating a Vault. The rebuilt browser regression passed those assertions. Added signed-out entry, trailing slash and bookmark checks.
+
+## 2026-12-21 20:45:20 IST · V1 web release
+Edge passed 51 signed-out URLs including real loopback redirects and recovery controls at four widths. All three artifact tests passed. Verified 74 files in the Pages ZIP documented in DEPLOYMENT.md. Public release awaits address approval and hosted checks. Storage deferred.

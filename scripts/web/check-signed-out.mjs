@@ -1,10 +1,11 @@
+import { createServer } from "node:http";
 import assert from "node:assert/strict";
-import { readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { verifyExport } from "./verify-export.mjs";
 
-// Check the configured bundle without a session, a local server or live API access.
+// Check the configured bundle without a session, public hosting or live API access.
 const root = resolve(process.argv[2] ?? "");
 if (!process.argv[2]) throw Error("Supply a configured web export directory.");
 await verifyExport(root);
@@ -13,10 +14,34 @@ const { chromium } = tools("playwright-core");
 const files = new Set((await readdir(root, { recursive: true })).map(p => p.replaceAll("\\", "/")));
 const routes = [...files].filter(p => /^(?:home|finance(?:-[a-z-]+)?|vault|add|automation|quick-add|statement-import)\.html$/.test(p))
   .map(p => "/" + p.slice(0, -5));
-routes.push("/", "/home/", "/vault?source=bookmark", "/transaction/10000000-0000-4000-8000-000000000001");
-const origin = "https://lifeos.example.test";
+const aliases = new Map();
+{
+  const rules = await readFile(join(root, "_redirects"), "utf8");
+  for (const line of rules.trim().split(/\r?\n/)) {
+    const [from, to] = line.split(" ");
+    aliases.set(from, to);
+  }
+  for (const path of [...routes]) routes.push(path + "/", path + "/index.html");
+}
+routes.push("/", "/vault?source=bookmark", "/transaction/10000000-0000-4000-8000-000000000001");
+
 const browser = await chromium.launch({ channel: process.env.LIFEOS_BROWSER_CHANNEL || "msedge" });
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  if (aliases.has(url.pathname)) {
+    res.writeHead(302, { Location: aliases.get(url.pathname) + url.search });
+    return res.end();
+  }
+  const path = url.pathname.slice(1);
+  const name = files.has(path + ".html") ? path + ".html" : path;
+  const file = files.has(name) && /\.(html|js|png)$/.test(name) ? name : "index.html";
+  res.setHeader("Content-Type", file.endsWith(".js") ? "text/javascript" :
+    file.endsWith(".png") ? "image/png" : "text/html; charset=utf-8");
+  res.end(await readFile(join(root, file)));
+});
 try {
+  await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+  const origin = "http://127.0.0.1:" + server.address().port;
   const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: 360, height: 800 } });
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
@@ -29,11 +54,7 @@ try {
       external++;
       return route.abort();
     }
-    const path = url.pathname.slice(1);
-    const name = files.has(path + ".html") ? path + ".html" : path;
-    if (files.has(name) && /\.(html|js|png)$/.test(name)) return route.fulfill({ path: join(root, name) });
-    if (req.isNavigationRequest()) return route.fulfill({ path: join(root, "index.html") });
-    return route.abort();
+    return route.continue();
   });
   async function checkTargets(controls, width) {
     for (const control of controls) {
@@ -62,7 +83,6 @@ try {
   console.log("Account recovery round trip and 48px targets passed at four widths.");
   await page.setViewportSize({ width: 360, height: 800 });
   for (const path of routes.sort()) {
-
     await page.goto(origin + path);
     await page.getByRole("button", { name: "Sign in", exact: true }).waitFor().catch(() => {
       throw Error("Sign-in missing at " + path);
@@ -72,5 +92,6 @@ try {
   }
   console.log(routes.length + " signed-out routes showed sign-in without live requests.");
 } finally {
+  server.close();
   await browser.close();
 }

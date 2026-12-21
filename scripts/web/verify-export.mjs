@@ -57,6 +57,16 @@ function inspectText(text, synthetic) {
   }
 }
 
+// Pages falls back to the root document for unmatched URLs. Only allow
+// literal same-route aliases, never arbitrary redirects or external destinations.
+export function pagesRedirects(files) {
+  return [...files].filter(name => /^[a-z][a-z0-9-]*\.html$/.test(name) && name !== "index.html")
+    .sort().flatMap(name => {
+      const path = "/" + name.slice(0, -5);
+      return [path + "/ " + path + " 302", path + "/index.html " + path + " 302"];
+    }).join("\n") + "\n";
+}
+
 export async function verifyExport(root, { synthetic = false, env = process.env } = {}) {
   const origin = synthetic ? syntheticOrigin : env.EXPO_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
   const key = synthetic ? syntheticKey : env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
@@ -84,7 +94,7 @@ export async function verifyExport(root, { synthetic = false, env = process.env 
         await visit(path, relative + "/");
         continue;
       }
-      if (!entry.isFile() || (!/\.(html|js|png)$/.test(relative) && relative !== "_expo/.routes.json")) {
+      if (!entry.isFile() || (!/\.(html|js|png)$/.test(relative) && relative !== "_expo/.routes.json" && relative !== "_redirects")) {
         throw new Error("Unexpected artifact. Inspect the web-only output before release.");
       }
       if (relative.startsWith("assets/node_modules/") && !relative.endsWith(".png"))
@@ -109,6 +119,10 @@ export async function verifyExport(root, { synthetic = false, env = process.env 
   }
   if (!(await lstat(root)).isDirectory()) throw new Error("Use a real export directory.");
   await visit(root);
+  if (files.has("_redirects") &&
+      (await readFile(join(root, "_redirects"), "utf8")).replaceAll("\r\n", "\n") !== pagesRedirects(files)) {
+    throw new Error("Unexpected Pages redirects");
+  }
   for (const route of routes) {
     if (!files.has(route + ".html")) throw new Error("Required web route missing: " + route);
   }

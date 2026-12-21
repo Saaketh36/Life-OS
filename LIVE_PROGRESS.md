@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 20:39:46 IST
+Last updated 2026-12-21 20:45:20 IST
 
 **Phase** · V1 web release verification
 
-**Current task** · Final web regression in progress. Preparing a fresh configured export.
+**Current task** · V1 web candidate ready for address confirmation
 
 **Status** · Production 001–012 verified. Android 1.0.0 build 2 installed and hash verified. Full acceptance remains open.
 
@@ -23,6 +23,8 @@ Last updated 2026-12-21 20:39:46 IST
 - 2026-12-21 17:06:23 IST · Web 0243021 release ZIP verified with 73 matching files, 17 protected routes and four recovery widths. Android build 2 matches the downloaded hash. Signed-in Home restored after three cold starts. No package crash or ANR exit records. Physical navigation interrupted by screen lock. See Android runtime report.
 
 - 2026-12-21 20:39:46 IST · Reproduced the stale Vault loading indicator with an isolated failed read on 0243021. Corrected header now reports Status unavailable, and retry restores Setup required without creating a Vault. The rebuilt browser regression passed those assertions. Added signed-out entry, trailing slash and bookmark checks.
+
+- 2026-12-21 20:45:20 IST · Edge passed 51 signed-out URLs including real loopback redirects and recovery controls at four widths. All three artifact tests passed. Verified 74 files in the Pages ZIP documented in DEPLOYMENT.md. Public release awaits address approval and hosted checks. Storage deferred.
 
 ## Phase checklist
 
