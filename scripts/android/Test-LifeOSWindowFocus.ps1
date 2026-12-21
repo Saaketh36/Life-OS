@@ -42,3 +42,17 @@ foreach ($check in $checks) {
   }
   'Passed 4 synthetic startup focus checks.'
 }
+
+# A card with the same accessible label as a tab must never receive the tap.
+foreach ($order in 'Home,Finance,Quick add transaction,Vault','Home,Finance,Vault,Quick add transaction') {
+  $tabs = ($order.Split(',') | ForEach-Object {
+    '<node content-desc="' + $_ + '" clickable="true" enabled="true" />'
+  }) -join ''
+  [xml]$fixture = '<root><node content-desc="Finance" clickable="true" enabled="true" /><node id="tabs">' + $tabs + '</node></root>'
+  $selected = Find-LifeOSTab -Nodes ($fixture.SelectNodes('//node')) -Label 'Finance'
+  if (!$selected -or $selected.ParentNode.GetAttribute('id') -ne 'tabs') { throw 'Selected the wrong Finance target' }
+  $duplicate = $selected.CloneNode($true)
+  [void]$selected.ParentNode.AppendChild($duplicate)
+  if (Find-LifeOSTab -Nodes ($fixture.SelectNodes('//node')) -Label 'Finance') { throw 'Accepted ambiguous Finance targets' }
+}
+Write-Output 'Passed Polar tab checks for both navigation orders.'

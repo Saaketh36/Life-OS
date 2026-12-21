@@ -6,17 +6,6 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'LifeOS.Android.Common.ps1')
-function Find-LifeOSTab {
-  param($Nodes, [string]$Label)
-  # Screen headings and child text can duplicate a tab label. Only the tab
-  # button carries both the accessible name and a clickable target.
-  $buttons = @($Nodes | Where-Object {
-    $_.GetAttribute('content-desc') -ceq $Label -and
-    $_.GetAttribute('clickable') -ceq 'true' -and
-    $_.GetAttribute('enabled') -ceq 'true'
-  })
-  if ($buttons.Count -eq 1) { return $buttons[0] }
-}
 function Test-NodeSelected {
   param($Node)
   $current = $Node

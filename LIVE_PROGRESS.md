@@ -1,12 +1,12 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 16:59:01 IST
+Last updated 2026-12-21 17:06:23 IST
 
 **Phase** · V1 Android release candidate
 
-**Current task** · Keep build 2 for Android testing. Revised navigation is staging only, with no additional build.
+**Current task** · 1.0.0 build 2 installed and verified. Use web for routine testing. Confirm public address before publication.
 
-**Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
+**Status** · Production 001–012 verified. Android 1.0.0 build 2 installed and hash verified. Full acceptance remains open.
 
 - 2026-12-21 16:18:49 IST · Polar deck, shared colors and preview verified on synthetic web. Typecheck, 238 client tests and browser recovery/reader checks passed. No deployment.
 
@@ -19,6 +19,8 @@ Last updated 2026-12-21 16:59:01 IST
 - 2026-12-21 16:55:13 IST · Added permanent 320px Finance deck regression coverage and verified both navigation targets and keyboard returns. Synthetic browser run with 1,000 Vault items produced median unlock of 3,952 ms and filter of 67 ms across three runs. OnePlus 0.1.0 pre-upgrade tab navigation and transaction history returned successfully. No account switch or record writes.
 
 - 2026-12-21 16:59:01 IST · Home, Finance, Vault, Quick Add order verified at 320, 390 and 1280 px on the revised web export. Typecheck and 128-file archive inspection passed. Build 2 retains Home, Finance, Quick Add, Vault.
+
+- 2026-12-21 17:06:23 IST · Web 0243021 release ZIP verified with 73 matching files, 17 protected routes and four recovery widths. Android build 2 matches the downloaded hash. Signed-in Home restored after three cold starts. No package crash or ANR exit records. Physical navigation interrupted by screen lock. See Android runtime report.
 
 ## Phase checklist
 
@@ -35,10 +37,12 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] UI refinement — Quick Add keyboard and touch targets passed, 130% text checks passed on Quick Add, virtual reader passed, Android TalkBack pending
 - [ ] Security, performance and regression — physical checks pending
 - [ ] V1 release readiness — acceptance incomplete
-- [ ] Web publication deferred by owner until after V1
+- [ ] Web release prepared locally, address and publication approval pending
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- Android and web release evidence above supersedes the older build records below.
 
 - 2026-12-21 15:24:29 IST · 238 client tests, two export guards, TypeScript, synthetic browser suite, 17 configured signed-out routes and four recovery widths passed. Local Android Hermes export passed. Edge and OnePlus Chrome produced identical public benchmark results across 18471 purchases and 464 agency-weeks. Local EAS archive inspection verified all 125 client files. Usage check showed nine of fifteen Android builds used. No new build submitted, no owner sign-out and no publication.
 
@@ -183,13 +187,13 @@ Checks require full acceptance. Partial implementations stay open.
 
 ## Upcoming
 
-- Device follow-up requires the new client with session-only sign-out. Use isolated accounts for recovery and offline handoff.
+- Resume device-only checks on the installed build when unlocked. Use isolated accounts for recovery and offline handoff.
 - Check the revised Vault Cancel action with a disposable test item only.
 - Evaluate screen-reader output, delivery and forecast accuracy separately from navigation.
 
 ## Blockers
 
-- Installed 3f5fc3cd predates session-only sign-out, updated biometric feedback, UI and Finance model improvements. Leave the owner signed in.
+- Installed c49083fc includes Polar and session-only sign-out. Keep the owner signed in. The new navigation order remains on staging.
 - Device recovery, hosted interruption, account isolation, TalkBack speech and reminder delivery remain open. PC simulations are recorded separately.
 - Authenticated import RPCs passed on the hosted project. Updated APK loaded import history after resume.
 

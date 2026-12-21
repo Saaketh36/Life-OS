@@ -1,5 +1,12 @@
 # Android Runtime Smoke Report
 
+## 2026-12-21 17:06:11 IST · Polar 1.0.0 internal preview 2
+
+- Expo c49083fc-1542-4281-996c-9987c0c0e5c7 at c3afe9a. OnePlus 13R, Android 17, OxygenOS 17.0.0. Package com.lifeos.personal upgraded in place from 0.1.0 without clearing data. APK SHA-256 B3BB19A993884C5FFA1DB467DF191684BAE07E2B29D4C2CDE88E9179581135AA matched installed base. Android backup disabled. SQLCipher markers verified for four architectures.
+- Cold activity launch 184, 180 and 192 ms. Warm launch 0 ms on the existing task. These are activity times only. Home retained the signed-in session. Package exit history reported zero crashes and zero ANRs before and after.
+- The original navigation probe confused the Finance card and tab. Narrowed selection to Quick Add siblings, tested both orders against duplicate targets. Automated physical traversal interrupted by device lock. Keep runtime acceptance open.
+- 0243021 moves Quick Add after Vault on staging. Build 2 retains Quick Add before Vault. No additional build requested.
+
 ## 14 December 2026 · 78dbac37 installed on OnePlus 13R
 
 The owner approved the in-place installation. The installed base APK matched the verified hash below. Android 17 retained the signed-in session. App data was preserved.

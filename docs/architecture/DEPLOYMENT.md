@@ -1,4 +1,10 @@
 # Deployment, costs and operations
+
+## 2026-12-21 17:06:11 IST · Web-first release workflow
+
+Use isolated web tests for routine changes. Keep device-only checks separate. Reserve Expo builds for an approved candidate. Use the Android 1.0.0 build 2 APK for the current testing cycle.
+The private web candidate for 0243021 includes the revised Home, Finance, Vault, Quick Add navigation. The configured export guard passed with 73 files and 28 HTML pages. All 17 protected routes required sign-in without live requests. Recovery layout passed at four widths. All ZIP entries matched the export. ZIP SHA-256 8EEA10EA3FF67A4CB1B8FE75140D5982A2B6E98D329D663AC65E685ADE93FA3B.
+Before publishing, confirm the address and release authorization with the owner. The proposed lifeos-saaketh36.pages.dev address is unreserved. Verify free account capacity, auth redirects, recovery email and dynamic routes on the approved host. No public site or hosted configuration changed.
 ## 14 December 2026 · local web release checks
 
 Cloudflare Pages remains a candidate. No web site was published or connected. Recheck the actual free account and the owner-approved domain before release.

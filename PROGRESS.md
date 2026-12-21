@@ -1318,3 +1318,6 @@ Added permanent 320px Finance deck regression coverage and verified both navigat
 
 ## 2026-12-21 16:59:01 IST · V1 Android release candidate
 Home, Finance, Vault, Quick Add order verified at 320, 390 and 1280 px on the revised web export. Typecheck and 128-file archive inspection passed. Build 2 retains Home, Finance, Quick Add, Vault.
+
+## 2026-12-21 17:06:23 IST · V1 Android release candidate
+Web 0243021 release ZIP verified with 73 matching files, 17 protected routes and four recovery widths. Android build 2 matches the downloaded hash. Signed-in Home restored after three cold starts. No package crash or ANR exit records. Physical navigation interrupted by screen lock. See Android runtime report.

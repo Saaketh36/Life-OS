@@ -146,3 +146,24 @@ function Wait-LifeOSLaunchFocus {
   }
   Assert-LifeOSForeground -Serial $Serial
 }
+
+function Find-LifeOSTab {
+  param($Nodes, [string]$Label)
+  # Polar's dashboard cards share tab labels. Only the navigation container
+  # has Quick Add, Home, Finance and Vault as direct siblings.
+  $anchors = @($Nodes | Where-Object {
+    $_.GetAttribute('content-desc') -ceq 'Quick add transaction' -and
+    $_.GetAttribute('clickable') -ceq 'true'
+  })
+  if ($anchors.Count -ne 1) { return }
+  $siblings = $anchors[0].ParentNode.SelectNodes('./node')
+  $names = @($siblings | ForEach-Object { $_.GetAttribute('content-desc') })
+  if ('Finance' -cnotin $names -or 'Vault' -cnotin $names -or
+      ('Home' -cnotin $names -and 'Dashboard' -cnotin $names)) { return }
+  $buttons = @($siblings | Where-Object {
+    $_.GetAttribute('content-desc') -ceq $Label -and
+    $_.GetAttribute('clickable') -ceq 'true' -and
+    $_.GetAttribute('enabled') -ceq 'true'
+  })
+  if ($buttons.Count -eq 1) { return $buttons[0] }
+}
