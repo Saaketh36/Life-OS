@@ -42,3 +42,30 @@ test("forecast rows exclude private text while ledger reads still require revisi
     assert.throws(() => parseForecastRows(invalid));
   }
 });
+
+test("weekday forecast reproduces a held-out weekly pattern across leap day and year boundaries", () => {
+  // Sunday through Saturday, in minor units. Friday is payday.
+  const pattern = [-510, -312, -145, -297, -510, 6300, -1050];
+  for (const start of ["2024-02-25", "2026-12-28", "2026-03-05"]) {
+    const asOf = new Date(start + "T12:00:00Z");
+    const day = offset => new Date(asOf.getTime() + offset * 86400000);
+    const transactions = Array.from({length: 28}, (_, index) => {
+      const date = day(index - 28);
+      const net = pattern[date.getUTCDay()];
+      return {kind: net > 0 ? "income" : "expense", status: "posted",
+        amount_minor: String(Math.abs(net)), occurred_at: date.toISOString()};
+    });
+    const forecast = calculateSevenDayForecast({transactions, actualBalanceMinor: "9000",
+      timezone: "America/New_York", asOf, completeHistory: true});
+    assert.equal(forecast.days.length, 7);
+    let balance = 9000;
+    for (const [index, row] of forecast.days.entries()) {
+      const expected = day(index + 1);
+      const flow = pattern[expected.getUTCDay()];
+      balance += flow;
+      assert.equal(row.date, expected.toISOString().slice(0, 10));
+      assert.equal(row.expected_net_minor, String(flow));
+      assert.equal(row.projected_balance_minor, String(balance));
+    }
+  }
+});

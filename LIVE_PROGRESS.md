@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 10:51:11 IST
+Last updated 2026-12-21 10:53:02 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Validate Vault scale on fresh web export. Phone testing paused while owner is away
+**Current task** · Review login and password recovery touch targets
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,8 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 10:53:02 IST · All 232 tests passed including Telugu and Hindi mixed-script classification with confirmation and unknown input abstention, plus 21 projected days spanning leap day, year rollover and US daylight saving. Synthetic patterns cannot establish accuracy on real spending. Edge medians for 1,000 synthetic Vault entries over three runs were 3849 ms unlock and 50 ms filtering with 20 rendered. The release guard rejected synthetic configuration as expected. All 17 protected routes in a separately configured local export required login without live requests.
 
 - 2026-12-21 10:51:11 IST · Dashboard sign-out now explicitly targets this session. Edge at 320px confirmed one local logout POST and protected Home re-entry. Shared button labels wrap centrally and dashboard controls expose disabled and busy state. Seven reader screens passed. TypeScript, two export checks and 232 client tests passed. Installed APK still uses the previous sign-out behavior. No personal session changes.
 

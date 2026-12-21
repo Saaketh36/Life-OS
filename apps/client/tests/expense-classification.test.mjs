@@ -81,3 +81,23 @@ test("local classifier separates held-out synthetic purchases and abstains on un
     if(expected)assert.equal(suggestion.source,"local_naive_bayes");
   }
 });
+
+test("mixed-script descriptions tolerate punctuation and case while retaining confirmation", () => {
+  const training = {
+    food: ["cafe lunch భోజనం", "meal dinner భోజనం", "restaurant meal lunch", "cafe dinner restaurant"],
+    travel: ["metro बस fare", "train ticket fare", "metro station ticket", "train station बस"],
+  };
+  const labeledExamples = Object.entries(training).flatMap(([categoryId, rows]) =>
+    rows.map(description => ({categoryId, description})));
+  const cases = [
+    ["lunch cafe restaurant", "food"], ["DINNER, meal cafe", "food"],
+    ["భోజనం restaurant lunch", "food"], ["ticket metro train", "travel"],
+    ["fare station बस", "travel"], ["TRAIN / metro / fare", "travel"],
+    ["unknown vendor", null], ["laundry repair", null],
+  ];
+  for (const [description, expected] of cases) {
+    const result = suggestExpenseCategory({description, categories, labeledExamples});
+    assert.equal(result.categoryId, expected, description);
+    assert.equal(result.requiresConfirmation, true);
+  }
+});
