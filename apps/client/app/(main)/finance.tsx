@@ -6,7 +6,7 @@ import { ActivityRow } from "@/features/finance/components/ActivityRow";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
 import type { ComponentRef, ReactNode } from "react";
-import { FinanceTools } from "@/features/finance/components/FinanceTools";
+import { FinanceDeck, FinanceTools } from "@/features/finance/components/FinanceTools";
 import { VoidTransaction } from "@/features/finance/components/VoidTransaction";
 import { useAuthOwner } from "@/features/auth/AuthBoundary";
 import { useCallback, useEffect, useState, useRef } from "react";
@@ -557,43 +557,33 @@ export default function Finance() {
         </Card>
       ) : null}
       {requestedKind && transactionForm}
-      <PolarPanel waves>
-        <AppText style={s.muted}>Total balance</AppText>
-        {loading ? (
-          <ActivityIndicator color={colors.accent} />
-        ) : (
-          <AppText style={s.balance}>
-            {data?.summary ? formatPaise(BigInt(data.summary.balance_minor)) : "—"}
+      <FinanceDeck accounts={data?.accounts ? accounts.length : undefined} entries={data?.transactions?.length}>
+        <PolarPanel lights>
+          <AppText style={s.muted}>Total balance</AppText>
+          {loading ? (
+            <ActivityIndicator color={colors.accent} />
+          ) : (
+            <AppText style={s.balance}>
+              {data?.summary ? formatPaise(BigInt(data.summary.balance_minor)) : "—"}
+            </AppText>
+          )}
+          <AppText style={s.muted}>
+            {cachedAt ? "Saved month" : "This month"}
           </AppText>
-        )}
-        <AppText style={s.muted}>
-          {cachedAt ? "Saved month" : "This month"}
-        </AppText>
-        {data?.summary ? (
-          <View style={s.flow}>
-            <View style={s.stat}>
-              <AppText style={{color: colors.success}}>↙ Income</AppText>
-              <AppText style={s.metric}>{formatPaise(BigInt(data.summary.income_minor))}</AppText>
+          {data?.summary ? (
+            <View style={s.flow}>
+              <View style={s.stat}>
+                <AppText style={{color: colors.success}}>↙ Income</AppText>
+                <AppText style={s.metric}>{formatPaise(BigInt(data.summary.income_minor))}</AppText>
+              </View>
+              <View style={s.stat}>
+                <AppText style={{color: colors.softViolet}}>↗ Spent</AppText>
+                <AppText style={s.metric}>{formatPaise(BigInt(data.summary.expense_minor))}</AppText>
+              </View>
             </View>
-            <View style={s.stat}>
-              <AppText style={{color: colors.softViolet}}>↗ Spent</AppText>
-              <AppText style={s.metric}>{formatPaise(BigInt(data.summary.expense_minor))}</AppText>
-            </View>
-          </View>
-        ) : !loading && <AppText>Totals unavailable. Try again.</AppText>}
-      </PolarPanel>
-      <View style={s.row}>
-        <View style={s.stat}>
-          <AppText style={s.muted}>Accounts</AppText>
-          <AppText style={s.metric}>{data?.accounts ? accounts.length : "-"}</AppText>
-        </View>
-        <View style={s.stat}>
-          <AppText style={s.muted}>Recent entries</AppText>
-          <AppText style={s.metric}>
-            {data?.transactions ? `Latest ${data.transactions.length}` : "—"}
-          </AppText>
-        </View>
-      </View>
+          ) : !loading && <AppText>Totals unavailable. Try again.</AppText>}
+        </PolarPanel>
+      </FinanceDeck>
       <FinanceTools />
       <FinanceFormSection
         title="Add account"
@@ -860,7 +850,7 @@ const s = StyleSheet.create({
   page: { maxWidth: 980, width: "100%", alignSelf: "center", padding: 20, gap: 16, paddingBottom: 40 },
   title: { fontSize: 27, lineHeight: 35, fontWeight: "700", color: colors.text },
   muted: { color: colors.secondaryText },
-  balance: { fontSize: 31, lineHeight: 40, fontWeight: "700", color: colors.text },
+  balance: { fontSize: 37, lineHeight: 46, fontWeight: "700", color: colors.text },
   row: { flexDirection: "row", gap: 8, alignItems: "center" },
   rowWrap: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   flow: { flexDirection: "row", flexWrap: "wrap", gap: 12 },

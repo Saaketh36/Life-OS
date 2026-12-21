@@ -1,3 +1,4 @@
+import type { PropsWithChildren } from "react";
 import { Link } from "expo-router";
 import ArrowLeftRight from "lucide-react-native/icons/arrow-left-right";
 import ChartNoAxesCombined from "lucide-react-native/icons/chart-no-axes-combined";
@@ -18,9 +19,7 @@ const groups = [
   {
     title: "Manage",
     items: [
-      ["Transaction history", "/finance-history", ArrowLeftRight],
       ["Import statement", "/statement-import", FileInput],
-      ["Accounts", "/finance-accounts", WalletCards],
       ["Categories", "/finance-categories", FolderTree],
       ["Expense classification", "/finance-classification", Tags],
     ],
@@ -36,6 +35,37 @@ const groups = [
     ],
   },
 ] as const;
+
+export function FinanceDeck({ children, accounts, entries }: PropsWithChildren<{
+  accounts?: number;
+  entries?: number;
+}>) {
+  const shortcuts = [
+    ["Accounts", "/finance-accounts", WalletCards, accounts],
+    ["Transaction history", "/finance-history", ArrowLeftRight, entries == null ? null : `Latest ${entries}`],
+  ] as const;
+  return (
+    <View>
+      <View style={{zIndex: 3}}>{children}</View>
+      {shortcuts.map(([label, href, Icon, value], index) => (
+        <View key={href} style={[styles.layer, index === 0 ? styles.first : styles.last]}>
+          <Link href={href} asChild>
+            <Pressable>
+              {({ pressed }) => (
+                <View style={[styles.row, pressed && styles.pressed]}>
+                  <Icon color={colors.softViolet} size={20} />
+                  <AppText style={styles.label}>{label}</AppText>
+                  {value != null && <AppText style={styles.amount}>{value}</AppText>}
+                  <ChevronRight size={18} color={colors.softViolet} />
+                </View>
+              )}
+            </Pressable>
+          </Link>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export function FinanceTools() {
   return (
@@ -67,6 +97,10 @@ export function FinanceTools() {
 }
 
 const styles = StyleSheet.create({
+  layer: {marginTop: -22, paddingTop: 22, borderRadius: 20, borderWidth: 1, overflow: "hidden"},
+  first: {marginHorizontal: 7, zIndex: 2, backgroundColor: "#153D57", borderColor: "#316889"},
+  last: {marginHorizontal: 14, zIndex: 1, backgroundColor: "#102941", borderColor: "#29516B"},
+  amount: {color: colors.softViolet, maxWidth: "32%", fontVariant: ["tabular-nums"]},
   groups: { flexDirection: "row", flexWrap: "wrap", gap: space.md },
   group: { flexGrow: 1, flexBasis: 300, minWidth: 0, gap: space.xs },
   heading: { fontSize: 17, fontWeight: "600" },

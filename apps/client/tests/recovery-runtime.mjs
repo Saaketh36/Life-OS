@@ -509,10 +509,15 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     await page.getByText(/I saved the recovery key separately/).click();
     await button("Continue to Vault").click();
     await text("Storage").waitFor();
+    await text("Unlocked").waitFor();
+    const storageBox = await text("Storage").boundingBox();
+    const restoreBox = await text("Restore an encrypted backup").boundingBox();
+    assert.ok(storageBox && restoreBox && storageBox.y < restoreBox.y);
     await page.getByRole("tab", { name: /Home/ }).click();
     await page.waitForURL("**/home");
     await page.getByRole("tab", { name: /Vault/ }).click();
     await text("Unlock your Vault").waitFor();
+    await text("Locked").waitFor();
     await checkReader?.(page, "locked Vault", ["Vault passphrase", "Unlock Vault", "Use recovery key"]);
     await input.fill(phrase + "x");
     await button("Unlock Vault").click();

@@ -1306,3 +1306,6 @@ Local checks passed using the installed TypeScript compiler, 238 client tests, s
 
 ## 2026-12-21 16:27:51 IST · Polar secondary screens
 Finance summary and tools, Vault seal, classification controls, Quick Add and daily cash flow bars. No changes to the forecast model, storage or authentication. TypeScript, 238 client tests and synthetic check-client.mjs --reader passed. Afterward changed Vault restore choices to wrap and verified the new 320 px regression on the final export, rechecked TypeScript and captured the web gallery at phone width. No new APK or deployment.
+
+## 2026-12-21 16:40:30 IST · V1 Android release candidate
+Finance deck and Vault seal use a shared aurora. Restore moved below documents. Corrected a Finance link style error and verified both shortcuts. TypeScript and 238 tests passed. Verified all 128 EAS archive inputs. Preview increments the remote Android version code. One free testing build authorized.
