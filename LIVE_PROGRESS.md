@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 13:50:21 IST
+Last updated 2026-12-21 13:56:09 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Public benchmarks and web regression complete. Personal accuracy and native acceptance remain open
+**Current task** · Freeze candidate before December holdout. Compare against c279e1f in offline Edge.
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 13:56:09 IST · October and November development data yielded 5870 correct suggestions among 5986 issued, versus 4542 among 4650 before. Weekly WAPE fell from 51.71% to 43.49%. Weekday estimates now weight the median at 75% and mean at 25%. Exact local examples and matching numeric references retain review and minimum training gates. TypeScript, web export and 25 focused tests passed.
+
+- 2026-12-21 13:51:20 IST · Baseline c279e1f. Evaluate October and November before opening December outcomes. Public benchmark only.
 
 - 2026-12-21 13:50:21 IST · Removed uncalibrated per-suggestion percentages and exposed model training requirements. Edge confirmed changing a note clears stale suggestions and category confirmation does not post transactions. Forecast details compare the last seven completed days with the next seven, excluding today. New comparison is suppressed for sparse, incomplete and duplicate histories. Web reader and interaction suite passed. Forecast method and model thresholds unchanged.
 

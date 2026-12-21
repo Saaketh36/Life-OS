@@ -1279,3 +1279,7 @@ Offline Edge benchmark on Oklahoma public purchasing records covered 11,275 test
 ## 2026-12-21 13:50:21 IST · Explain classifier readiness and compare forecast with completed week
 
 Removed uncalibrated per-suggestion percentages and exposed model training requirements. Edge confirmed changing a note clears stale suggestions and category confirmation does not post transactions. Forecast details compare the last seven completed days with the next seven, excluding today. New comparison is suppressed for sparse, incomplete and duplicate histories. Web reader and interaction suite passed. Forecast method and model thresholds unchanged.
+
+## 2026-12-21 13:56:09 IST · Reduce forecast sensitivity to spikes and match consistent local expense examples
+
+October and November development data yielded 5870 correct suggestions among 5986 issued, versus 4542 among 4650 before. Weekly WAPE fell from 51.71% to 43.49%. Weekday estimates now weight the median at 75% and mean at 25%. Exact local examples and matching numeric references retain review and minimum training gates. TypeScript, web export and 25 focused tests passed.

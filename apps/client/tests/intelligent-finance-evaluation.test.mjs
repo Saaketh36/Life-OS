@@ -138,7 +138,8 @@ test('compares the weekday model to flat and last-week baselines on held-out syn
   assert.equal(stable.flat.rmse, 200);
   assert.deepEqual(trend.model, {mae:500,rmse:500});
   assert.deepEqual(trend.previousWeek, {mae:200,rmse:200});
-  assert.equal(spike.model.mae,100);
+  // One 2,800-paise spike now contributes 175 paise instead of 700.
+  assert.equal(spike.model.mae,25);
   assert.equal(spike.previousWeek.mae,400);
   t.diagnostic(JSON.stringify({units:'paise/day',stable,trend,spike}));
 });

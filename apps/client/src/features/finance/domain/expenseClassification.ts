@@ -5,8 +5,8 @@ export type LabeledExpense = { description: string; categoryId: string };
 export type Classification = {
   categoryId: string;
   categoryName: string;
-  source: "merchant_mapping" | "keyword_rule" | "local_naive_bayes";
-  confidence: number;
+  source: "merchant_mapping" | "keyword_rule" | "local_naive_bayes" | "training_example" | "reference_pattern";
+  confidence: number | null;
   explanation: string;
   requiresConfirmation: true;
 } | { categoryId: null; categoryName: null; source: "ambiguous" | "insufficient_examples" | "no_match"; confidence: 0; explanation: string; requiresConfirmation: true };
@@ -48,6 +48,14 @@ export function normalizeExpenseText(value: string): string {
 
 function tokenize(value: string): string[] {
   return normalizeExpenseText(value).split(" ").filter(token => token.length > 1 && !stopWords.has(token));
+}
+
+// Preserve all words and shorter numbers. Only consider a variable
+// reference if a meaningful word remains after removing the digits.
+function referencePattern(text: string): string | null {
+  const pattern = text.replace(/\p{Nd}{3,}/gu, "#");
+  if (pattern === text) return null;
+  return tokenize(pattern).some(word => /\p{L}{3}/u.test(word)) ? pattern : null;
 }
 
 function ambiguous(explanation: string): Classification {
@@ -92,14 +100,42 @@ export function suggestExpenseCategory(input: {
   const classCounts = new Map<string,number>();
   const wordCounts = new Map<string,Map<string,number>>();
   const vocabulary = new Set<string>();
+  const exact = new Set<string>();
+  const pattern = referencePattern(text);
+  const variants = new Set<string>();
+  const variantLabels = new Set<string>();
   let totalExamples=0;
   for (const example of examples) {
     const words=tokenize(example.description);if(!words.length)continue;
+    const normalized = normalizeExpenseText(example.description);
+    if (pattern && normalized.replace(/\p{Nd}{3,}/gu, "#") === pattern) {
+      variants.add(normalized);
+      variantLabels.add(example.categoryId);
+    }
+    if (normalized === text && words.some(word => /\p{L}/u.test(word))) {
+      exact.add(example.categoryId);
+    }
     totalExamples++;classCounts.set(example.categoryId,(classCounts.get(example.categoryId)??0)+1);
     let counts=wordCounts.get(example.categoryId);if(!counts){counts=new Map();wordCounts.set(example.categoryId,counts);}
     for(const word of words){vocabulary.add(word);counts.set(word,(counts.get(word)??0)+1);}
   }
   if (classCounts.size < 2 || totalExamples < 6) return { categoryId:null,categoryName:null,source:"insufficient_examples",confidence:0,explanation:`Choose a category manually. The local model needs 6 usable examples across at least 2 categories. You have ${totalExamples} usable ${totalExamples === 1 ? "example" : "examples"} across ${classCounts.size} ${classCounts.size === 1 ? "category" : "categories"}.`,requiresConfirmation:true };
+  // A repeated description can carry stronger evidence than a single
+  // shared token. Never resolve contradictory labels by frequency.
+  if (exact.size > 1) return ambiguous("Saved examples disagree on this description. Choose a category manually.");
+  if (exact.size === 1) {
+    const category = live.get([...exact][0])!;
+    return { categoryId: category.id, categoryName: category.name, source: "training_example",
+      confidence: null, explanation: "This description matches a saved training example. Review before saving.",
+      requiresConfirmation: true };
+  }
+  if (variants.size >= 2) {
+    if (variantLabels.size !== 1) return ambiguous("Similar references have different categories. Choose one manually.");
+    const category = live.get([...variantLabels][0])!;
+    return { categoryId: category.id, categoryName: category.name, source: "reference_pattern",
+      confidence: null, explanation: "Saved examples match except for long numbers. Check the category before saving.",
+      requiresConfirmation: true };
+  }
   const words = tokenize(input.description).filter(word => vocabulary.has(word));
   if (words.length === 0) return { categoryId:null,categoryName:null,source:"no_match",confidence:0,explanation:"This description does not match your local training examples.",requiresConfirmation:true };
 

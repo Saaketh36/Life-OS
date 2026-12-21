@@ -114,3 +114,35 @@ test("model readiness reports usable examples from active expense categories onl
   assert.match(prediction.explanation, /6 usable examples across at least 2 categories/);
   assert.match(prediction.explanation, /1 usable example across 1 category/);
 });
+
+test("local examples require agreement, active labels and explicit confirmation", () => {
+  const row = (description, categoryId = "food") => ({ description, categoryId });
+  const train = [row("North Cafe 345"), row("North Cafe 678"), row("local lunch"),
+    row("fruit market"), row("train fare", "travel"), row("metro ticket", "travel")];
+  const predict = (description, labeledExamples = train, settings = {}) =>
+    suggestExpenseCategory({ categories, description, labeledExamples, ...settings });
+  const exact = predict("NORTH Cafe #345");
+  assert.equal(exact.source, "training_example");
+  assert.equal(exact.categoryId, "food");
+  assert.equal(exact.requiresConfirmation, true);
+  assert.equal(predict("North Cafe 345", train.slice(0, 5)).source, "insufficient_examples");
+  assert.equal(predict("North Cafe 345", [...train, row("North Cafe 345", "travel")]).categoryId, null);
+  const match = predict("North Cafe #901");
+  assert.equal(match.source, "reference_pattern");
+  assert.equal(match.categoryId, "food");
+  assert.equal(match.requiresConfirmation, true);
+  assert.equal(predict("North Cafe 901", [...train, row("North Cafe 902", "travel")]).categoryId, null);
+  assert.notEqual(predict("North Cafe 901", [train[0], ...train.slice(0,1), ...train.slice(2)]).source, "reference_pattern");
+  for (const description of ["North Cafe 90", "South Cafe 901", "North Cafe 901 lunch", "901"]) {
+    assert.notEqual(predict(description).source, "reference_pattern");
+  }
+  assert.equal(predict("North Cafe 345", train, {
+    keywordRules: [{ phrase: "Cafe", categoryId: "travel" }],
+  }).source, "keyword_rule");
+  assert.equal(predict("North Cafe 901", train, {
+    merchantMappings: [{ merchant: "North Cafe", categoryId: "travel" }],
+  }).categoryId, "travel");
+  assert.equal(predict("North Cafe 901", train, {
+    categories: categories.map(c => ({...c, archived: c.id === "food"})),
+  }).categoryId, null);
+});

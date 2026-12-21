@@ -1,5 +1,6 @@
 // Optional offline benchmark. Accept only the pinned public file, never owner exports.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -17,7 +18,9 @@ assert.equal(createHash("sha256").update(bytes).digest("hex"),
 const csv = papa.parse(new TextDecoder("windows-1252").decode(bytes), { skipEmptyLines: true });
 assert.equal(csv.errors.length, 0);
 const month = Number(process.argv[3] ?? 10);
-assert.ok(month === 10 || month === 11, "Choose October (10) or November (11)");
+assert.ok([10, 11, 12].includes(month), "Choose October (10), November (11) or December (12)");
+const baseline = process.argv[4] === "--baseline";
+assert.ok(!process.argv[4] || baseline);
 const cutoff = Date.UTC(2014, month - 1, 1);
 const agencies = new Map();
 for (const row of csv.data.slice(1)) {
@@ -41,7 +44,22 @@ const groups = [...agencies.values()].filter(rows => {
   return count >= 50 && count <= 500;
 });
 assert.ok(groups.length);
+// Compare with the previously shipped domain code on the identical rows.
+const previous = "c279e1fbf8864c8962ce13ca31e961d87b36b9e0";
 const bundle = await build({
+  plugins: baseline ? [{
+    name: "previous-finance-models",
+    setup(builder) {
+      builder.onLoad({ filter: /[\\/](expenseClassification|sevenDayForecast)\.ts$/ }, ({ path }) => {
+        const name = path.split(/[\\/]/).at(-1);
+        return {
+          loader: "ts", resolveDir: resolve(client, "src/features/finance/domain"),
+          contents: execFileSync("git", ["show", previous + ":apps/client/src/features/finance/domain/" + name],
+            { cwd: client, encoding: "utf8" }),
+        };
+      });
+    },
+  }] : [],
   stdin: { resolveDir: client, contents: `
     import { suggestExpenseCategory, normalizeExpenseText } from "./src/features/finance/domain/expenseClassification.ts";
     import { parseExpenseClassifierProfile } from "./src/features/finance/data/expenseClassifierProfileContract.ts";
@@ -59,7 +77,7 @@ try {
     const { suggestExpenseCategory: suggest, normalizeExpenseText: normalize,
       parseExpenseClassifierProfile: parse, calculateSevenDayForecast: predict } = window.life;
     const score = () => ({ total: 0, suggested: 0, correct: 0 });
-    const metrics = { agencies: groups.length, hybrid: score(), modelOnly: score(),
+    const metrics = { agencies: groups.length, hybrid: score(), withoutMappings: score(),
       unseenVendor: score(), majorityCorrect: 0, missingLabelOrVendor: 0,
       forecast: { weeks: 0, withheld: 0, spend: 0, absoluteError: 0, priorWeekError: 0, dailyError: 0 } };
     const record = (counter, prediction, actual) => {
@@ -102,7 +120,7 @@ try {
         }
         const [hybrid, model] = cache.get(vendor);
         record(metrics.hybrid, hybrid, label);
-        record(metrics.modelOnly, model, label);
+        record(metrics.withoutMappings, model, label);
         if (!vendors.has(normalize(vendor))) record(metrics.unseenVendor, hybrid, label);
         if (majority === label) metrics.majorityCorrect++;
       }
@@ -134,7 +152,7 @@ try {
   assert.equal(results.forecast.weeks + results.forecast.withheld, groups.length * 4);
   assert.ok(results.forecast.spend > 0 && results.hybrid.total > 0);
   const pct = (n, d) => d ? Number((100 * n / d).toFixed(2)) : null;
-  for (const s of [results.hybrid, results.modelOnly, results.unseenVendor]) {
+  for (const s of [results.hybrid, results.withoutMappings, results.unseenVendor]) {
     s.precisionPct = pct(s.correct, s.suggested);
     s.coveragePct = pct(s.suggested, s.total);
   }
@@ -142,7 +160,7 @@ try {
   f.weeklyWapePct = pct(f.absoluteError, f.spend);
   f.baselineWapePct = pct(f.priorWeekError, f.spend);
   f.errorReductionPct = pct(f.priorWeekError - f.absoluteError, f.priorWeekError);
-  console.log(JSON.stringify({ month, ...results }));
+  console.log(JSON.stringify({ month, baseline, ...results }));
 } finally {
   await browser.close();
 }

@@ -104,3 +104,22 @@ test("rolling forecasts use only prior completed days and expose lag when spendi
   assert.equal(predictions, 56);
   assert.equal(totalAbsoluteError / predictions, 1850);
 });
+
+test("isolated spikes have limited influence without losing their historical range", () => {
+  for (const kind of ["income", "expense"]) {
+    const transactions = history();
+    transactions.push({ kind, status: "posted", amount_minor: "16000", occurred_at: "2026-11-20T08:00:00Z" });
+    const result = calculateSevenDayForecast({ transactions, actualBalanceMinor: "200000",
+      timezone: "Asia/Kolkata", asOf, completeHistory: true });
+    const direction = kind === "income" ? 1n : -1n;
+    const first = result.days[0];
+    assert.equal(BigInt(first.expected_net_minor), -7000n + direction * 1000n);
+    assert.equal(BigInt(first.lower_net_minor), -7000n + direction * 4000n - 10240n);
+    assert.equal(BigInt(first.upper_net_minor), -7000n + direction * 4000n + 10240n);
+    assert.equal(BigInt(result.days.at(-1).projected_balance_minor), 151000n + direction * 1000n);
+    for (const d of result.days) {
+      assert.ok(BigInt(d.lower_balance_minor) <= BigInt(d.projected_balance_minor));
+      assert.ok(BigInt(d.projected_balance_minor) <= BigInt(d.upper_balance_minor));
+    }
+  }
+});

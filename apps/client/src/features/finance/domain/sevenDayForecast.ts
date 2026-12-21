@@ -1,6 +1,6 @@
 export type ForecastTransaction = { kind:"income"|"expense"|"transfer"; status:"posted"|"void"; amount_minor:string; occurred_at:string };
 export type ForecastDay = { date:string; expected_net_minor:string; lower_net_minor:string; upper_net_minor:string; projected_balance_minor:string; lower_balance_minor:string; upper_balance_minor:string };
-export type SevenDayForecast = { status:"available"|"insufficient_history"; method:"weekday_mean_with_historical_variability"; timezone:string; history_start:string; history_end:string; transactions_used:number; coverage_days:number; previous_week_net_minor:string|null; days:ForecastDay[]; message:string };
+export type SevenDayForecast = { status:"available"|"insufficient_history"; method:"weekday_mean_median_blend"; timezone:string; history_start:string; history_end:string; transactions_used:number; coverage_days:number; previous_week_net_minor:string|null; days:ForecastDay[]; message:string };
 
 function shiftDay(day:string,offset:number):string{
  const [year,month,date]=day.split("-").map(Number);
@@ -37,7 +37,7 @@ export function calculateSevenDayForecast(input:{transactions:ForecastTransactio
  }
  const history=[...values.entries()].map(([date,net])=>({date,net}));
  const available=input.completeHistory&&transactionCount>=12&&activeWeeks.size>=3;
- if(!available)return {status:"insufficient_history",method:"weekday_mean_with_historical_variability",timezone:input.timezone,
+ if(!available)return {status:"insufficient_history",method:"weekday_mean_median_blend",timezone:input.timezone,
   history_start:historyStart,history_end:historyEnd,transactions_used:transactionCount,coverage_days:input.completeHistory?28:0,previous_week_net_minor:null,days:[],
   message:!input.completeHistory?"Load the complete 28-day history before forecasting.":"At least 12 posted income/expense entries across 3 separate weeks are needed."};
  let expectedBalance=BigInt(input.actualBalanceMinor),lowerBalance=expectedBalance,upperBalance=expectedBalance;
@@ -46,15 +46,22 @@ export function calculateSevenDayForecast(input:{transactions:ForecastTransactio
   const date=shiftDay(today,offset),samples=history.filter(item=>weekday(item.date)===weekday(date)).map(item=>item.net);
   if(samples.length!==4)throw new Error("Forecast history does not cover four samples for each weekday.");
   const sum=samples.reduce((total,value)=>total+value,0n),mean=sum/BigInt(samples.length);
+  // A quarter mean plus three quarters median. Divide once so odd
+  // minor units and negative amounts use the same rounding convention.
+  const ordered = [...samples].sort((a,b) => a < b ? -1 : a > b ? 1 : 0);
+  const estimate = (sum + 6n * (ordered[1] + ordered[2])) / 16n;
+  // Retain the historical spread around the ordinary mean so a rare
+  // large purchase still contributes fully to the uncertainty range.
   const squared=samples.reduce((total,value)=>total+(value-mean)**2n,0n);
   const standardDeviation=sqrt(squared/BigInt(samples.length-1));
   const margin=standardDeviation*128n/100n;
-  const low=mean-margin,high=mean+margin;
-  expectedBalance+=mean;lowerBalance+=low;upperBalance+=high;
-  days.push({date,expected_net_minor:mean.toString(),lower_net_minor:low.toString(),upper_net_minor:high.toString(),
+  const low = estimate < mean-margin ? estimate : mean-margin;
+  const high = estimate > mean+margin ? estimate : mean+margin;
+  expectedBalance+=estimate;lowerBalance+=low;upperBalance+=high;
+  days.push({date,expected_net_minor:estimate.toString(),lower_net_minor:low.toString(),upper_net_minor:high.toString(),
    projected_balance_minor:expectedBalance.toString(),lower_balance_minor:lowerBalance.toString(),upper_balance_minor:upperBalance.toString()});
  }
- return {status:"available",method:"weekday_mean_with_historical_variability",timezone:input.timezone,history_start:historyStart,history_end:historyEnd,
+ return {status:"available",method:"weekday_mean_median_blend",timezone:input.timezone,history_start:historyStart,history_end:historyEnd,
   transactions_used:transactionCount,coverage_days:28,days,
   previous_week_net_minor:history.slice(-7).reduce((sum,day)=>sum+day.net,0n).toString(),
   message:"Estimates can lag sudden changes in spending or income. Future recurring entries are not included. Actual totals can fall outside the range."};
