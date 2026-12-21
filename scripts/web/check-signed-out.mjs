@@ -13,7 +13,7 @@ const { chromium } = tools("playwright-core");
 const files = new Set((await readdir(root, { recursive: true })).map(p => p.replaceAll("\\", "/")));
 const routes = [...files].filter(p => /^(?:home|finance(?:-[a-z-]+)?|vault|add|automation|quick-add|statement-import)\.html$/.test(p))
   .map(p => "/" + p.slice(0, -5));
-routes.push("/transaction/10000000-0000-4000-8000-000000000001");
+routes.push("/", "/home/", "/vault?source=bookmark", "/transaction/10000000-0000-4000-8000-000000000001");
 const origin = "https://lifeos.example.test";
 const browser = await chromium.launch({ channel: process.env.LIFEOS_BROWSER_CHANNEL || "msedge" });
 try {

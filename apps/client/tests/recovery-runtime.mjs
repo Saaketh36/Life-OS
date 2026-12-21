@@ -389,11 +389,15 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     await page.getByRole("tab", { name: /Vault/ }).click();
     await button("Retry").waitFor();
     await page.getByText(/couldn’t reach the Vault service/).waitFor();
+    assert.equal(await text("Checking status").count(), 0, "Failed Vault read still reports loading");
+    assert.equal(await text("Status unavailable").count(), 1);
     assert.equal(await text("Set up your Vault").count(), 0);
     assert.equal(await button("Create encrypted Vault").count(), 0);
     failRead = false;
     await button("Retry").click();
     await text("Set up your Vault").waitFor();
+    assert.equal(await text("Setup required").count(), 1);
+    assert.equal(await text("Status unavailable").count(), 0);
     assert.equal(creates, 0);
     assert.ok(usageReads >= 3);
     console.log("Stale setup blocked, retry restored current state with no automatic initialization");

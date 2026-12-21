@@ -957,7 +957,7 @@ export default function Vault() {
   const canEditNote = !busy && !retryNote;
   return <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" onTouchStart={() => touch()} contentContainerStyle={s.page}>
     {Platform.OS === "android" && busy && deriving && !recoveryCode && <SetupWakeGuard />}
-    <VaultHeader open={!locked} configured={snapshot?.configured} />
+    <VaultHeader loading={loading} open={!locked} configured={snapshot?.configured} />
     {error ? <Card><AppText accessibilityRole="alert" style={s.error}>{error}</AppText><ActionButton secondary label={masterKey ? "Refresh Vault" : "Retry"} onPress={() => { touch(); if (masterKey) void run(reloadItems); else void refresh(); }} /></Card> : null}
     {message ? <AppText accessibilityLiveRegion="polite" style={s.status}>{message}</AppText> : null}
     {loading ? <Card><ActivityIndicator color={colors.accent} /><AppText style={s.muted}>Checking Vault state…</AppText></Card> : null}

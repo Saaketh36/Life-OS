@@ -27,8 +27,13 @@ export function PolarPanel({ children, lights = false }: PropsWithChildren<{ lig
   );
 }
 
-export function VaultHeader({ open, configured }: { open: boolean; configured?: boolean }) {
-  const state = open ? "Unlocked" : configured === undefined ? "Checking status" : configured ? "Locked" : "Setup required";
+export function VaultHeader({ open, configured, loading }: {
+  open: boolean;
+  configured?: boolean;
+  loading: boolean;
+}) {
+  const unknown = loading ? "Checking status" : "Status unavailable";
+  const state = open ? "Unlocked" : configured === undefined ? unknown : configured ? "Locked" : "Setup required";
   return (
     <View>
       <View style={s.backplate} />

@@ -1321,3 +1321,6 @@ Home, Finance, Vault, Quick Add order verified at 320, 390 and 1280 px on the re
 
 ## 2026-12-21 17:06:23 IST · V1 Android release candidate
 Web 0243021 release ZIP verified with 73 matching files, 17 protected routes and four recovery widths. Android build 2 matches the downloaded hash. Signed-in Home restored after three cold starts. No package crash or ANR exit records. Physical navigation interrupted by screen lock. See Android runtime report.
+
+## 2026-12-21 20:39:46 IST · V1 web release
+Reproduced the stale Vault loading indicator with an isolated failed read on 0243021. Corrected header now reports Status unavailable, and retry restores Setup required without creating a Vault. The rebuilt browser regression passed those assertions. Added signed-out entry, trailing slash and bookmark checks.
