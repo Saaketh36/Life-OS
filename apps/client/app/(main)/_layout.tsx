@@ -42,6 +42,13 @@ export default function MainLayout() {
           }}
         />
         <Tabs.Screen
+          name="vault"
+          options={{
+            title: "Vault",
+            tabBarIcon: ({ color }) => <FolderLock color={color} size={22} />,
+          }}
+        />
+        <Tabs.Screen
           name="add"
           options={{
             title: "Quick add",
@@ -58,13 +65,6 @@ export default function MainLayout() {
           }}
         />
         <Tabs.Screen name="automation" options={{ href: null }} />
-        <Tabs.Screen
-          name="vault"
-          options={{
-            title: "Vault",
-            tabBarIcon: ({ color }) => <FolderLock color={color} size={22} />,
-          }}
-        />
       </Tabs>
     </AuthBoundary>
   );

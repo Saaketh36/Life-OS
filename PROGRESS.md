@@ -1315,3 +1315,6 @@ EAS confirmed 1.0.0 build 2 for c3afe9a, internal preview. Final synthetic Edge 
 
 ## 2026-12-21 16:55:13 IST · V1 Android release candidate
 Added permanent 320px Finance deck regression coverage and verified both navigation targets and keyboard returns. Synthetic browser run with 1,000 Vault items produced median unlock of 3,952 ms and filter of 67 ms across three runs. OnePlus 0.1.0 pre-upgrade tab navigation and transaction history returned successfully. No account switch or record writes.
+
+## 2026-12-21 16:59:01 IST · V1 Android release candidate
+Home, Finance, Vault, Quick Add order verified at 320, 390 and 1280 px on the revised web export. Typecheck and 128-file archive inspection passed. Build 2 retains Home, Finance, Quick Add, Vault.

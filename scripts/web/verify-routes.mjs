@@ -165,6 +165,21 @@ export async function verifyRoutes(browser, root) {
       await returnFromDirectLink("Back to Finance", "/finance");
     }
     await checkHeading("Finance");
+    const nav = ["Home", "Finance", "Vault"].map(name => page.getByRole("tab", { name: new RegExp(name) }));
+    nav.push(page.getByRole("button", { name: "Quick add transaction", exact: true }));
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      let edge = 0;
+      for (const item of nav) {
+        const box = await item.boundingBox({ timeout: 5000 });
+        assert.ok(box && box.x >= edge - 1 && box.width >= 48 && box.x + box.width <= width + 1,
+          "Expected Home, Finance, Vault, Quick Add at " + width);
+        edge = box.x + box.width;
+      }
+    }
+    await page.setViewportSize({ width: 320, height: 700 });
+    console.log("Home, Finance, Vault, Quick Add verified at three widths");
     for (const [label, route] of [["Accounts", "/finance-accounts"], ["Transaction history", "/finance-history"]]) {
       const shortcut = page.getByText(label, { exact: true });
       await shortcut.click({ timeout: 8000 });
