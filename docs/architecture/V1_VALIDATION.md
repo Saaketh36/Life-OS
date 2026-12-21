@@ -110,3 +110,7 @@ This measures the known lag of the current method on a controlled trend. These n
 The synthetic Edge suite opens two independently signed-in tabs for one synthetic user. After both dashboards load, Playwright switches the browser context offline. A dismissal in the first tab and a restore in the second must propagate without reload. The test restores connectivity in cleanup. The browser uses local storage within one browser profile and origin. This test covers already-open pages, not offline startup or cross-device delivery.
 
 The same suite signs out locally, switches to a second synthetic user in the same tab and then returns to the first user. It checks each account’s reminder history and classification rules. The server responses are fixtures. Android SQLCipher outbox behavior still needs separate device evidence.
+
+### Direct links and keyboard navigation
+
+The synthetic web suite opens a transaction by ID and reloads it. Pressing Enter on Back to history must reach transaction history. At 320px, the suite loads each of the ten Finance destinations directly and returns with Enter. It verifies named headings in the browser accessibility tree, compares title line height to font size and checks horizontal fit. The category controls must each measure at least 48 by 48 pixels. Quick Add must dismiss to Home on Escape and also via Cancel at 568 by 320. These route fixtures intentionally omit some data services. Passing navigation does not validate the individual write operations.

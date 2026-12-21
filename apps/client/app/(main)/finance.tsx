@@ -533,7 +533,7 @@ export default function Finance() {
   );
   return (
     <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
-      <AppText style={s.title}>Finance</AppText>
+      <AppText accessibilityRole="header" style={s.title}>Finance</AppText>
       {cachedAt && (
         <Card>
           <AppText>Offline copy · {new Date(cachedAt).toLocaleString("en-IN")}</AppText>

@@ -50,7 +50,7 @@ function CategoryManager() {
   }
   return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
     <ActionButton label="Back to Finance" secondary onPress={() => router.canGoBack() ? router.back() : router.replace("/finance")} />
-    <AppText style={styles.title}>Categories</AppText>
+    <AppText accessibilityRole="header" style={styles.title}>Categories</AppText>
     {error ? <Card><AppText accessibilityRole="alert" style={styles.error}>{error}</AppText><ActionButton label="Retry loading" secondary onPress={() => void refresh()} /></Card> : null}
     <Card><AppText style={styles.heading}>Add category</AppText><View style={styles.row}>
       {(["expense", "income"] as const).map(choice => <Pressable accessibilityRole="button" accessibilityState={{ selected: kind === choice }} onPress={() => setKind(choice)} key={choice} style={[styles.chip, kind === choice && styles.active]}><AppText>{choice}</AppText></Pressable>)}
@@ -72,8 +72,8 @@ function CategoryManager() {
 }
 const styles = StyleSheet.create({
   page: { maxWidth: 880, alignSelf: "center", width: "100%", padding: 20, paddingBottom: 44, gap: 14 },
-  title: { fontSize: 27, fontWeight: "700" }, heading: { fontSize: 17, fontWeight: "700" },
+  title: { fontSize: 27, lineHeight: 36, fontWeight: "700" }, heading: { fontSize: 17, fontWeight: "700" },
   muted: { color: colors.secondaryText }, error: { color: colors.error },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 8 }, chip: { padding: 10, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 8 }, chip: { minWidth: 48, minHeight: 48, justifyContent: "center", padding: 10, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated },
   active: { borderColor: colors.accent }, input: { minHeight: 48, borderColor: colors.border, borderWidth: 1, borderRadius: 12, color: colors.text, paddingHorizontal: 12 },
 });

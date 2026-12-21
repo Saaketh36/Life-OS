@@ -10,7 +10,6 @@ export async function verifyRoutes(browser, root) {
   const origin = "https://lifeos.example.test";
   const context = await browser.newContext({
     viewport: { width: 360, height: 800 },
-
   });
   try {
     // Playwright's global blocker reads navigator.serviceWorker inside
@@ -133,19 +132,42 @@ export async function verifyRoutes(browser, root) {
       await page.keyboard.press("Enter");
       await page.waitForURL(origin + destination, { timeout: 4000 });
     }
+    async function checkHeading(name) {
+      const heading = page.getByRole("heading", { name, exact: true });
+      await heading.waitFor();
+      const fits = await heading.evaluate(node => {
+        const rect = node.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        return rect.left >= 0 && rect.right <= innerWidth &&
+          node.scrollWidth <= node.clientWidth + 1 &&
+          parseFloat(style.lineHeight) >= parseFloat(style.fontSize);
+      });
+      assert.ok(fits, "Heading needs more room on " + name);
+    }
+    await checkHeading("Transaction details");
     await returnFromDirectLink("Back to history", "/finance-history");
     await page.setViewportSize({ width: 320, height: 700 });
-    for (const route of [
-      "finance-accounts", "finance-categories", "finance-classification", "finance-forecast",
-      "finance-history", "finance-goals", "finance-recurring", "finance-analytics",
-      "finance-reports", "statement-import",
-    ]) {
+    for (const [route, heading] of Object.entries({
+      "finance-accounts": "Accounts", "finance-categories": "Categories",
+      "finance-classification": "Expense classification", "finance-forecast": "Seven-day cash flow trend",
+      "finance-history": "Transaction history", "finance-goals": "Savings goals",
+      "finance-recurring": "Recurring transactions", "finance-analytics": "Finance insights",
+      "finance-reports": "Financial reports", "statement-import": "Import statement",
+    })) {
       await page.goto(origin + "/" + route);
-      console.log("Checking return from", route);
+      await checkHeading(heading);
+      if (route === "finance-categories") {
+        for (const name of ["expense", "income"]) {
+          const box = await page.getByRole("button", { name, exact: true }).boundingBox();
+          assert.ok(box && box.width >= 48 && box.height >= 48 && box.x >= 0 && box.x + box.width <= 320);
+        }
+      }
       await returnFromDirectLink("Back to Finance", "/finance");
     }
+    await checkHeading("Finance");
     await page.goto(origin + "/quick-add");
     await page.getByRole("dialog").getByRole("button", { name: "Add expense" }).waitFor();
+    await checkHeading("Quick Add");
     await page.keyboard.press("Escape");
     await page.waitForURL(origin + "/home", { timeout: 4000 });
     await page.setViewportSize({ width: 568, height: 320 });

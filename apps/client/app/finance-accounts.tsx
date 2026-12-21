@@ -41,7 +41,7 @@ function AccountManager() {
   }
   return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
     <ActionButton label="Back to Finance" secondary onPress={() => router.canGoBack() ? router.back() : router.replace("/finance")} />
-    <AppText style={styles.title}>Accounts</AppText>
+    <AppText accessibilityRole="header" style={styles.title}>Accounts</AppText>
     {error ? <Card><AppText accessibilityRole="alert" style={styles.error}>{error}</AppText><ActionButton label="Retry loading" secondary onPress={() => void refresh()} /></Card> : null}
     {loading ? <ActivityIndicator color={colors.accent} /> : accounts?.length === 0 ? <Card><AppText>No accounts yet. Create one in Finance.</AppText></Card>
       : accounts?.map(account => <Pressable accessibilityRole="button" key={account.id} onPress={() => {
@@ -65,7 +65,7 @@ function AccountManager() {
 }
 const styles = StyleSheet.create({
   page: { maxWidth: 880, alignSelf: "center", width: "100%", padding: 20, paddingBottom: 44, gap: 14 },
-  title: { fontSize: 27, fontWeight: "700" }, heading: { fontSize: 17, fontWeight: "700" },
+  title: { fontSize: 27, lineHeight: 36, fontWeight: "700" }, heading: { fontSize: 17, fontWeight: "700" },
   muted: { color: colors.secondaryText }, error: { color: colors.error },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 },
   input: { minHeight: 48, borderColor: colors.border, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, color: colors.text },

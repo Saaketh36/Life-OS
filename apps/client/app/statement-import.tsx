@@ -524,6 +524,7 @@ function StatementImport() {
 
   if (restoring || storageFailed) return <View style={styles.page}>
     <ActionButton secondary label="Back to Finance" onPress={() => router.canGoBack() ? router.back() : router.replace("/finance")} />
+    <AppText accessibilityRole="header" style={styles.title}>Import statement</AppText>
     {restoring ? <AppText>Checking for unfinished imports…</AppText> : <>
       <AppText accessibilityRole="alert">LifeOS could not read the previous request on this device. Imports are paused to prevent duplicates.</AppText>
       <ActionButton label="Check again" onPress={() => setAttempt(value => value + 1)} />
@@ -537,7 +538,7 @@ function StatementImport() {
   return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
     <StatementPdfWorker ref={pdfWorker} />
     <ActionButton secondary label="Back to Finance" onPress={() => router.canGoBack() ? router.back() : router.replace("/finance")} />
-    <AppText style={styles.title}>Import statement</AppText>
+    <AppText accessibilityRole="header" style={styles.title}>Import statement</AppText>
     <AppText style={styles.muted}>CSV, XLSX, and supported selectable-text PDFs are read on this device. Only reviewed transactions are sent to Finance.</AppText>
 
     {pendingMessage ? <Card><AppText accessibilityRole="alert" style={styles.warning}>{pendingMessage}</AppText>
@@ -749,7 +750,7 @@ function hex(bytes: Uint8Array) { return Array.from(bytes, value => value.toStri
 
 const styles = StyleSheet.create({
   page: { width: "100%", maxWidth: 980, alignSelf: "center", padding: 20, paddingBottom: 48, gap: 14 },
-  title: { fontSize: 28, fontWeight: "700" }, section: { fontSize: 18, fontWeight: "600" }, muted: { color: colors.secondaryText },
+  title: { fontSize: 28, lineHeight: 36, fontWeight: "700" }, section: { fontSize: 18, fontWeight: "600" }, muted: { color: colors.secondaryText },
   error: { color: colors.error }, warning: { color: colors.warning }, good: { color: colors.success },
   input: { minHeight: 48, borderWidth: 1, borderRadius: 12, borderColor: colors.border, color: colors.text, paddingHorizontal: 12 },
   short: { flex: 1, minWidth: 175 }, amount: { flex: 1, minWidth: 140 },

@@ -102,7 +102,7 @@ function TransactionDetails({ id }: { id: string }) {
   }
   return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
     <ActionButton label="Back to history" secondary onPress={() => router.canGoBack() ? router.back() : router.replace("/finance-history")} />
-    <AppText style={styles.title}>Transaction details</AppText>
+    <AppText accessibilityRole="header" style={styles.title}>Transaction details</AppText>
     {message ? <Card><AppText accessibilityRole="alert" style={styles.error}>{message}</AppText><ActionButton label="Reload" secondary onPress={() => void refresh()} /></Card> : null}
     {loading ? <ActivityIndicator accessibilityLabel="Loading transaction" color={colors.accent} /> : null}
     {item ? <><Card><AppText style={styles.heading}>{item.note || item.kind}</AppText>
@@ -142,7 +142,7 @@ function TransactionDetails({ id }: { id: string }) {
 function Choice({label,selected,onPress}:{label:string;selected:boolean;onPress:()=>void}){return <Pressable accessibilityRole="button" accessibilityState={{selected}} onPress={onPress} style={[styles.tag,selected&&styles.tagActive]}><AppText>{label}</AppText></Pressable>}
 const styles = StyleSheet.create({
   page: { maxWidth: 800, width: "100%", alignSelf: "center", padding: 20, paddingBottom: 44, gap: 14 },
-  title: { fontSize: 27, fontWeight: "700" }, heading: { fontSize: 18, fontWeight: "700" },
+  title: { fontSize: 27, lineHeight: 36, fontWeight: "700" }, heading: { fontSize: 18, fontWeight: "700" },
   amount: { fontSize: 30, fontWeight: "700", color: colors.text }, muted: { color: colors.secondaryText }, error: { color: colors.error },
   form: { gap: 10 }, input: { minHeight: 48, borderColor: colors.border, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, color: colors.text },
   audit: { paddingVertical: 8, borderBottomColor: colors.border, borderBottomWidth: 1 },

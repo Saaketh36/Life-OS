@@ -112,7 +112,7 @@ function FinanceHistory() {
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
       <ActionButton secondary label="Back to Finance" onPress={() => router.canGoBack() ? router.back() : router.replace("/finance")} />
-      <AppText style={styles.title}>Transaction history</AppText>
+      <AppText accessibilityRole="header" style={styles.title}>Transaction history</AppText>
       <Card>
         <AppText>Search notes</AppText>
         <TextInput
@@ -337,7 +337,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 }
 const styles = StyleSheet.create({
   page: { maxWidth: 980, alignSelf: "center", width: "100%", padding: 20, paddingBottom: 44, gap: 14 },
-  title: { fontSize: 27, fontWeight: "700" },
+  title: { fontSize: 27, lineHeight: 36, fontWeight: "700" },
   input: {
     minHeight: 48,
     borderWidth: 1,

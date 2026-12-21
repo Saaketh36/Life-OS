@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 13:34:00 IST
+Last updated 2026-12-21 13:37:29 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Review Finance page headings and narrow-screen controls
+**Current task** · Web navigation and accessibility checks complete. Android and real-world acceptance remain open
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 13:37:29 IST · 13 page headings exposed with sufficient line height and horizontal fit. Category controls met 48px at 320px. Improved Vault title spacing. TypeScript, 233 client tests, two export guards and the seven-screen virtual reader run passed. Separately configured local web export passed all 17 signed-out routes and four recovery widths. No deployment or device access.
+
+- 2026-12-21 13:36:13 IST · At 320px the ten Finance destinations, Finance landing screen and Quick Add exposed readable heading roles. The transaction title passed at 360px. Category type targets met 48px. No change to Android acceptance.
 
 - 2026-12-21 13:34:00 IST · Reproduced a stranded transaction deep link. Keyboard return now passes on the transaction and ten Finance pages. Quick Add returns to Home via Escape and Cancel on direct entry, including short landscape Cancel. The harness limits its service worker stub to the parent origin so the sandboxed statement iframe remains isolated. TypeScript, 233 tests and synthetic Edge reader suite passed.
 

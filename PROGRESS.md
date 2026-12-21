@@ -1267,3 +1267,7 @@ Reproduced stale reminder history across open Edge tabs. The focused dashboard n
 ## 2026-12-21 13:34:00 IST · Fix Finance deep-link returns and add Quick Add cancellation
 
 Reproduced a stranded transaction deep link. Keyboard return now passes on the transaction and ten Finance pages. Quick Add returns to Home via Escape and Cancel on direct entry, including short landscape Cancel. The harness limits its service worker stub to the parent origin so the sandboxed statement iframe remains isolated. TypeScript, 233 tests and synthetic Edge reader suite passed.
+
+## 2026-12-21 13:37:29 IST · Improve Finance headings and verify narrow-screen accessibility
+
+13 page headings exposed with sufficient line height and horizontal fit. Category controls met 48px at 320px. Improved Vault title spacing. TypeScript, 233 client tests, two export guards and the seven-screen virtual reader run passed. Separately configured local web export passed all 17 signed-out routes and four recovery widths. No deployment or device access.
