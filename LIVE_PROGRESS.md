@@ -1,32 +1,34 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 09:29:29 IST
+Last updated 2026-12-21 09:34:27 IST
 
-**Phase** · Statement import rehearsal and V1 release checks
+**Phase** · V1 release verification
 
-**Current task** · Await hosted test account and Android build decisions
+**Current task** · Verify final Android release candidate 3f5fc3cd and continue local release testing
 
-**Status** · Production 001–012 verified. Authenticated import acceptance pending.
+**Status** · Production 001–012 verified. Authenticated import API accepted. Device checks remain.
 
 ## Phase checklist
 
 Checks require full acceptance. Partial implementations stay open.
 
-- [ ] Advanced Finance — local SQL passed, configured checks pending
+- [ ] Advanced Finance — hosted report and balance checks passed, broader acceptance pending
 - [ ] Expense classification — mode selection and touch targets passed, accuracy acceptance pending
 - [ ] Seven-day forecast — incomplete histories passed in Edge and on OnePlus, accuracy acceptance pending
 - [ ] Digital Vault — PDF, JPEG, note sync, biometric unlock and cleanup passed. Synthetic recovery passed. Device recovery open
-- [ ] Statement Import — device PDF, XLSX and CSV mapping passed, 012 deployed, authenticated import pending
+- [x] Statement Import — device PDF, XLSX and CSV mapping, production 012, authenticated API import, replay and rollback passed
 - [ ] Reminders and insights — in-app Finance checks passed, delivery pending
 - [ ] Unified dashboard — synthetic and device smoke checks passed, acceptance pending
 - [ ] Offline sync — OnePlus restart and single posting passed, owner isolation pending
 - [ ] UI refinement — Quick Add keyboard and touch targets passed, screen reader and large text pending
 - [ ] Security, performance and regression — physical checks pending
 - [ ] V1 release readiness — acceptance incomplete
-- [ ] Free web hosting — verification and approval pending
+- [ ] Web publication deferred by owner until after V1
 - [ ] Android release — preview installed, acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 09:34:27 IST · Temporary authenticated account passed import, duplicate replay, history, reports, dashboard, rollback and rollback replay. Account and test rows removed. Hosted fingerprint verified.
 
 - 2026-12-21 09:29:29 IST · Android archive rechecked after Quick Add fix. 125 files matched, 2475998 bytes. Native prebuild passed. No Expo build consumed.
 
@@ -97,13 +99,13 @@ Checks require full acceptance. Partial implementations stay open.
 
 - Verify recovery and account isolation under controlled conditions.
 - Check the revised Vault Cancel action with a disposable test item only.
-- Use an authorized disposable owner for hosted import, duplicate replay and rollback checks.
+- Verify final APK package, signature compatibility and device update.
 
 ## Blockers
 
 - Preview ba6ea2a8 installed and verified. The Quick Add route fix landed after this preview.
 - Recovery, hosted interruption, owner isolation and final accessibility checks remain open.
-- Project linked and preflight passed. Configured signed-in application checks remain open.
+- Authenticated import RPCs passed on the hosted project. Final device UI verification remains open.
 
 ## Owner actions
 

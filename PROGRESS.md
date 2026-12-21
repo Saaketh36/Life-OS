@@ -1201,3 +1201,9 @@ Owner approved the quiet window and migration 012 only. Verified the linked proj
 Edge disposable Vault test passed confirmation gating, rotation, old passphrase rejection, replacement passphrase unlock, recovery key unlock, exact Unicode note export and mock cleanup. No personal unlock credentials used.
 
 2026-12-21 09:29:29 IST · Reviewed the current Android preview inputs with EAS build:inspect and Test-LifeOSBuildArchive. All 125 files match. Native package, backup rules, Vault KDF and SQLCipher configuration passed prebuild. Expo reported 8 of 15 free Android builds consumed before these local checks.
+
+## 2026-12-21 09:34:27 IST · Authenticated production import acceptance
+The owner authorized a dedicated temporary account. Signed in through Supabase Auth using an isolated test identity. Created a synthetic bank account and expense category. Imported one verified CSV-format debit of 200 minor units against an opening balance of 80,000. Confirm replay returned the same operation. History listed one batch. Detail, dashboard and analytics reported the committed state and balance of 79,800. Rollback voided one transaction, the repeated rollback returned a replay and all views reflected the original balance. These were authenticated API checks, separate from the earlier device parser tests.
+
+Cleanup verified the generated ID, synthetic email and test marker, removed only the fixture's records and deleted the Auth identity. Checked scoped Finance, import, profile, preference and private owner state tables for leftovers. No fixture rows remained. The read-only postflight matched the original protected fingerprint. No owner credentials were used.
+Owner approved one final free Android build. Expo accepted 3f5fc3cd from 9f312f9, after archive verification. Keep web local until V1 is finished.
