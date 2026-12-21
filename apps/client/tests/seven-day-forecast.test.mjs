@@ -123,3 +123,23 @@ test("isolated spikes have limited influence without losing their historical ran
     }
   }
 });
+
+test("56-day estimates require independent coverage in both halves and weight recent history", () => {
+  const recent = history();
+  const older = recent.map(row => ({ ...row,
+    occurred_at: new Date(Date.parse(row.occurred_at) - 28 * 86400000).toISOString(),
+    amount_minor: row.kind === "expense" ? "18000" : row.amount_minor }));
+  const run = (transactions, historyDays = 56, completeHistory = true) => calculateSevenDayForecast({
+    transactions, actualBalanceMinor: "200000", timezone: "Asia/Kolkata", asOf, historyDays, completeHistory });
+  const extended = run([...older, ...recent]);
+  assert.equal(extended.coverage_days, 56);
+  assert.equal(extended.history_start, "2026-10-01");
+  assert.equal(extended.transactions_used, 112);
+  assert.equal(extended.previous_week_net_minor, "-49000");
+  assert.equal(extended.days[0].expected_net_minor, "-9000");
+  assert.equal(extended.days[6].projected_balance_minor, "137000");
+  assert.deepEqual(run([...older.slice(0,12), ...recent]), run(recent, 28));
+  assert.equal(run([...older, ...recent.slice(0,12)]).days.length, 0);
+  assert.equal(run([...older, ...recent], 56, false).days.length, 0);
+  assert.deepEqual(run([...older, ...recent], 28), run(recent, 28));
+});

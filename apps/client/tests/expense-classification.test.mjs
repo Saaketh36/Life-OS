@@ -146,3 +146,23 @@ test("local examples require agreement, active labels and explicit confirmation"
     categories: categories.map(c => ({...c, archived: c.id === "food"})),
   }).categoryId, null);
 });
+
+test("two-word fallback respects conflicts, complete words, distinct examples and confirmation", () => {
+  const labeledExamples = [
+    ["north market red", "food"], ["north market blue", "food"],
+    ["north train", "travel"], ["market train", "travel"],
+    ["north ticket", "travel"], ["market ticket", "travel"],
+    ["north food", "food"], ["market food", "food"],
+  ].map(([description, categoryId]) => ({description, categoryId}));
+  const classify = (description, examples = labeledExamples) =>
+    suggestExpenseCategory({description, labeledExamples: examples, categories});
+  const match = classify("North Market yellow");
+  assert.equal(match.source, "description_prefix");
+  assert.equal(match.categoryId, "food");
+  assert.equal(match.requiresConfirmation, true);
+  assert.notEqual(classify("North markets yellow").source, "description_prefix");
+  assert.notEqual(classify("North Market yellow", [labeledExamples[0], ...labeledExamples.slice(0,1),
+    ...labeledExamples.slice(2)]).source, "description_prefix");
+  assert.notEqual(classify("North Market yellow", [...labeledExamples,
+    {description: "north market green", categoryId:"travel"}]).source, "description_prefix");
+});

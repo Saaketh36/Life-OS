@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 14:03:13 IST
+Last updated 2026-12-21 15:16:41 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Browser and bundle checks passed. Personal history and physical Android acceptance pending
+**Current task** · Evaluate frozen Finance candidate on April through June 2017 and run full regression
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 15:16:41 IST · OnePlus 3f5fc3cd showed in-app reminders and hid details with balances hidden. Restored original state and launcher. TalkBack focused the locked Vault, but item order and speech remain unverified. Restored accessibility settings. New models blend four and eight weeks only if both halves qualify. Prefix fallback needs multiple distinct examples and one category. 27 focused tests, TypeScript and synthetic export passed. Public development set only so far.
+
+- 2026-12-21 15:07:37 IST · ADB confirmed connected, unlocked OnePlus 13R with LifeOS installed. Keep active user session intact.
 
 - 2026-12-21 14:03:13 IST · Android Hermes compilation and configured web export passed. Account recovery round trip passed at four widths. All 17 protected web routes showed sign-in without external requests. No device access, cloud build, publication or personal record edits.
 

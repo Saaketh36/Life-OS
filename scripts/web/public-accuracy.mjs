@@ -13,11 +13,12 @@ const { chromium } = tools(process.env.LIFEOS_BROWSER_TOOLS)("playwright-core");
 const { build } = tools(process.env.LIFEOS_A11Y_TOOLS)("esbuild");
 const papa = tools(client)("papaparse");
 const period = Number(process.argv[3] ?? 10);
-assert.ok([10,11,12,201609,201610].includes(period), "Unknown benchmark period");
-const year = period > 12 ? 2016 : 2014;
+assert.ok([10,11,12,201609,201610,201704,201705,201706].includes(period), "Unknown benchmark period");
+const year = period > 12 ? Math.floor(period / 100) : 2014;
 const month = period % 100;
 const baseline = process.argv[4] === "--baseline";
-assert.ok(!process.argv[4] || baseline);
+const prior = process.argv[4] === "--previous";
+assert.ok(!process.argv[4] || baseline || prior);
 const cutoff = Date.UTC(year, month - 1, 1);
 const agencies = new Map();
 
@@ -46,6 +47,17 @@ function readPublicFile(path, digest, expectedMonth) {
 }
 if (year === 2014) {
   readPublicFile(process.argv[2], "feaf85fc7ce5b655b425a7706ddd97fcaf428cc0614bc9346964d2dba36a1c32");
+} else if (year === 2017) {
+  const hashes = {
+    january: "2f4aa5571499c085873382364637382a5d1a1308a57aa2d0667eb26193430217",
+    febuary: "7ee5f43f1a9bd14f19c947c384289e4d831bf2b7c640a202f3eb8fd92b408beb",
+    march: "b87a875fdde3b52bc3935af2f32a1fe2be2963e4f9ac0e33da5058c9d9f6aa81",
+    april: "73b0c8c80e2c5a4561831ad4aabbe3e52406623ec569dcaf0716c0b462876014",
+    may: "df1fd63a3d0ce1a454368e732ac95e22b3c1bd4a54e1fe4c9f7a2f6ec86f3d2b",
+    june: "a2789f086d4633039e5caa2bb7a37e981b8aa265ad70d05df525a20e13244869",
+  };
+  Object.entries(hashes).slice(0, month).forEach(([name, digest], i) =>
+    readPublicFile(resolve(process.argv[2], "fiscal-year-2017-" + name + "-pcard.txt"), digest, i + 1));
 } else {
   // The published November file duplicates October. Stop at the last consecutive month.
   const hashes = {
@@ -63,9 +75,9 @@ const groups = [...agencies.values()].filter(rows => {
 });
 assert.ok(groups.length);
 // Compare with the previously shipped domain code on the identical rows.
-const previous = "c279e1fbf8864c8962ce13ca31e961d87b36b9e0";
+const previous = prior ? "5ecdc168b088e08c305e7058452777a082c0c0ac" : "c279e1fbf8864c8962ce13ca31e961d87b36b9e0";
 const bundle = await build({
-  plugins: baseline ? [{
+  plugins: (baseline || prior) ? [{
     name: "previous-finance-models",
     setup(builder) {
       builder.onLoad({ filter: /[\\/](expenseClassification|sevenDayForecast)\.ts$/ }, ({ path }) => {
@@ -91,13 +103,13 @@ try {
   const context = await browser.newContext({ offline: true, serviceWorkers: "block" });
   const page = await context.newPage();
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  const results = await page.evaluate(({ groups, cutoff }) => {
+  const results = await page.evaluate(({ groups, cutoff, baseline, prior }) => {
     const { suggestExpenseCategory: suggest, normalizeExpenseText: normalize,
       parseExpenseClassifierProfile: parse, calculateSevenDayForecast: predict } = window.life;
     const score = () => ({ total: 0, suggested: 0, correct: 0 });
     const metrics = { agencies: groups.length, hybrid: score(), withoutMappings: score(),
       unseenVendor: score(), majorityCorrect: 0, missingLabelOrVendor: 0,
-      forecast: { weeks: 0, withheld: 0, spend: 0, absoluteError: 0, priorWeekError: 0, dailyError: 0 } };
+      prefix: score(), forecast: { extended: 0, weeks: 0, withheld: 0, spend: 0, absoluteError: 0, priorWeekError: 0, dailyError: 0 } };
     const record = (counter, prediction, actual) => {
       counter.total++;
       if (!prediction.requiresConfirmation) throw Error("Confirmation bypassed");
@@ -138,6 +150,7 @@ try {
         }
         const [hybrid, model] = cache.get(vendor);
         record(metrics.hybrid, hybrid, label);
+        if (hybrid.source === "description_prefix") record(metrics.prefix, hybrid, label);
         record(metrics.withoutMappings, model, label);
         if (!vendors.has(normalize(vendor))) record(metrics.unseenVendor, hybrid, label);
         if (majority === label) metrics.majorityCorrect++;
@@ -147,15 +160,18 @@ try {
         .reduce((total, r) => total + r.cents, 0);
       for (let start = 0; start < 28; start += 7) {
         const origin = start - 1;
-        const transactions = rows.filter(r => r.day >= origin - 28 && r.day < origin)
+        const extended = !baseline && !prior && rows.filter(r => r.day >= origin - 56 && r.day < origin).length <= 2000;
+        const historyDays = extended ? 56 : 28;
+        const transactions = rows.filter(r => r.day >= origin - historyDays && r.day < origin)
           .map(r => ({ kind: "expense", status: "posted", amount_minor: String(r.cents),
             occurred_at: date(r.day).toISOString() }));
-        const result = predict({ transactions, actualBalanceMinor: "0", timezone: "America/Chicago",
+        const result = predict({ transactions, historyDays, actualBalanceMinor: "0", timezone: "America/Chicago",
           asOf: date(origin), completeHistory: transactions.length <= 2000 });
         if (result.status !== "available") { f.withheld++; continue; }
         if (result.days.length !== 7) throw Error("Unexpected horizon");
         const actual = sum(start, start + 7);
         f.weeks++;
+        if (result.coverage_days === 56) f.extended++;
         f.spend += actual;
         f.absoluteError += Math.abs(actual + Number(result.days[6].projected_balance_minor));
         f.priorWeekError += Math.abs(actual - sum(origin - 7, origin));
@@ -166,7 +182,7 @@ try {
       }
     }
     return metrics;
-  }, { groups, cutoff });
+  }, { groups, cutoff, baseline, prior });
   assert.equal(results.forecast.weeks + results.forecast.withheld, groups.length * 4);
   assert.ok(results.forecast.spend > 0 && results.hybrid.total > 0);
   const pct = (n, d) => d ? Number((100 * n / d).toFixed(2)) : null;
@@ -178,7 +194,7 @@ try {
   f.weeklyWapePct = pct(f.absoluteError, f.spend);
   f.baselineWapePct = pct(f.priorWeekError, f.spend);
   f.errorReductionPct = pct(f.priorWeekError - f.absoluteError, f.priorWeekError);
-  console.log(JSON.stringify({ year, month, baseline, ...results }));
+  console.log(JSON.stringify({ year, month, baseline, prior, ...results }));
 } finally {
   await browser.close();
 }

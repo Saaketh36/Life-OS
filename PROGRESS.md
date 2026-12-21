@@ -1291,3 +1291,7 @@ The unchanged 9bfb3b0 models improved public holdout coverage and precision, wit
 ## 2026-12-21 14:03:13 IST · Record final web and local Android checks for revised Finance models
 
 Android Hermes compilation and configured web export passed. Account recovery round trip passed at four widths. All 17 protected web routes showed sign-in without external requests. No device access, cloud build, publication or personal record edits.
+
+## 2026-12-21 15:16:41 IST · Blend qualified forecast windows and extend reviewed category suggestions
+
+OnePlus 3f5fc3cd showed in-app reminders and hid details with balances hidden. Restored original state and launcher. TalkBack focused the locked Vault, but item order and speech remain unverified. Restored accessibility settings. New models blend four and eight weeks only if both halves qualify. Prefix fallback needs multiple distinct examples and one category. 27 focused tests, TypeScript and synthetic export passed. Public development set only so far.

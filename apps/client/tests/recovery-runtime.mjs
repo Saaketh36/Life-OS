@@ -180,8 +180,18 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
           if (forecastMode) {
             forecastFields.push(url.searchParams.get("select"));
             const start = url.searchParams.getAll("occurred_at").find(v => v.startsWith("gte."));
-            const first = Date.parse(start.slice(4));
-            const rows = Array.from({ length: 28 }, (_, day) => ({
+            const end = url.searchParams.getAll("occurred_at").find(v => v.startsWith("lt."));
+            const requested = (Date.parse(end.slice(3)) - Date.parse(start.slice(4))) / 86400000;
+            assert.ok(requested === 28 || requested === 56);
+            if (forecastMode === "cap" && requested === 56) {
+              return r.fulfill({ json: [], headers: {
+                "access-control-allow-origin": origin, "access-control-expose-headers": "content-range",
+                "content-range": "*/2001",
+              } });
+            }
+            const length = forecastMode === "extended" ? 56 : 28;
+            const first = Date.parse(end.slice(3)) - length * 86400000;
+            const rows = Array.from({ length }, (_, day) => ({
               id: "day-" + day, kind: "income", status: "posted", amount_minor: "100",
               occurred_at: new Date(first + (day + 0.5) * 86400000).toISOString(),
             }));
@@ -788,15 +798,17 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     assert.deepEqual(classificationWrites, []);
     console.log("Training example, reference match, manual confirmation gate and unknown vendor passed");
     checkingClassification = false;
-    for (const mode of ["complete", "partial", "duplicate", "sparse"]) {
+    for (const mode of ["complete", "extended", "cap", "partial", "duplicate", "sparse"]) {
       forecastMode = mode;
       await page.goto(origin + "/finance-forecast");
-      const complete = mode === "complete";
+      const complete = ["complete", "extended", "cap"].includes(mode);
       await text(complete ? "Method and coverage" : "More history needed").waitFor({ timeout: 7000 });
       assert.equal(await text("Expected net flow").count(), complete ? 7 : 0);
       assert.equal(await text("Seven-day net flow").count(), complete ? 1 : 0);
       if (complete) {
         await page.getByText(/75% of the median and 25% of the average/).waitFor();
+        const extended = page.getByText(/full eight weeks each contribute half/);
+        assert.equal(await extended.count(), mode === "extended" ? 1 : 0);
         await text("Previous 7 complete days").waitFor();
         await text("Next 7 days · estimate").waitFor();
         await page.getByText(/Estimates can lag sudden changes/).waitFor();

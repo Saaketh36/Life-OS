@@ -5,7 +5,7 @@ export type LabeledExpense = { description: string; categoryId: string };
 export type Classification = {
   categoryId: string;
   categoryName: string;
-  source: "merchant_mapping" | "keyword_rule" | "local_naive_bayes" | "training_example" | "reference_pattern";
+  source: "merchant_mapping" | "keyword_rule" | "local_naive_bayes" | "training_example" | "reference_pattern" | "description_prefix";
   confidence: number | null;
   explanation: string;
   requiresConfirmation: true;
@@ -100,6 +100,14 @@ export function suggestExpenseCategory(input: {
   const classCounts = new Map<string,number>();
   const wordCounts = new Map<string,Map<string,number>>();
   const vocabulary = new Set<string>();
+  // Match two complete leading words, never a substring or a single
+  // common word. Keep this evidence separate from explicit saved rules.
+  const parts = text.split(" ");
+  const prefix = parts.slice(0, 2).join(" ");
+  const eligiblePrefix = parts.length > 2 && tokenize(prefix).length === 2 &&
+    (prefix.match(/\p{L}/gu)?.length ?? 0) >= 6 && parts.slice(0, 2).every(part => /\p{L}/u.test(part));
+  const prefixExamples = new Set<string>();
+  const prefixLabels = new Set<string>();
   const exact = new Set<string>();
   const pattern = referencePattern(text);
   const variants = new Set<string>();
@@ -108,6 +116,10 @@ export function suggestExpenseCategory(input: {
   for (const example of examples) {
     const words=tokenize(example.description);if(!words.length)continue;
     const normalized = normalizeExpenseText(example.description);
+    if (eligiblePrefix && (normalized === prefix || normalized.startsWith(prefix + " "))) {
+      prefixExamples.add(normalized);
+      prefixLabels.add(example.categoryId);
+    }
     if (pattern && normalized.replace(/\p{Nd}{3,}/gu, "#") === pattern) {
       variants.add(normalized);
       variantLabels.add(example.categoryId);
@@ -153,7 +165,15 @@ export function suggestExpenseCategory(input: {
   const totalWeight=weights.reduce((sum,value)=>sum+value,0);
   const confidence=weights[0]/totalWeight;
   const margin=confidence-(weights[1]/totalWeight);
-  if(confidence<0.65||margin<0.15)return ambiguous("Expense text is not clear enough to suggest a category.");
+  if (confidence < 0.65 || margin < 0.15) {
+    if (prefixExamples.size >= 2 && prefixLabels.size === 1) {
+      const category = live.get([...prefixLabels][0])!;
+      return { categoryId: category.id, categoryName: category.name, source: "description_prefix",
+        confidence: null, explanation: "The first two words match multiple saved examples in one category. Check the rest of the description.",
+        requiresConfirmation: true };
+    }
+    return ambiguous("Expense text is not clear enough to suggest a category.");
+  }
   const category=live.get(scores[0].categoryId)!;
   return {categoryId:category.id,categoryName:category.name,source:"local_naive_bayes",confidence,explanation:"Suggested from locally labeled expense descriptions. Review before saving.",requiresConfirmation:true};
 }
