@@ -523,7 +523,7 @@ function StatementImport() {
   }
 
   if (restoring || storageFailed) return <View style={styles.page}>
-    <ActionButton secondary label="Back to Finance" onPress={() => router.back()} />
+    <ActionButton secondary label="Back to Finance" onPress={() => router.canGoBack() ? router.back() : router.replace("/finance")} />
     {restoring ? <AppText>Checking for unfinished imports…</AppText> : <>
       <AppText accessibilityRole="alert">LifeOS could not read the previous request on this device. Imports are paused to prevent duplicates.</AppText>
       <ActionButton label="Check again" onPress={() => setAttempt(value => value + 1)} />
@@ -536,7 +536,7 @@ function StatementImport() {
 
   return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
     <StatementPdfWorker ref={pdfWorker} />
-    <ActionButton secondary label="Back to Finance" onPress={() => router.back()} />
+    <ActionButton secondary label="Back to Finance" onPress={() => router.canGoBack() ? router.back() : router.replace("/finance")} />
     <AppText style={styles.title}>Import statement</AppText>
     <AppText style={styles.muted}>CSV, XLSX, and supported selectable-text PDFs are read on this device. Only reviewed transactions are sent to Finance.</AppText>
 

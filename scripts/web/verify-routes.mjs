@@ -10,9 +10,17 @@ export async function verifyRoutes(browser, root) {
   const origin = "https://lifeos.example.test";
   const context = await browser.newContext({
     viewport: { width: 360, height: 800 },
-    serviceWorkers: "block",
+
   });
   try {
+    // Playwright's global blocker reads navigator.serviceWorker inside
+    // the opaque PDF parser frame. Restrict the stub to the app origin.
+    await context.addInitScript(appOrigin => {
+      if (self.origin !== appOrigin || !("serviceWorker" in navigator)) return;
+      Object.defineProperty(navigator.serviceWorker, "register", {
+        value: () => Promise.reject(new Error("Service workers disabled in isolated tests")),
+      });
+    }, origin);
     const page = await context.newPage();
     page.setDefaultTimeout(12000);
     const transaction = "80000000-0000-4000-8000-000000000008";
@@ -20,7 +28,7 @@ export async function verifyRoutes(browser, root) {
     const errors = [],
       requests = [],
       exchanges = [];
-    page.on("pageerror", () => errors.push("page error"));
+    page.on("pageerror", error => errors.push([new URL(page.url()).pathname, error.name, error.message.slice(0,120)]));
     await context.route("**/*", async (route) => {
       const request = route.request(),
         url = new URL(request.url());
@@ -116,7 +124,36 @@ export async function verifyRoutes(browser, root) {
     assert.equal(new URL(page.url()).pathname,"/transaction/"+transaction);
     assert.ok(requestedIds.length>=2 && requestedIds.every(id=>id==="eq."+transaction));
     console.log("Authenticated dynamic URL retained its transaction ID on direct entry and reload");
+    async function returnFromDirectLink(label, destination) {
+      const control = page.getByRole("button", { name: label, exact: true });
+      await control.waitFor();
+      const box = await control.boundingBox();
+      assert.ok(box && box.height >= 48 && box.width >= 48, "Return target at " + new URL(page.url()).pathname);
+      await control.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForURL(origin + destination, { timeout: 4000 });
+    }
+    await returnFromDirectLink("Back to history", "/finance-history");
+    await page.setViewportSize({ width: 320, height: 700 });
+    for (const route of [
+      "finance-accounts", "finance-categories", "finance-classification", "finance-forecast",
+      "finance-history", "finance-goals", "finance-recurring", "finance-analytics",
+      "finance-reports", "statement-import",
+    ]) {
+      await page.goto(origin + "/" + route);
+      console.log("Checking return from", route);
+      await returnFromDirectLink("Back to Finance", "/finance");
+    }
+    await page.goto(origin + "/quick-add");
+    await page.getByRole("dialog").getByRole("button", { name: "Add expense" }).waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForURL(origin + "/home", { timeout: 4000 });
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.goto(origin + "/quick-add");
+    await page.getByRole("dialog").waitFor();
+    await returnFromDirectLink("Cancel", "/home");
     assert.deepEqual(errors, []);
+    console.log("Direct-entry keyboard return passed for transaction, ten Finance pages and Quick Add");
     console.log(
       "Recovery callback used the same origin, exchanged one PKCE code and cleared it from the URL",
     );

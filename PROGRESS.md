@@ -1263,3 +1263,7 @@ The 320px Forgot password link measured 39px high before the fix. Both recovery 
 ## 2026-12-21 12:17:42 IST · Sync web reminder history across tabs and verify account isolation
 
 Reproduced stale reminder history across open Edge tabs. The focused dashboard now reads the latest saved history on storage changes for its account. Dismiss and restore propagated offline without reload. Same-tab local sign-out and switch back kept reminder history and session classification rules isolated. Synthetic Edge reader suite, TypeScript, web export and 25 focused tests passed. No hosted accounts, publication or phone access.
+
+## 2026-12-21 13:34:00 IST · Fix Finance deep-link returns and add Quick Add cancellation
+
+Reproduced a stranded transaction deep link. Keyboard return now passes on the transaction and ten Finance pages. Quick Add returns to Home via Escape and Cancel on direct entry, including short landscape Cancel. The harness limits its service worker stub to the parent origin so the sandboxed statement iframe remains isolated. TypeScript, 233 tests and synthetic Edge reader suite passed.

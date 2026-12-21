@@ -101,7 +101,7 @@ function TransactionDetails({ id }: { id: string }) {
     finally { saving.current = false; setBusy(false); }
   }
   return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
-    <ActionButton label="Back to history" secondary onPress={() => router.back()} />
+    <ActionButton label="Back to history" secondary onPress={() => router.canGoBack() ? router.back() : router.replace("/finance-history")} />
     <AppText style={styles.title}>Transaction details</AppText>
     {message ? <Card><AppText accessibilityRole="alert" style={styles.error}>{message}</AppText><ActionButton label="Reload" secondary onPress={() => void refresh()} /></Card> : null}
     {loading ? <ActivityIndicator accessibilityLabel="Loading transaction" color={colors.accent} /> : null}

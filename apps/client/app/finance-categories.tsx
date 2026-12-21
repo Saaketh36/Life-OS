@@ -49,7 +49,7 @@ function CategoryManager() {
     } finally { setBusy(false); }
   }
   return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
-    <ActionButton label="Back to Finance" secondary onPress={() => router.back()} />
+    <ActionButton label="Back to Finance" secondary onPress={() => router.canGoBack() ? router.back() : router.replace("/finance")} />
     <AppText style={styles.title}>Categories</AppText>
     {error ? <Card><AppText accessibilityRole="alert" style={styles.error}>{error}</AppText><ActionButton label="Retry loading" secondary onPress={() => void refresh()} /></Card> : null}
     <Card><AppText style={styles.heading}>Add category</AppText><View style={styles.row}>

@@ -111,7 +111,7 @@ function FinanceHistory() {
   }
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
-      <ActionButton secondary label="Back to Finance" onPress={() => router.back()} />
+      <ActionButton secondary label="Back to Finance" onPress={() => router.canGoBack() ? router.back() : router.replace("/finance")} />
       <AppText style={styles.title}>Transaction history</AppText>
       <Card>
         <AppText>Search notes</AppText>

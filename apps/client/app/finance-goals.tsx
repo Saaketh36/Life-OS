@@ -36,7 +36,7 @@ function Goals() {
  async function contribute(){if(running.current||!selected||pending.current?.kind==="goal")return;const input={id:selected.id,amount:contribution,note};const request=pending.current??{id:op(),kind:"contribution" as const,input};pending.current=request;running.current=true;setBusy(true);setError("");
   try{await contributeGoal(request.input.id,request.input.amount,request.input.note,request.id);pending.current=null;setContribution("");setNote("");await Promise.all([refresh(),refreshHistory(request.input.id)]);}
   catch(e){if(e instanceof FinanceActionError)pending.current=null;setError(e instanceof Error?e.message:"Contribution could not be confirmed. Retry.");}finally{running.current=false;setBusy(false);}}
- return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}><ActionButton secondary label="Back to Finance" onPress={()=>router.back()}/><AppText style={s.title}>Savings goals</AppText>
+ return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}><ActionButton secondary label="Back to Finance" onPress={()=>router.canGoBack() ? router.back() : router.replace("/finance")}/><AppText style={s.title}>Savings goals</AppText>
   <AppText style={s.muted}>Contributions track allocations from money you already have. They do not create transactions or change balances.</AppText>
   {error?<Card><AppText accessibilityRole="alert" style={s.error}>{error}</AppText><ActionButton label="Reload" secondary onPress={()=>void refresh()}/></Card>:null}
   <Card><AppText style={s.heading}>{selected?"Edit goal":"Create a goal"}</AppText>

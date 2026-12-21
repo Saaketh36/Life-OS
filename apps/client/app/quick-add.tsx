@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { AppText, Card } from "@/shared/components/Primitives";
+import { ActionButton, AppText, Card } from "@/shared/components/Primitives";
 import { colors } from "@/shared/theme/tokens";
 import { AuthBoundary } from "@/features/auth/AuthBoundary";
 
@@ -13,14 +13,15 @@ function QuickAdd() {
   const [visible, setVisible] = useState(true);
   function close() {
     setVisible(false);
-    router.back();
+    if (router.canGoBack()) router.back();
+    else router.replace("/home");
   }
   return (
     <Modal transparent animationType="slide" visible={visible} onRequestClose={close}>
       <Pressable style={s.scrim} onPress={close}>
         <Pressable style={s.sheet} onPress={(e) => e.stopPropagation()}>
           <View style={s.handle} />
-          <AppText style={s.title}>Quick Add</AppText>
+          <AppText accessibilityRole="header" style={s.title}>Quick Add</AppText>
           <ScrollView>
             {[
               ["−", "Add expense"],
@@ -42,10 +43,11 @@ function QuickAdd() {
                 <Card style={s.icon}>
                   <AppText>{icon}</AppText>
                 </Card>
-                <AppText>{label}</AppText>
+                <AppText style={s.label}>{label}</AppText>
                 <AppText style={s.arrow}>→</AppText>
               </Pressable>
             ))}
+            <ActionButton secondary label="Cancel" onPress={close} />
           </ScrollView>
         </Pressable>
       </Pressable>
@@ -55,6 +57,7 @@ function QuickAdd() {
 const s = StyleSheet.create({
   scrim: { flex: 1, justifyContent: "flex-end", backgroundColor: "#0009" },
   sheet: {
+    maxHeight: "95%",
     backgroundColor: colors.elevated,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
@@ -72,5 +75,6 @@ const s = StyleSheet.create({
   title: { fontSize: 20, fontWeight: "700" },
   item: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12 },
   icon: { width: 48, alignItems: "center" },
+  label: { flexShrink: 1 },
   arrow: { marginLeft: "auto", color: colors.secondaryText },
 });

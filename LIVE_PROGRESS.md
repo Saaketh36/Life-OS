@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 12:17:42 IST
+Last updated 2026-12-21 13:34:00 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Browser account and reminder checks passed. Android-specific evidence remains open
+**Current task** · Review Finance page headings and narrow-screen controls
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 13:34:00 IST · Reproduced a stranded transaction deep link. Keyboard return now passes on the transaction and ten Finance pages. Quick Add returns to Home via Escape and Cancel on direct entry, including short landscape Cancel. The harness limits its service worker stub to the parent origin so the sandboxed statement iframe remains isolated. TypeScript, 233 tests and synthetic Edge reader suite passed.
+
+- 2026-12-21 13:29:07 IST · Started isolated browser navigation review on 7b18693. No phone changes or publication.
 
 - 2026-12-21 12:17:42 IST · Reproduced stale reminder history across open Edge tabs. The focused dashboard now reads the latest saved history on storage changes for its account. Dismiss and restore propagated offline without reload. Same-tab local sign-out and switch back kept reminder history and session classification rules isolated. Synthetic Edge reader suite, TypeScript, web export and 25 focused tests passed. No hosted accounts, publication or phone access.
 

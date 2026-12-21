@@ -23,7 +23,7 @@ function ClassificationSettings(){
  async function reset(){if(busy)return;setBusy(true);try{await resetExpenseClassifierProfile(owner);setProfile(empty());setConfirmReset(false);setError("");}catch{setError("Local settings could not be reset.");}finally{setBusy(false);}}
  const active=categories.filter(item=>item.kind==="expense"&&!item.archived_at);
  const categoryName=(id:string)=>categories.find(item=>item.id===id)?.name??"Unavailable category";
- return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}><ActionButton secondary label="Back to Finance" onPress={()=>router.back()}/><AppText style={s.title}>Expense classification</AppText>
+ return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}><ActionButton secondary label="Back to Finance" onPress={()=>router.canGoBack() ? router.back() : router.replace("/finance")}/><AppText style={s.title}>Expense classification</AppText>
   <Card><AppText style={s.heading}>Private and explainable</AppText><AppText>Suggestions combine your merchant mappings, keyword rules, and a local Naive Bayes text model trained only on examples you enter here. Nothing is sent to a model or added to a transaction automatically.</AppText><AppText style={s.muted}>Settings are stored on this device. On web they remain in this tab's session storage; they are not synchronized to your other devices.</AppText></Card>
   {error?<Card><AppText accessibilityRole="alert" style={s.error}>{error}</AppText><ActionButton secondary label="Retry" onPress={()=>void refresh()}/></Card>:null}
   {loading&&<ActivityIndicator accessibilityLabel="Loading classification settings" color={colors.accent}/>}
