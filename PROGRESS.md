@@ -1255,3 +1255,7 @@ The 320px Forgot password link measured 39px high before the fix. Both recovery 
 ## 2026-12-21 11:54:55 IST · Clarify reminder save failures and improve forecast and recovery layouts
 
 232/232 tests, TypeScript and the synthetic Edge reader pass succeeded. A simulated committed reminder change lost its response. Refresh read the saved state without a duplicate write, and reload plus re-enable preserved privacy flags. Forecast refresh removed stale figures on failure and recovered on retry. Seven large projected balances fit at 320, 360, 412 and 1280px. Password reset link, both fields and submit met the 48px minimum. No device delivery claim.
+
+## 2026-12-21 11:57:06 IST · Measure forecast lag and verify isolation from future transactions
+
+233/233 client tests passed. Across eight synthetic weeks, including current and future rows left forecasts unchanged. With daily expenses increasing by INR 1, the weekday mean overstated week-end balances by INR 129.50. See V1 validation for reproduction and limitations. Android Hermes export succeeded locally and 17 configured web routes required login. No deployment, APK build or phone interaction.

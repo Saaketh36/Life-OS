@@ -98,3 +98,9 @@ The harness compares expected text with Guidepup virtual speech and the browser 
 ### Signed-out release candidate
 
 Run `node scripts/web/check-signed-out.mjs "$out"` against a local web export with the matching public Supabase URL and publishable key in the build environment. Keep the synthetic and configured exports separate. The release guard rejects synthetic configuration. The test browser blocks external requests, opens password recovery and returns without submitting the form. It measures seven controls at 320, 360, 412 and 1280 pixels, then checks protected routes with an empty session. This check does not send a password reset email.
+
+### Forecast lag under rising expenses
+
+Run `node --experimental-strip-types --test tests/seven-day-forecast.test.mjs` from `apps/client`. The rolling test evaluates eight non-overlapping seven-day horizons. Each day has a recurring weekday expense plus ₹1 more spending per elapsed day. The four-week weekday mean looks back 17.5 days on average for the first six forecasts and 24.5 for the seventh because today is incomplete. It therefore understates daily spending by ₹18.50 on average and overstates each closing weekly balance by ₹129.50 in this scenario. Adding current or future transactions to the input must leave every result unchanged.
+
+This measures the known lag of the current method on a controlled trend. These numbers do not estimate an actual user's forecast error. Real-world acceptance still needs representative held-out transaction history.

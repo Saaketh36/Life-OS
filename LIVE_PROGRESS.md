@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 11:54:55 IST
+Last updated 2026-12-21 11:57:06 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Run final Android bundle and configured signed-out checks on the UI updates
+**Current task** · PC pass complete. Device acceptance and representative accuracy checks remain open
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 11:57:06 IST · 233/233 client tests passed. Across eight synthetic weeks, including current and future rows left forecasts unchanged. With daily expenses increasing by INR 1, the weekday mean overstated week-end balances by INR 129.50. See V1 validation for reproduction and limitations. Android Hermes export succeeded locally and 17 configured web routes required login. No deployment, APK build or phone interaction.
+
+- 2026-12-21 11:56:17 IST · Local Android Hermes export and separately configured web export passed. All 17 protected routes required login without outbound requests. Recovery navigation and touch targets passed at four widths.
 
 - 2026-12-21 11:54:55 IST · 232/232 tests, TypeScript and the synthetic Edge reader pass succeeded. A simulated committed reminder change lost its response. Refresh read the saved state without a duplicate write, and reload plus re-enable preserved privacy flags. Forecast refresh removed stale figures on failure and recovered on retry. Seven large projected balances fit at 320, 360, 412 and 1280px. Password reset link, both fields and submit met the 48px minimum. No device delivery claim.
 

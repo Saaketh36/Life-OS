@@ -69,3 +69,37 @@ test("weekday forecast reproduces a held-out weekly pattern across leap day and 
     }
   }
 });
+
+test("rolling forecasts use only prior completed days and expose lag when spending grows", () => {
+  // Weekly seasonality plus a one-rupee increase in expenses each day.
+  // For a given weekday, the four samples are 7, 14, 21 and 28 days
+  // before its projection, except day seven (today is still incomplete).
+  const date = index => new Date(Date.UTC(2026, 10, 1 + index, 12));
+  const expense = index => 10000 + 100 * index + 1200 * date(index).getUTCDay();
+  const rows = Array.from({ length: 92 }, (_, index) => ({
+    kind: "expense", status: "posted", amount_minor: String(expense(index)),
+    occurred_at: date(index).toISOString(),
+  }));
+  let totalAbsoluteError = 0;
+  let predictions = 0;
+  for (let origin = 28; origin < 84; origin += 7) {
+    const input = {actualBalanceMinor: "500000", timezone: "Asia/Kolkata",
+      asOf: date(origin), completeHistory: true};
+    const result = calculateSevenDayForecast({...input, transactions: rows.slice(origin - 28, origin)});
+    // Even if the caller supplies future rows, they must never improve this score.
+    assert.deepEqual(calculateSevenDayForecast({...input, transactions: rows}), result);
+    assert.equal(result.days.length, 7);
+    let actual = 500000;
+    for (const [index, day] of result.days.entries()) {
+      const amount = expense(origin + index + 1);
+      actual -= amount;
+      const error = Number(day.expected_net_minor) + amount;
+      assert.equal(error, index === 6 ? 2450 : 1750);
+      totalAbsoluteError += Math.abs(error);
+      predictions++;
+    }
+    assert.equal(Number(result.days.at(-1).projected_balance_minor) - actual, 12950);
+  }
+  assert.equal(predictions, 56);
+  assert.equal(totalAbsoluteError / predictions, 1850);
+});
