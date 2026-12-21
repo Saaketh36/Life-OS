@@ -82,3 +82,23 @@ test("Pages rules allow only same-route aliases", async t => {
   await writeFile(file, rules + "/home https://example.com 302\n");
   await assert.rejects(verifyExport(root, { env }), /Unexpected Pages redirects/);
 });
+
+test("Vercel output preserves bookmarks, assets and deep links without Pages metadata", async t => {
+  const { prepareVercel } = await import("./prepare-vercel.mjs");
+  const { readFile, readdir } = await import("node:fs/promises");
+  const root = await fixture(t);
+  await writeFile(join(root, "_redirects"), pagesRedirects(await readdir(root)));
+  const project = await mkdtemp(join(tmpdir(), "lifeos-vercel-test-"));
+  t.after(() => rm(project, { recursive: true, force: true }));
+  await prepareVercel(root, project, env);
+  const out = join(project, ".vercel/output");
+  const config = JSON.parse(await readFile(join(out, "config.json"), "utf8"));
+  const route = path => config.routes.find(r => !r.continue && new RegExp(r.src).test(path));
+  assert.equal(route("/vault/index.html").headers.Location, "/vault");
+  assert.equal(route("/finance/").status, 302);
+  assert.equal(route("/home").dest, "/home.html");
+  assert.equal(route("/transaction/123").dest, "/index.html");
+  assert.equal(route("/_expo/static/js/web/app.js"), undefined);
+  assert.ok(!(await readdir(join(out, "static"))).includes("_redirects"));
+  await assert.rejects(prepareVercel(root, project, env), /EEXIST/);
+});

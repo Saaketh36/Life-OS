@@ -1330,3 +1330,6 @@ Edge passed 51 signed-out URLs including real loopback redirects and recovery co
 
 ## 2026-12-21 21:34:07 IST · V1 web release
 Oracle Micro with a 50 GB boot disk is running. The private Nginx listener passed 73 file comparisons, 38 bookmark redirects, 51 signed-out Edge routes and recovery UI checks at four widths via SSH. No public HTTP or HTTPS access. Public address, TLS, hosted sign-in and email recovery remain pending. Supabase and Vault storage unchanged.
+
+## 2026-12-21 22:07:56 IST · V1 web release
+Vercel Hobby selected. Name remains LifeOS. All four export tests passed and 73 prepared asset hashes match the release ZIP. Oracle stays private. Vercel authentication, domain confirmation and live verification pending.

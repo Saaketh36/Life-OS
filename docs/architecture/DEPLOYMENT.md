@@ -84,3 +84,11 @@ The selected host is an Oracle Always Free E2.1.Micro in the home region with on
 2. Compare the archive digest on the host before extraction. Serve only the extracted web directory at `/srv/lifeos/web`. Disable the default site, check `nginx -t` and confirm the sole web listener is 127.0.0.1:8080.
 3. Forward an unused local loopback port through SSH to that listener. Run `node scripts/web/check-signed-out.mjs DIRECTORY PORT` using that local port. The default without PORT still uses a local simulation.
 4. Public release requires address approval, TLS with automatic renewal, scoped ingress, Supabase redirect review and hosted authentication checks. Keep this private configuration for rollback. No automatic publication from Git.
+
+## 2026-12-21 22:07:55 IST · LifeOS V1 on Vercel Hobby
+
+Vercel replaces Oracle as the web release target. The Oracle VM remains private pending a separate decision on cleanup. Keep the LifeOS name.
+
+Run `node scripts/web/prepare-vercel.mjs EXPORT NEW_PROJECT_DIRECTORY` with the verified public client variables. Use a fresh isolated directory outside Git, separate from the export. The generated Build Output API v3 package contains 73 static files and 41 routing rules for this release, including bookmark redirects and the transaction fallback. Compare static files against the approved archive excluding _redirects.
+
+Verify the personal Hobby scope and deployment protection before upload. Use only the generated project directory with `vercel deploy --prebuilt`. Do not upload the workspace or create an unprotected preview. Confirm the public address before production. Recheck HTTPS, bookmark routes, asset loading, Supabase redirects and account recovery on the approved host.
