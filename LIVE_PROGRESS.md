@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 10:55:52 IST
+Last updated 2026-12-21 11:54:55 IST
 
 **Phase** · V1 release verification
 
-**Current task** · PC verification complete for this checkpoint. Device and real-world acceptance remain open
+**Current task** · Run final Android bundle and configured signed-out checks on the UI updates
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 11:54:55 IST · 232/232 tests, TypeScript and the synthetic Edge reader pass succeeded. A simulated committed reminder change lost its response. Refresh read the saved state without a duplicate write, and reload plus re-enable preserved privacy flags. Forecast refresh removed stale figures on failure and recovered on retry. Seven large projected balances fit at 320, 360, 412 and 1280px. Password reset link, both fields and submit met the 48px minimum. No device delivery claim.
+
+- 2026-12-21 11:52:00 IST · Started isolated PC pass from d8ff26e. Phone and owner session remain untouched.
 
 - 2026-12-21 10:55:52 IST · The 320px Forgot password link measured 39px high before the fix. Both recovery navigation links now have 48px minimum targets. Email input can grow with text and the recovery heading has a header role. All seven controls passed at 320, 360, 412 and 1280px. All 17 signed-out routes required login. TypeScript, 232/232 client tests and local Android Hermes export passed. No APK build, phone changes or publication in this checkpoint.
 

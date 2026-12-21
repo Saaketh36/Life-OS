@@ -11,15 +11,18 @@ import { colors } from "@/shared/theme/tokens";
 export default function ForecastRoute(){return <AuthBoundary><Forecast/></AuthBoundary>}
 function Forecast(){
  const [result,setResult]=useState<SevenDayForecast|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState("");
- const refresh=useCallback(async()=>{setBusy(true);setError("");try{setResult(await loadSevenDayForecast());}catch{setResult(null);setError("Seven-day forecast is unavailable. Check your connection and retry.");}finally{setBusy(false);}},[]);
+ const refresh=useCallback(async()=>{setBusy(true);setResult(null);setError("");try{setResult(await loadSevenDayForecast());}catch{setResult(null);setError("Seven-day forecast is unavailable. Check your connection and retry.");}finally{setBusy(false);}},[]);
  useEffect(()=>{void refresh();},[refresh]);
- return <ScrollView contentContainerStyle={s.page}><ActionButton secondary label="Back to Finance" onPress={()=>router.back()}/><AppText style={s.title}>Seven-day cash flow trend</AppText>
+ return <ScrollView contentContainerStyle={s.page}><ActionButton secondary label="Back to Finance" onPress={()=>router.canGoBack() ? router.back() : router.replace("/finance")}/><AppText accessibilityRole="header" style={s.title}>Seven-day cash flow trend</AppText>
   <AppText style={s.muted}>A local statistical estimate from your previous four completed weeks. It is not a guarantee or financial advice.</AppText>
-  {busy?<ActivityIndicator color={colors.accent}/>:null}
+  {busy ? <View style={s.loading}>
+    <ActivityIndicator color={colors.accent}/>
+    <AppText accessibilityLiveRegion="polite" style={s.muted}>Checking the last four weeks…</AppText>
+  </View> : result ? <ActionButton secondary label="Refresh forecast" onPress={()=>void refresh()}/> : null}
   {error?<Card><AppText accessibilityRole="alert" style={s.error}>{error}</AppText><ActionButton label="Retry" onPress={()=>void refresh()}/></Card>:null}
-  {result?.status==="insufficient_history"?<Card><AppText style={s.heading}>More history needed</AppText><AppText>{result.message}</AppText><AppText style={s.muted}>Coverage {result.coverage_days} of 28 days · {result.transactions_used} posted income/expense entries</AppText></Card>:null}
-  {result?.status==="available"?<><Card><AppText style={s.heading}>Method and coverage</AppText><AppText>Weekday averages from {result.history_start} through {result.history_end}, grouped in {result.timezone}.</AppText><AppText style={s.muted}>{result.transactions_used} posted income/expense entries · {result.coverage_days} complete days</AppText><AppText style={s.muted}>{result.message}</AppText></Card>
-   {result.days.map(day=><Card key={day.date}><AppText style={s.heading}>{new Date(`${day.date}T12:00:00Z`).toLocaleDateString("en-IN",{timeZone:"UTC",weekday:"long",day:"numeric",month:"short"})}</AppText>
+  {result?.status==="insufficient_history"?<Card><AppText accessibilityRole="header" style={s.heading}>More history needed</AppText><AppText>{result.message}</AppText><AppText style={s.muted}>Coverage {result.coverage_days} of 28 days · {result.transactions_used} posted income/expense entries</AppText></Card>:null}
+  {result?.status==="available"?<><Card><AppText accessibilityRole="header" style={s.heading}>Method and coverage</AppText><AppText>Weekday averages from {result.history_start} through {result.history_end}, grouped in {result.timezone}.</AppText><AppText style={s.muted}>{result.transactions_used} posted income/expense entries · {result.coverage_days} complete days</AppText><AppText style={s.muted}>{result.message}</AppText></Card>
+   {result.days.map(day=><Card key={day.date}><AppText accessibilityRole="header" style={s.heading}>{new Date(`${day.date}T12:00:00Z`).toLocaleDateString("en-IN",{timeZone:"UTC",weekday:"long",day:"numeric",month:"short"})}</AppText>
     <View style={s.row}><AppText>Expected net flow</AppText><AppText style={BigInt(day.expected_net_minor)<0n?s.negative:s.positive}>{formatPaise(BigInt(day.expected_net_minor))}</AppText></View>
     <AppText style={s.muted}>Historical variability range {formatPaise(BigInt(day.lower_net_minor))} to {formatPaise(BigInt(day.upper_net_minor))}</AppText>
     <View style={s.row}><AppText>Projected total balance</AppText><AppText>{formatPaise(BigInt(day.projected_balance_minor))}</AppText></View>
@@ -28,4 +31,4 @@ function Forecast(){
   </>:null}
  </ScrollView>;
 }
-const s=StyleSheet.create({page:{maxWidth:850,width:"100%",alignSelf:"center",padding:20,paddingBottom:44,gap:12},title:{fontSize:27,fontWeight:"700"},heading:{fontWeight:"700",fontSize:18},muted:{color:colors.secondaryText},error:{color:colors.error},row:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",gap:8},negative:{color:colors.error},positive:{color:colors.success}});
+const s=StyleSheet.create({page:{maxWidth:850,width:"100%",alignSelf:"center",padding:20,paddingBottom:44,gap:12},title:{fontSize:27,lineHeight:34,fontWeight:"700"},loading:{alignItems:"center",gap:8},heading:{fontWeight:"700",fontSize:18},muted:{color:colors.secondaryText},error:{color:colors.error},row:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",alignItems:"center",gap:8},negative:{color:colors.error},positive:{color:colors.success}});

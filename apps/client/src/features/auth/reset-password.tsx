@@ -80,7 +80,7 @@ export default function ResetPassword() {
 
   return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.wrap}>
     <Link href="/login" style={s.link}>← Sign in</Link>
-    <AppText style={s.title}>Choose a new password</AppText>
+    <AppText accessibilityRole="header" style={s.title}>Choose a new password</AppText>
     <Card><TextInput value={pwd} onChangeText={setPwd} secureTextEntry accessibilityLabel="New password" autoComplete="new-password" placeholder="At least 12 characters" placeholderTextColor={colors.secondaryText} style={s.input}/>
       <TextInput value={confirm} onChangeText={setConfirm} secureTextEntry accessibilityLabel="Confirm password" autoComplete="new-password" placeholder="Confirm password" placeholderTextColor={colors.secondaryText} style={s.input}/>
       <ActionButton disabled={busy || !ready} label={busy ? "Working…" : "Save password"} onPress={update}/>
@@ -89,4 +89,4 @@ export default function ResetPassword() {
   </ScrollView>;
 }
 
-const s = StyleSheet.create({wrap:{flexGrow:1,justifyContent:"center",padding:20,gap:16,maxWidth:500,width:"100%",alignSelf:"center"},title:{fontSize:28,fontWeight:"700"},link:{color:colors.softViolet},input:{height:50,borderColor:colors.border,borderWidth:1,borderRadius:12,color:colors.text,paddingHorizontal:12,marginBottom:12}});
+const s = StyleSheet.create({wrap:{flexGrow:1,justifyContent:"center",padding:20,gap:16,maxWidth:500,width:"100%",alignSelf:"center"},title:{fontSize:28,fontWeight:"700"},link:{color:colors.softViolet,minHeight:48,lineHeight:24,paddingVertical:12},input:{minHeight:52,fontSize:16,paddingVertical:10,borderColor:colors.border,borderWidth:1,borderRadius:12,color:colors.text,paddingHorizontal:12,marginBottom:12}});

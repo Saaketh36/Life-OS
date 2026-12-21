@@ -1251,3 +1251,7 @@ All 232 tests passed including Telugu and Hindi mixed-script classification with
 ## 2026-12-21 10:55:52 IST · Enlarge account recovery targets and verify four screen widths
 
 The 320px Forgot password link measured 39px high before the fix. Both recovery navigation links now have 48px minimum targets. Email input can grow with text and the recovery heading has a header role. All seven controls passed at 320, 360, 412 and 1280px. All 17 signed-out routes required login. TypeScript, 232/232 client tests and local Android Hermes export passed. No APK build, phone changes or publication in this checkpoint.
+
+## 2026-12-21 11:54:55 IST · Clarify reminder save failures and improve forecast and recovery layouts
+
+232/232 tests, TypeScript and the synthetic Edge reader pass succeeded. A simulated committed reminder change lost its response. Refresh read the saved state without a duplicate write, and reload plus re-enable preserved privacy flags. Forecast refresh removed stale figures on failure and recovered on retry. Seven large projected balances fit at 320, 360, 412 and 1280px. Password reset link, both fields and submit met the 48px minimum. No device delivery claim.

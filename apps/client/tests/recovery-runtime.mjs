@@ -47,6 +47,10 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     const errors = [];
     let checkingClassification = false;
     let forecastMode;
+    const preferenceWrites = [];
+    const preferences = {
+      revision: 1, notifications_enabled: true, balance_hidden: false, generic_push_preview: true,
+    };
     const forecastFields = [];
     const classificationWrites = [];
     const logouts = [];
@@ -102,14 +106,20 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
         case "/rest/v1/profiles":
           return reply({ reporting_timezone: "Asia/Kolkata" });
         case "/rest/v1/user_preferences":
-          return reply({
-            revision: 1,
-            notifications_enabled: true,
-            balance_hidden: false,
-            generic_push_preview: true,
-          });
+          return reply(preferences);
+        case "/rest/v1/rpc/update_preferences": {
+          const body = req.postDataJSON();
+          preferenceWrites.push(body);
+          if (body.p_expected_revision !== preferences.revision) return reply({}, 409);
+          preferences.revision++;
+          preferences.notifications_enabled = body.p_notifications_enabled;
+          // The write committed but the caller never received the first response.
+          if (preferenceWrites.length === 1) return r.abort();
+          return reply(preferences);
+        }
         case "/rest/v1/rpc/get_finance_summary":
-          return reply({ balance_minor: "2800", income_minor: "2800", expense_minor: "0",
+          if (forecastMode === "failure") return reply({}, 400);
+          return reply({ balance_minor: forecastMode === "large" ? "98000000000000" : "2800", income_minor: "2800", expense_minor: "0",
             net_savings_minor: "2800", timezone: "Asia/Kolkata", as_of: new Date().toISOString() });
         case "/rest/v1/rpc/get_dashboard_summary": {
           periods.push(req.postDataJSON());
@@ -510,6 +520,26 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     assert.equal(await page.getByText(/Synthetic food|Synthetic travel/).count(), 0);
     console.log("Reminder target sizes, reload, restore and hidden balances passed");
 
+    await text("Show balances to see Finance reminders here.").waitFor();
+    const reminderSwitch = page.getByLabel("In-app reminders", { exact: true });
+    await reminderSwitch.click();
+    await text("Could not confirm the change. Refresh to check the saved setting.").waitFor();
+    await button("Preferences unavailable · Refresh").click();
+    await text("Finance reminders are off.").waitFor();
+    assert.equal(preferenceWrites.length, 1);
+    await page.reload();
+    await text("Finance reminders are off.").waitFor();
+    assert.equal(await text("Finance reminders").count(), 0);
+    await reminderSwitch.click();
+    await button("Dismiss reminder 2 of 2").waitFor();
+    assert.deepEqual(preferenceWrites, [false, true].map((enabled, i) => ({
+      p_expected_revision: i + 1, p_notifications_enabled: enabled,
+      p_balance_hidden: false, p_generic_push_preview: true,
+    })));
+    await button("Hide balances").click();
+    await text("Show balances to see Finance reminders here.").waitFor();
+    console.log("Lost reminder save reply reconciled without replay and preserved privacy settings");
+
     // Roll the synthetic clock back one month and wake the page twice in the
     // same event loop. Only the first wake should start a new dashboard read.
     const before = periods.length;
@@ -690,6 +720,29 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
       await text(complete ? "Method and coverage" : "More history needed").waitFor({ timeout: 7000 });
       assert.equal(await text("Expected net flow").count(), complete ? 7 : 0);
     }
+    forecastMode = "large";
+    await button("Refresh forecast").click();
+    await text("Projected total balance").first().waitFor();
+    for (const width of [320, 360, 412, 1280]) {
+      await page.setViewportSize({ width, height: 740 });
+      const rows = await text("Projected total balance").evaluateAll(labels => labels.map(label => {
+        const amount = label.nextElementSibling.getBoundingClientRect();
+        const parent = label.parentElement.getBoundingClientRect();
+        return amount.left >= parent.left - 1 && amount.right <= parent.right + 1;
+      }));
+      assert.equal(rows.length, 7);
+      assert.ok(rows.every(Boolean), "Forecast amount overflow at " + width);
+    }
+    forecastMode = "failure";
+    await button("Refresh forecast").click();
+    await button("Retry").waitFor();
+    assert.equal(await text("Projected total balance").count(), 0);
+    forecastMode = "complete";
+    await button("Retry").click();
+    await text("Method and coverage").waitFor();
+    await page.setViewportSize({ width: 320, height: 740 });
+    forecastMode = undefined;
+    console.log("Large forecast balances fit four widths and failed refresh cleared old projections");
     assert.ok(forecastFields.length >= 3);
     for (const fields of forecastFields) assert.equal(fields, "id,kind,amount_minor,occurred_at,status");
     console.log("Forecast omitted notes and withheld estimates for partial and duplicate history.");

@@ -174,6 +174,7 @@ export default function Home() {
   const [preferences, setPreferences] = useState<Awaited<ReturnType<typeof loadPreferences>> | null>(
     null,
   );
+  const [saveUnconfirmed, setSaveUnconfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [privacy, setHidden] = useState(false);
@@ -234,6 +235,7 @@ export default function Home() {
       dayChanged.current = reportingDayChanged(next.profile.reporting_timezone, started);
       setData(next);
       setPreferences(settings);
+      if (settings) setSaveUnconfirmed(false);
       setHidden((current) => current || next.profile.privacy_mode || !!settings?.balance_hidden);
       if (!settings?.notifications_enabled) return;
       void Promise.allSettled([recurringItems(), goals(), loadAccountBalances()]).then(
@@ -299,7 +301,10 @@ export default function Home() {
       setPreferences(saved);
       await refresh();
     } catch {
-      if (requestId === requestSequence.current) setPreferences(null);
+      if (requestId === requestSequence.current) {
+        setSaveUnconfirmed(true);
+        setPreferences(null);
+      }
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -477,8 +482,9 @@ export default function Home() {
           {data &&
             !error &&
             (preferences ? (
+              <Card>
               <View style={s.rowHead}>
-                <AppText style={s.muted}>{saving ? "Saving preferences…" : "In-app reminders"}</AppText>
+                <AppText style={s.section}>In-app reminders</AppText>
                 <Switch
                   accessibilityLabel="In-app reminders"
                   value={preferences.notifications_enabled}
@@ -490,13 +496,27 @@ export default function Home() {
                   onValueChange={() => void changeReminders()}
                 />
               </View>
+              <AppText accessibilityLiveRegion="polite" style={s.muted}>
+                {saving ? "Saving preferences…" : !preferences.notifications_enabled
+                  ? "Finance reminders are off."
+                  : hidden ? "Show balances to see Finance reminders here."
+                  : "Finance reminders appear here when you open the dashboard."}
+              </AppText>
+              </Card>
             ) : (
-              <ActionButton
-                secondary
-                disabled={loading}
-                label="Preferences unavailable · Refresh"
-                onPress={() => void refresh()}
-              />
+              <Card>
+                {saveUnconfirmed && (
+                  <AppText accessibilityRole="alert" style={s.error}>
+                    Could not confirm the change. Refresh to check the saved setting.
+                  </AppText>
+                )}
+                <ActionButton
+                  secondary
+                  disabled={loading || saving}
+                  label="Preferences unavailable · Refresh"
+                  onPress={() => void refresh()}
+                />
+              </Card>
             ))}
           <View style={s.rowHead}>
             <AppText style={s.section}>Budgets</AppText>

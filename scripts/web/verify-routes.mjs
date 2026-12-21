@@ -92,6 +92,15 @@ export async function verifyRoutes(browser, root) {
     assert.equal(requests[0].redirect, origin + "/reset-password");
     await page.goto(origin + "/reset-password?code=synthetic-only&return=home");
     await page.getByText("Choose a new password.", { exact: true }).waitFor();
+    for (const target of [
+      page.getByRole("link", { name: /Sign in/ }),
+      page.getByLabel("New password", { exact: true }),
+      page.getByLabel("Confirm password", { exact: true }),
+      page.getByRole("button", { name: "Save password" }),
+    ]) {
+      const box = await target.boundingBox();
+      assert.ok(box && box.height >= 48 && box.width >= 48, "Password reset target " + target);
+    }
     assert.equal(exchanges.length, 1);
     assert.equal(exchanges[0].auth_code, "synthetic-only");
     assert.equal(
