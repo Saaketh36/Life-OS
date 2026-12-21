@@ -1,7 +1,11 @@
+import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
+import ArrowDownLeft from "lucide-react-native/icons/arrow-down-left";
+import ArrowLeftRight from "lucide-react-native/icons/arrow-left-right";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { ActionButton, AppText, Card } from "@/shared/components/Primitives";
+import { ActionButton, AppText } from "@/shared/components/Primitives";
 import { colors } from "@/shared/theme/tokens";
 import { AuthBoundary } from "@/features/auth/AuthBoundary";
 
@@ -22,12 +26,12 @@ function QuickAdd() {
         <Pressable style={s.sheet} onPress={(e) => e.stopPropagation()}>
           <View style={s.handle} />
           <AppText accessibilityRole="header" style={s.title}>Quick Add</AppText>
-          <ScrollView>
+          <ScrollView contentContainerStyle={{gap: 6}}>
             {[
-              ["−", "Add expense"],
-              ["＋", "Add income"],
-              ["⇄", "Transfer money"],
-            ].map(([icon, label]) => (
+              { Icon: ArrowUpRight, label: "Add expense", tint: "#FFAD96", bg: "#402832" },
+              { Icon: ArrowDownLeft, label: "Add income", tint: colors.success, bg: "#0E3935" },
+              { Icon: ArrowLeftRight, label: "Transfer money", tint: colors.accent, bg: "#0C3551" },
+            ].map(({ Icon, label, tint, bg }) => (
               <Pressable
                 key={label}
                 accessibilityRole="button"
@@ -40,11 +44,9 @@ function QuickAdd() {
                 }
                 style={s.item}
               >
-                <Card style={s.icon}>
-                  <AppText>{icon}</AppText>
-                </Card>
+                <View style={[s.icon, {backgroundColor: bg}]}><Icon color={tint} size={25} /></View>
                 <AppText style={s.label}>{label}</AppText>
-                <AppText style={s.arrow}>→</AppText>
+                <ChevronRight color={colors.secondaryText} size={18} />
               </Pressable>
             ))}
             <ActionButton secondary label="Cancel" onPress={close} />
@@ -58,7 +60,8 @@ const s = StyleSheet.create({
   scrim: { flex: 1, justifyContent: "flex-end", backgroundColor: "#0009" },
   sheet: {
     maxHeight: "95%",
-    backgroundColor: colors.elevated,
+    backgroundColor: colors.surface,
+    width: "100%", maxWidth: 520, alignSelf: "center", borderColor: "#336282", borderWidth: 1,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
@@ -72,9 +75,8 @@ const s = StyleSheet.create({
     backgroundColor: colors.secondaryText,
     alignSelf: "center",
   },
-  title: { fontSize: 20, fontWeight: "700" },
-  item: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12 },
-  icon: { width: 48, alignItems: "center" },
-  label: { flexShrink: 1 },
-  arrow: { marginLeft: "auto", color: colors.secondaryText },
+  title: { fontSize: 26, lineHeight: 34, fontWeight: "700" },
+  item: { minHeight: 76, flexDirection: "row", alignItems: "center", gap: 12 },
+  icon: { width: 48, height: 48, borderRadius: 16, justifyContent: "center", alignItems: "center" },
+  label: { flex: 1, fontWeight: "600", fontSize: 17 },
 });

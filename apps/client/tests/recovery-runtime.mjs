@@ -495,6 +495,13 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     const phrase = "Synthetic vault phrase 123";
     const input = page.getByLabel("Vault passphrase", { exact: true });
     await checkReader?.(page, "setup", ["Vault passphrase", "Confirm Vault passphrase", "Create encrypted Vault"]);
+    const setupSize = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: 800 });
+    for (const label of ["Backup passphrase", "Backup recovery key"]) {
+      const box = await button(label).boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= 320 && box.height >= 48, label);
+    }
+    await page.setViewportSize(setupSize);
     await input.fill(phrase);
     await page.getByLabel("Confirm Vault passphrase", { exact: true }).fill(phrase);
     await button("Create encrypted Vault").click();
@@ -702,6 +709,7 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     const merchant = page.getByLabel("Merchant mapping", { exact: true });
     const reset = button("Reset this device's classification settings");
     const remove = button("Remove Merchant mappings Local Rail");
+    await text("On this device").waitFor();
     await checkReader?.(page, "classification", ["Merchant mapping", "keyword", "Training example"]);
     await page.getByText(/at least 6 usable training examples/).waitFor();
     await merchant.fill("Local Rail", { timeout: 8000 });
@@ -810,6 +818,7 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
       const complete = ["complete", "extended", "cap"].includes(mode);
       await text(complete ? "Method and coverage" : "More history needed").waitFor({ timeout: 7000 });
       assert.equal(await text("Expected net flow").count(), complete ? 7 : 0);
+      assert.equal(await page.getByText(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/).count(), complete ? 7 : 0);
       assert.equal(await text("Seven-day net flow").count(), complete ? 1 : 0);
       if (complete) {
         await page.getByText(/75% of the median and 25% of the average/).waitFor();

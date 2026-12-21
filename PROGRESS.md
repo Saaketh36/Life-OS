@@ -1303,3 +1303,6 @@ OnePlus 3f5fc3cd showed in-app reminders and hid details with balances hidden. R
 ## 2026-12-21 16:18:49 IST · Polar dashboard
 Selected design 18. Zenith (20) remains a design reference only. The new dashboard links to Finance and Vault, scrolls to reminders and keeps forecast reads on demand. Other routes inherit shared colors. No migration or APK changes.
 Local checks passed using the installed TypeScript compiler, 238 client tests, synthetic Expo web export and scripts/web/check-client.mjs with --reader. Separate Edge checks covered the reminder shortcut at 320, 390 and 1280 pixels, the forecast action and both route links. Native visual and TalkBack checks remain open.
+
+## 2026-12-21 16:27:51 IST · Polar secondary screens
+Finance summary and tools, Vault seal, classification controls, Quick Add and daily cash flow bars. No changes to the forecast model, storage or authentication. TypeScript, 238 client tests and synthetic check-client.mjs --reader passed. Afterward changed Vault restore choices to wrap and verified the new 320 px regression on the final export, rechecked TypeScript and captured the web gallery at phone width. No new APK or deployment.

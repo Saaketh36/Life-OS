@@ -1,3 +1,4 @@
+import { PolarPanel } from "@/shared/components/PolarPanel";
 import { offlineFinance } from "@/features/finance/offline/service";
 import { PendingExpenses } from "@/features/finance/offline/FinanceSync";
 import type { FinanceView } from "@/features/finance/offline/contract";
@@ -556,7 +557,7 @@ export default function Finance() {
         </Card>
       ) : null}
       {requestedKind && transactionForm}
-      <Card>
+      <PolarPanel waves>
         <AppText style={s.muted}>Total balance</AppText>
         {loading ? (
           <ActivityIndicator color={colors.accent} />
@@ -566,26 +567,32 @@ export default function Finance() {
           </AppText>
         )}
         <AppText style={s.muted}>
-          {cachedAt ? "Saved month" : "This month"} ·{" "}
-          {data?.summary
-            ? formatPaise(BigInt(data.summary.income_minor)) +
-              " income · " +
-              formatPaise(BigInt(data.summary.expense_minor)) +
-              " expenses"
-            : "Totals unavailable. Try again."}
+          {cachedAt ? "Saved month" : "This month"}
         </AppText>
-      </Card>
+        {data?.summary ? (
+          <View style={s.flow}>
+            <View style={s.stat}>
+              <AppText style={{color: colors.success}}>↙ Income</AppText>
+              <AppText style={s.metric}>{formatPaise(BigInt(data.summary.income_minor))}</AppText>
+            </View>
+            <View style={s.stat}>
+              <AppText style={{color: colors.softViolet}}>↗ Spent</AppText>
+              <AppText style={s.metric}>{formatPaise(BigInt(data.summary.expense_minor))}</AppText>
+            </View>
+          </View>
+        ) : !loading && <AppText>Totals unavailable. Try again.</AppText>}
+      </PolarPanel>
       <View style={s.row}>
-        <Card style={s.stat}>
+        <View style={s.stat}>
           <AppText style={s.muted}>Accounts</AppText>
           <AppText style={s.metric}>{data?.accounts ? accounts.length : "-"}</AppText>
-        </Card>
-        <Card style={s.stat}>
+        </View>
+        <View style={s.stat}>
           <AppText style={s.muted}>Recent entries</AppText>
           <AppText style={s.metric}>
             {data?.transactions ? `Latest ${data.transactions.length}` : "—"}
           </AppText>
-        </Card>
+        </View>
       </View>
       <FinanceTools />
       <FinanceFormSection
@@ -856,8 +863,9 @@ const s = StyleSheet.create({
   balance: { fontSize: 31, lineHeight: 40, fontWeight: "700", color: colors.text },
   row: { flexDirection: "row", gap: 8, alignItems: "center" },
   rowWrap: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  stat: { flex: 1 },
-  metric: { fontSize: 22, fontWeight: "600", color: colors.text },
+  flow: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  stat: { flexBasis: 110, flexGrow: 1, minWidth: 0, gap: 3 },
+  metric: { fontSize: 18, lineHeight: 25, fontWeight: "600", color: colors.text },
   section: { fontWeight: "700", fontSize: 17 },
   input: {
     height: 48,
@@ -889,7 +897,7 @@ const s = StyleSheet.create({
     borderRadius: 24,
     justifyContent: "center",
   },
-  active: { borderColor: colors.accent, backgroundColor: "#35283d" },
+  active: { borderColor: colors.accent, backgroundColor: "#113952" },
   activeText: { color: colors.softViolet },
   add: {
     width: 48,

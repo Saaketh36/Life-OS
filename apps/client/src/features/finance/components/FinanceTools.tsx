@@ -51,7 +51,7 @@ export function FinanceTools() {
                 <Pressable>
                   {({ pressed }) => (
                     <View style={[styles.row, index > 0 && styles.divider, pressed && styles.pressed]}>
-                      <Icon size={19} color={colors.softViolet} />
+                      <View style={styles.icon}><Icon size={18} color={colors.softViolet} /></View>
                       <AppText style={styles.label}>{label}</AppText>
                       <ChevronRight size={17} color={colors.secondaryText} />
                     </View>
@@ -85,7 +85,8 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
     minHeight: 52,
   },
-  label: { flex: 1 },
-  divider: { borderTopWidth: 1, borderColor: colors.border },
+  icon: { backgroundColor: "#11334A", borderRadius: 11, width: 34, height: 34, alignItems: "center", justifyContent: "center" },
+  label: { flex: 1, fontWeight: "500" },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   pressed: { backgroundColor: colors.elevated },
 });

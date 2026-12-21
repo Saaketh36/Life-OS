@@ -2,6 +2,12 @@
 ## Polar (18) — approved V1 direction
 Use midnight navy, cyan light and high-contrast white text. Layer Vault and Reminders behind Finance. Keep the aurora decorative and show the actual forecast in text. Keep amounts and reminder counts private when balances are hidden. Zenith (20), with an orbital horizon and city lights, is a future alternate only.
 
+## Secondary screens
+- Finance separates the current balance from income and spending for the reporting month. The fine lines behind these totals are decorative.
+- Vault shows an open lock only while the key is available. Keep setup, recovery and unlock instructions in text.
+- Forecast bars share a zero baseline and scale to the largest absolute daily estimate. Leave empty and insufficient-history states free of sample charts. Keep exact amounts and ranges available in the daily rows.
+- Classification puts local counts and the rule form before model details. Quick Add pairs text labels with direction icons to avoid relying on colour alone.
+
 ## Visual tokens
 | Token | Value | Usage |
 |---|---|---|

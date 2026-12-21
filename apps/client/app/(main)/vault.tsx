@@ -1,3 +1,4 @@
+import { VaultHeader } from "@/shared/components/PolarPanel";
 import { deviceCalendarDate, expiryLabel, vaultRenewals } from "@/features/vault/domain/vaultRenewals";
 import { formatBytes } from "@/shared/utils/formatBytes";
 import { useKeepAwake } from "expo-keep-awake";
@@ -7,7 +8,7 @@ import { ActivityIndicator, AppState, Modal, Platform, Pressable, ScrollView, St
 import * as DocumentPicker from "expo-document-picker";
 import { File, Directory, Paths } from "expo-file-system";
 import * as Crypto from "expo-crypto";
-import { ActionButton, AppText, Card, HeroCard } from "@/shared/components/Primitives";
+import { ActionButton, AppText, Card } from "@/shared/components/Primitives";
 import { colors } from "@/shared/theme/tokens";
 import { useAuthOwner } from "@/features/auth/AuthBoundary";
 import { vaultBiometricStore } from "@/features/vault/data/vaultBiometricStore";
@@ -956,7 +957,7 @@ export default function Vault() {
   const canEditNote = !busy && !retryNote;
   return <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" onTouchStart={() => touch()} contentContainerStyle={s.page}>
     {Platform.OS === "android" && busy && deriving && !recoveryCode && <SetupWakeGuard />}
-    <HeroCard><AppText accessibilityRole="header" style={s.title}>Digital Vault</AppText><AppText style={s.muted}>Encrypted on this device before storage. Your passphrase and recovery key are never uploaded.</AppText></HeroCard>
+    <VaultHeader open={!locked} />
     {error ? <Card><AppText accessibilityRole="alert" style={s.error}>{error}</AppText><ActionButton secondary label={masterKey ? "Refresh Vault" : "Retry"} onPress={() => { touch(); if (masterKey) void run(reloadItems); else void refresh(); }} /></Card> : null}
     {message ? <AppText accessibilityLiveRegion="polite" style={s.status}>{message}</AppText> : null}
     {loading ? <Card><ActivityIndicator color={colors.accent} /><AppText style={s.muted}>Checking Vault state…</AppText></Card> : null}
@@ -971,7 +972,7 @@ export default function Vault() {
     {snapshot && !recoveryCode && (!snapshot.configured || !locked) ? <Card>
       <AppText style={s.section}>Restore an encrypted backup</AppText>
       <AppText style={s.muted}>Restore authenticates the manifest and checks the ciphertext before importing.</AppText>
-      <View style={s.row}><Choice label="Backup passphrase" active={!backupRecovery} onPress={() => setBackupRecovery(false)} /><Choice label="Backup recovery key" active={backupRecovery} onPress={() => setBackupRecovery(true)} /></View>
+      <View style={s.rowWrap}><Choice label="Backup passphrase" active={!backupRecovery} onPress={() => setBackupRecovery(false)} /><Choice label="Backup recovery key" active={backupRecovery} onPress={() => setBackupRecovery(true)} /></View>
       <TextInput value={backupSecret} onChangeText={setBackupSecret} secureTextEntry autoCorrect={false} autoComplete="off" autoCapitalize="none" accessibilityLabel="Backup unlock secret" placeholder={backupRecovery ? "Recovery key" : "Backup passphrase"} placeholderTextColor={colors.secondaryText} style={s.input} />
       {Platform.OS === "web" ? <ActionButton secondary disabled={busy || !backupSecret} label="Choose backup folder and restore" onPress={() => void restoreBackup()} /> : nativeSelection?.kind !== "restore" ? <ActionButton secondary disabled={busy} label="Choose backup folder" onPress={() => void restoreBackup()} /> : null}
     </Card> : null}
@@ -1169,5 +1170,5 @@ const s = StyleSheet.create({
   page: { maxWidth: 1050, width: "100%", alignSelf: "center", padding: 18, paddingBottom: 44, gap: 14 },
   title: { fontSize: 26, lineHeight: 36, fontWeight: "800", color: colors.text }, muted: { color: colors.secondaryText }, section: { color: colors.text, fontSize: 17, fontWeight: "700" },
   error: { color: colors.error, fontWeight: "600" }, status: { color: colors.softViolet }, warning: { color: colors.warning }, recovery: { fontFamily: Platform.OS === "web" ? "monospace" : undefined, color: colors.softViolet, fontSize: 17, letterSpacing: 1.2, paddingVertical: 12 },
-  input: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.secondary, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, marginVertical: 3 }, textArea: { minHeight: 130, textAlignVertical: "top" }, row: { flexDirection: "row", gap: 8, alignItems: "center" }, rowWrap: { flexDirection: "row", gap: 8, flexWrap: "wrap" }, rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }, flex: { flex: 1, minWidth: 120 }, choice: { minHeight: 48, minWidth: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated, paddingHorizontal: 14, justifyContent: "center" }, choiceText: { color: colors.secondaryText }, active: { borderColor: colors.accent, backgroundColor: "#35283d" }, activeText: { color: colors.softViolet, fontWeight: "600" }, progressTrack: { height: 8, borderRadius: 8, backgroundColor: colors.elevated, overflow: "hidden" }, progressFill: { height: "100%", backgroundColor: colors.accent, borderRadius: 8 }, folderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderColor: colors.border, paddingVertical: 8 }, item: { borderTopWidth: 1, borderColor: colors.border, paddingVertical: 12, gap: 8 }, itemTitle: { fontWeight: "700", color: colors.text }, itemActions: { flexDirection: "row", gap: 6, flexWrap: "wrap" }, smallAction: { minHeight: 48, minWidth: 60, alignItems: "center", justifyContent: "center", borderRadius: 20, paddingHorizontal: 10, backgroundColor: colors.elevated }, scrim: { flex: 1, justifyContent: "center", backgroundColor: "#000000BB", padding: 20 }, dialog: { maxWidth: 560, width: "100%", alignSelf: "center", maxHeight: "88%" }, noteView: { maxHeight: 380 },
+  input: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: "#52748B", backgroundColor: colors.secondary, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, marginVertical: 3 }, textArea: { minHeight: 130, textAlignVertical: "top" }, row: { flexDirection: "row", gap: 8, alignItems: "center" }, rowWrap: { flexDirection: "row", gap: 8, flexWrap: "wrap" }, rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }, flex: { flex: 1, minWidth: 120 }, choice: { maxWidth: "100%", minHeight: 48, minWidth: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated, paddingHorizontal: 14, justifyContent: "center" }, choiceText: { color: colors.secondaryText }, active: { borderColor: colors.accent, backgroundColor: "#14425B" }, activeText: { color: colors.softViolet, fontWeight: "600" }, progressTrack: { height: 8, borderRadius: 8, backgroundColor: colors.elevated, overflow: "hidden" }, progressFill: { height: "100%", backgroundColor: colors.accent, borderRadius: 8 }, folderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderColor: colors.border, paddingVertical: 8 }, item: { borderTopWidth: 1, borderColor: colors.border, paddingVertical: 12, gap: 8 }, itemTitle: { fontWeight: "700", color: colors.text }, itemActions: { flexDirection: "row", gap: 6, flexWrap: "wrap" }, smallAction: { minHeight: 48, minWidth: 60, alignItems: "center", justifyContent: "center", borderRadius: 20, paddingHorizontal: 10, backgroundColor: colors.elevated }, scrim: { flex: 1, justifyContent: "center", backgroundColor: "#000000BB", padding: 20 }, dialog: { maxWidth: 560, width: "100%", alignSelf: "center", maxHeight: "88%" }, noteView: { maxHeight: 380 },
 });
