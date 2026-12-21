@@ -1309,3 +1309,6 @@ Finance summary and tools, Vault seal, classification controls, Quick Add and da
 
 ## 2026-12-21 16:40:30 IST · V1 Android release candidate
 Finance deck and Vault seal use a shared aurora. Restore moved below documents. Corrected a Finance link style error and verified both shortcuts. TypeScript and 238 tests passed. Verified all 128 EAS archive inputs. Preview increments the remote Android version code. One free testing build authorized.
+
+## 2026-12-21 16:42:55 IST · V1 Android release candidate
+EAS confirmed 1.0.0 build 2 for c3afe9a, internal preview. Final synthetic Edge regression and reader suite passed including the new Vault ordering and state assertions. Finance shortcuts passed. OnePlus Android 17 baseline had zero package crash or ANR exit records. Screen locked while waiting.

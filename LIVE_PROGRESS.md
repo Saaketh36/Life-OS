@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 16:40:30 IST
+Last updated 2026-12-21 16:42:55 IST
 
 **Phase** · V1 Android release candidate
 
-**Current task** · Verify 1.0.0 as an internal testing build. Public deployment stays deferred.
+**Current task** · Internal APK c49083fc building on Expo. Verify hash, install in place and run physical checks.
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -13,6 +13,8 @@ Last updated 2026-12-21 16:40:30 IST
 - 2026-12-21 16:27:51 IST · Finance, Vault, Quick Add, classification and forecast redesigned. Synthetic browser suite, TypeScript and 238 tests passed. Rechecked Vault recovery controls after fixing overflow at 320 px.
 
 - 2026-12-21 16:40:30 IST · Finance deck and Vault seal use a shared aurora. Restore moved below documents. Corrected a Finance link style error and verified both shortcuts. TypeScript and 238 tests passed. Verified all 128 EAS archive inputs. Preview increments the remote Android version code. One free testing build authorized.
+
+- 2026-12-21 16:42:55 IST · EAS confirmed 1.0.0 build 2 for c3afe9a, internal preview. Final synthetic Edge regression and reader suite passed including the new Vault ordering and state assertions. Finance shortcuts passed. OnePlus Android 17 baseline had zero package crash or ANR exit records. Screen locked while waiting.
 
 ## Phase checklist
 
