@@ -12,32 +12,50 @@ const tools = dir => createRequire(resolve(dir, "package.json"));
 const { chromium } = tools(process.env.LIFEOS_BROWSER_TOOLS)("playwright-core");
 const { build } = tools(process.env.LIFEOS_A11Y_TOOLS)("esbuild");
 const papa = tools(client)("papaparse");
-const bytes = readFileSync(process.argv[2]);
-assert.equal(createHash("sha256").update(bytes).digest("hex"),
-  "feaf85fc7ce5b655b425a7706ddd97fcaf428cc0614bc9346964d2dba36a1c32");
-const csv = papa.parse(new TextDecoder("windows-1252").decode(bytes), { skipEmptyLines: true });
-assert.equal(csv.errors.length, 0);
-const month = Number(process.argv[3] ?? 10);
-assert.ok([10, 11, 12].includes(month), "Choose October (10), November (11) or December (12)");
+const period = Number(process.argv[3] ?? 10);
+assert.ok([10,11,12,201609,201610].includes(period), "Unknown benchmark period");
+const year = period > 12 ? 2016 : 2014;
+const month = period % 100;
 const baseline = process.argv[4] === "--baseline";
 assert.ok(!process.argv[4] || baseline);
-const cutoff = Date.UTC(2014, month - 1, 1);
+const cutoff = Date.UTC(year, month - 1, 1);
 const agencies = new Map();
-for (const row of csv.data.slice(1)) {
-  // Drop padding, zero amounts and credits. Never pass cardholder fields to the page.
-  const amount = row[6]?.trim().replaceAll(",", "");
-  if (!amount || amount.startsWith("(")) continue;
-  assert.match(amount, /^\$\d+\.\d{2}$/);
-  const cents = Number(amount.slice(1).replace(".", ""));
-  if (!cents) continue;
-  const [month, day, year] = row[9].split(" ")[0].split("/").map(Number);
-  assert.equal(year, 2014);
-  // Day zero is the first day of the test month.
-  const index = (Date.UTC(year, month - 1, day) - cutoff) / 86400000;
-  if (index < -61 || index >= 28) continue;
-  const id = row[1].trim();
-  if (!agencies.has(id)) agencies.set(id, []);
-  agencies.get(id).push({ day: index, cents, vendor: row[7].trim(), label: row[10].trim() });
+
+function readPublicFile(path, digest, expectedMonth) {
+  const bytes = readFileSync(path);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), digest);
+  const csv = papa.parse(new TextDecoder("windows-1252").decode(bytes), { skipEmptyLines: true });
+  assert.equal(csv.errors.length, 0);
+  for (const row of csv.data.slice(1)) {
+    // Drop padding, zero amounts and credits. Never pass cardholder fields to the page.
+    const amount = row[year === 2014 ? 6 : 5]?.trim().replaceAll(",", "");
+    if (!amount || amount.startsWith("(") || amount.startsWith("-")) continue;
+    assert.match(amount, /^\$?\d+\.\d{2}$/);
+    const cents = Number(amount.replace("$", "").replace(".", ""));
+    if (!cents) continue;
+    const [postingMonth, day, postingYear] = row[9].split(" ")[0].split("/").map(Number);
+    assert.equal(postingYear, year);
+    if (expectedMonth) assert.equal(postingMonth, expectedMonth);
+    const index = (Date.UTC(year, postingMonth - 1, day) - cutoff) / 86400000;
+    if (index < -61 || index >= 28) continue;
+    const id = row[year === 2014 ? 1 : 6].trim();
+    assert.ok(id);
+    if (!agencies.has(id)) agencies.set(id, []);
+    agencies.get(id).push({ day: index, cents, vendor: row[7].trim(), label: row[10].trim() });
+  }
+}
+if (year === 2014) {
+  readPublicFile(process.argv[2], "feaf85fc7ce5b655b425a7706ddd97fcaf428cc0614bc9346964d2dba36a1c32");
+} else {
+  // The published November file duplicates October. Stop at the last consecutive month.
+  const hashes = {
+    july: "1e9810dfc96a9409b2ce867566455f9ff6f5a4faf0444db6190ed89066f744dc",
+    august: "25bb326d5017d3bb056fae443ac03a5dcbc5cfd04b9971f3f4ded07848f08549",
+    september: "7d0ba794e971e3ee04e3ce1836334664fd1a7c4069e45aaefd7fdb86a70d1791",
+    october: "530eaac22f8fa3d11e7598c9e05128e3bdaaf3fc99aa02140a5b02bfb05cebfb",
+  };
+  Object.entries(hashes).slice(0, month - 6).forEach(([name, digest], i) =>
+    readPublicFile(resolve(process.argv[2], "fiscal-year-2017-" + name + "-pcard.txt"), digest, i + 7));
 }
 const groups = [...agencies.values()].filter(rows => {
   const count = rows.filter(r => r.day >= -30 && r.day < 0).length;
@@ -160,7 +178,7 @@ try {
   f.weeklyWapePct = pct(f.absoluteError, f.spend);
   f.baselineWapePct = pct(f.priorWeekError, f.spend);
   f.errorReductionPct = pct(f.priorWeekError - f.absoluteError, f.priorWeekError);
-  console.log(JSON.stringify({ month, baseline, ...results }));
+  console.log(JSON.stringify({ year, month, baseline, ...results }));
 } finally {
   await browser.close();
 }

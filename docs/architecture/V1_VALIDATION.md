@@ -101,7 +101,7 @@ Run `node scripts/web/check-signed-out.mjs "$out"` against a local web export wi
 
 ### Forecast lag under rising expenses
 
-Run `node --experimental-strip-types --test tests/seven-day-forecast.test.mjs` from `apps/client`. The rolling test evaluates eight non-overlapping seven-day horizons. Each day has a recurring weekday expense plus ₹1 more spending per elapsed day. The four-week weekday mean looks back 17.5 days on average for the first six forecasts and 24.5 for the seventh because today is incomplete. It therefore understates daily spending by ₹18.50 on average and overstates each closing weekly balance by ₹129.50 in this scenario. Adding current or future transactions to the input must leave every result unchanged.
+Run `node --experimental-strip-types --test tests/seven-day-forecast.test.mjs` from `apps/client`. The rolling test evaluates eight non-overlapping seven-day horizons. Each day has a recurring weekday expense plus ₹1 more spending per elapsed day. For this linear trend the four-week weekday median equals the mean, so the blend still looks back 17.5 days on average for the first six forecasts and 24.5 for the seventh because today is incomplete. It therefore understates daily spending by ₹18.50 on average and overstates each closing weekly balance by ₹129.50 in this scenario. Adding current or future transactions to the input must leave every result unchanged.
 
 This measures the known lag of the current method on a controlled trend. These numbers do not estimate an actual user's forecast error. Real-world acceptance still needs representative held-out transaction history.
 
@@ -115,15 +115,15 @@ The same suite signs out locally, switches to a second synthetic user in the sam
 
 The synthetic web suite opens a transaction by ID and reloads it. Pressing Enter on Back to history must reach transaction history. At 320px, the suite loads each of the ten Finance destinations directly and returns with Enter. It verifies named headings in the browser accessibility tree, compares title line height to font size and checks horizontal fit. The category controls must each measure at least 48 by 48 pixels. Quick Add must dismiss to Home on Escape and also via Cancel at 568 by 320. These route fixtures intentionally omit some data services. Passing navigation does not validate the individual write operations.
 
-### Public purchase-card benchmark in Edge
+### Original public purchase-card benchmark in Edge (c279e1f baseline)
 
 Use the [State of Oklahoma FY2015 purchase-card data](https://catalog.data.gov/dataset/purchase-card-pcard-fiscal-year-2015), July–December CSV. Keep the file outside Git. The benchmark checks its SHA-256 before parsing and runs the application domain modules in an offline browser. It needs the same browser and esbuild directories as the virtual reader. No owner data, credentials or hosted writes are needed.
 
 ```powershell
 $file = Join-Path $env:TEMP 'lifeos-public-ok-2015.csv'
 Invoke-WebRequest 'https://data.ok.gov/dataset/c9f9ec72-68b1-4a44-886c-68595206afa0/resource/b6cd4d9b-bc30-4e57-ab94-8bbca277151a/download/pcard-fiscal-year-2015-july-december.csv' -OutFile $file
-node scripts/web/public-accuracy.mjs $file 10
-node scripts/web/public-accuracy.mjs $file 11
+node scripts/web/public-accuracy.mjs $file 10 --baseline
+node scripts/web/public-accuracy.mjs $file 11 --baseline
 ```
 
 For each of October and November 2014, select agencies with 50–500 positive charges in the preceding 30 days. Score the first 28 posting days of the calendar month, excluding credits and blank padding. Agency membership can overlap. Processing excludes cardholder names and individual descriptions from browser inputs. Use vendor text to predict the published merchant category. Each agency trains separately on its last 200 labeled purchases from the prior 61 days. Simulate up to 100 saved mappings for unambiguous vendors observed at least twice, without keyword rules. The text-only comparison uses the same examples without mappings. No scoring labels enter that month's training. November can use October history.
@@ -139,3 +139,33 @@ Of 6,537 previously unseen vendor purchases, 825 of 894 suggestions matched (92.
 For each of 308 agency-weeks, forecast the next seven days using 28 completed days before the origin and excluding the incomplete origin day. Compare with spending in the most recent seven completed days. WAPE is the sum of absolute weekly errors divided by total observed gross spending. No weeks were withheld. Absolute error fell by 16.32% relative to the baseline. Volatile spending still produced substantial error. Only gross outflows were evaluated. No currency conversion was needed.
 
 Institutional purchases, simulated mappings and merchant codes differ from personal notes and categories. These figures do not measure personal accuracy, actual account balances, income, refunds or keyword-rule accuracy. Keep individual acceptance open until sufficient history and independent labels exist.
+
+### Frozen model comparison on later public transactions
+
+The October and November 2014 data above served as development data. On those months, 9bfb3b0 suggested 5,986 categories with 5,870 correct. This adds 1,328 correct and 8 incorrect suggestions. Weekly WAPE fell to 43.49%. These development numbers are excluded from the evaluation below.
+
+The candidate was committed at 9bfb3b0 before scoring December 2014. The same unchanged models were then tested on September and October 2016 after December produced a mixed result. These later months are follow-up checks. The agencies may overlap between periods. The same cohort, input and scoring rules applied to both versions within each period. The 2016 files use the business unit as agency ID. Each model sees only its own agency's prior observations.
+
+| Test period | Purchases | Coverage before → after | Precision before → after | Agency-weeks | Weekly WAPE before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dec 2014 | 5,257 | 45.88% → 59.20% | 97.47% → 98.04% | 144 | 49.29% → 50.04% |
+| Sep 2016 | 5,771 | 41.00% → 55.59% | 97.68% → 98.44% | 152 | 44.50% → 43.76% |
+| Oct 2016 | 6,038 | 44.34% → 57.34% | 98.73% → 99.02% | 148 | 51.43% → 46.44% |
+| Pooled | 17,066 | 43.68% → 57.32% | 97.99% → 98.52% | 444 | 48.25% → 46.43% |
+
+The original suggestion counts were 7,305 correct and 150 incorrect. The candidate made 9,637 correct and 145 incorrect suggestions. It abstained on 7,284 purchases. On 9,025 purchases with a normalized vendor absent from that training window, coverage rose from 12.10% to 19.96% and precision rose from 88.64% to 93.11%. Review remains mandatory. No published merchant categories are shipped in the app.
+
+Each weekday now blends its four-sample median (75%) with its mean (25%). The historical variability calculation retains large events. Daily WAPE fell from 83.60% to 76.64%. Pooled weekly absolute error fell 3.78% relative to the original model. December weekly error increased, and a persistent trend still lags. This benchmark measures gross purchase outflows. It cannot establish accuracy for personal balances, refunds or paychecks.
+
+#### Reproduce
+
+Use the same tools, FY2015 file and environment as above. Fetch the four original July through October files from the [FY2017 Oklahoma catalog](https://catalog.data.gov/dataset/purchase-card-pcard-fiscal-year-2017) in a separate directory with their published filenames. The downloaded November file matched October byte-for-byte. Exclude it and subsequent periods across that gap. The script checks the digests and posting dates. The baseline uses Git to read the two original domain modules at c279e1f. That commit must be available locally.
+
+```powershell
+$dir = Join-Path $env:TEMP 'lifeos-tools/ok-fy2017'
+foreach ($period in 12,201609,201610) {
+  $source = if ($period -eq 12) { $file } else { $dir }
+  node scripts/web/public-accuracy.mjs $source $period --baseline
+  node scripts/web/public-accuracy.mjs $source $period
+}
+```

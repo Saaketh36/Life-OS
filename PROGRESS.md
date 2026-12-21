@@ -1283,3 +1283,7 @@ Removed uncalibrated per-suggestion percentages and exposed model training requi
 ## 2026-12-21 13:56:09 IST · Reduce forecast sensitivity to spikes and match consistent local expense examples
 
 October and November development data yielded 5870 correct suggestions among 5986 issued, versus 4542 among 4650 before. Weekly WAPE fell from 51.71% to 43.49%. Weekday estimates now weight the median at 75% and mean at 25%. Exact local examples and matching numeric references retain review and minimum training gates. TypeScript, web export and 25 focused tests passed.
+
+## 2026-12-21 14:01:53 IST · Verify Finance models on held-out purchase data and browser forms
+
+The unchanged 9bfb3b0 models improved public holdout coverage and precision, with 2332 additional correct and five fewer incorrect suggestions. Pooled weekly error fell 3.78% relative to the original, with a regression in December. Details and reproduction are in V1 validation. TypeScript, 236 client tests, two export checks and the Edge reader suite passed including exact example, reference pattern, manual confirmation and unknown vendor checks.

@@ -279,6 +279,9 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
             ...(checkingClassification ? [{
               id: "50000000-0000-4000-8000-000000000006",
               name: "Synthetic Travel", kind: "expense", revision: 1, archived_at: null,
+            }, {
+              id: "50000000-0000-4000-8000-000000000007",
+              name: "Synthetic Meals", kind: "expense", revision: 1, archived_at: null,
             }] : []),
             {
               id: "50000000-0000-4000-8000-000000000005",
@@ -755,7 +758,35 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
       assert.ok(box && box.height >= 48 && box.width >= 48 && box.x >= 0 && box.x + box.width <= 320,
         "Classification targets " + JSON.stringify(sizes));
     }
-    console.log("Local classification rules survived reload, cancel, removal and reset without database writes.");
+    await button("Training example").click();
+    const trainingInput = page.getByLabel("Labeled expense text", { exact: true });
+    for (const [category, entries] of [
+      ["Synthetic Travel", ["Local Rail 123", "Local Rail 456", "Metro fare"]],
+      ["Synthetic Meals", ["Lunch counter", "Canteen meal", "Dinner cafe"]],
+    ]) {
+      for (const entry of entries) {
+        await trainingInput.fill(entry);
+        await button(category).click();
+        await button("Save locally").click();
+        await text(entry).waitFor();
+      }
+    }
+    await page.goto(origin + "/finance?action=Add%20expense&request=2");
+    await note.fill("Local Rail 123");
+    await page.getByText(/matches a saved training example/).waitFor();
+    await accept.waitFor();
+    await note.fill("Local Rail 987");
+    await page.getByText(/except for long numbers/).waitFor();
+    await accept.waitFor();
+    await note.fill("unfamiliar vendor");
+    await page.getByText(/does not match your local training examples/).waitFor();
+    assert.equal(await accept.count(), 0);
+    await page.goto(origin + "/finance-classification");
+    await reset.click();
+    await button("Confirm reset").click();
+    await text("Local Rail 123").waitFor({ state: "detached" });
+    assert.deepEqual(classificationWrites, []);
+    console.log("Training example, reference match, manual confirmation gate and unknown vendor passed");
     checkingClassification = false;
     for (const mode of ["complete", "partial", "duplicate", "sparse"]) {
       forecastMode = mode;
@@ -765,6 +796,7 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
       assert.equal(await text("Expected net flow").count(), complete ? 7 : 0);
       assert.equal(await text("Seven-day net flow").count(), complete ? 1 : 0);
       if (complete) {
+        await page.getByText(/75% of the median and 25% of the average/).waitFor();
         await text("Previous 7 complete days").waitFor();
         await text("Next 7 days · estimate").waitFor();
         await page.getByText(/Estimates can lag sudden changes/).waitFor();

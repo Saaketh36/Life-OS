@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 13:56:09 IST
+Last updated 2026-12-21 14:01:53 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Freeze candidate before December holdout. Compare against c279e1f in offline Edge.
+**Current task** · Run configured Web and Android bundle checks
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 14:01:53 IST · The unchanged 9bfb3b0 models improved public holdout coverage and precision, with 2332 additional correct and five fewer incorrect suggestions. Pooled weekly error fell 3.78% relative to the original, with a regression in December. Details and reproduction are in V1 validation. TypeScript, 236 client tests, two export checks and the Edge reader suite passed including exact example, reference pattern, manual confirmation and unknown vendor checks.
+
+- 2026-12-21 14:00:56 IST · Held-out Edge comparison on 17,066 public purchases and 444 agency-weeks. Coverage rose from 43.68% to 57.32%, precision from 97.99% to 98.52%, and weekly WAPE fell from 48.25% to 46.43%. December alone regressed from 49.29% to 50.04%. Excluded duplicate November 2016 source file.
 
 - 2026-12-21 13:56:09 IST · October and November development data yielded 5870 correct suggestions among 5986 issued, versus 4542 among 4650 before. Weekly WAPE fell from 51.71% to 43.49%. Weekday estimates now weight the median at 75% and mean at 25%. Exact local examples and matching numeric references retain review and minimum training gates. TypeScript, web export and 25 focused tests passed.
 
