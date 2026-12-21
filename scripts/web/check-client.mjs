@@ -5,8 +5,8 @@ import { verifyRoutes } from "./verify-routes.mjs";
 import { verifyRecovery } from "../../apps/client/tests/recovery-runtime.mjs";
 
 const [, , exportDir, option] = process.argv;
-if (!exportDir || (option && option !== "--scale")) {
-  throw new Error("Usage: node scripts/web/check-client.mjs WEB_ONLY_SYNTHETIC_EXPORT [--scale]");
+if (!exportDir || (option && !["--scale", "--reader"].includes(option))) {
+  throw new Error("Usage: node scripts/web/check-client.mjs WEB_ONLY_SYNTHETIC_EXPORT [--scale|--reader]");
 }
 const root = resolve(exportDir);
 // Verify the artifact before launching anything. No real account or user profile.
@@ -22,7 +22,9 @@ const timeout = setTimeout(() => {
 }, 300_000);
 try {
   await verifyRoutes(browser, root);
-  await verifyRecovery(browser, root);
+  const reader = option === "--reader" ? await (await import("./reader-checks.mjs")).readerChecks() : null;
+  await verifyRecovery(browser, root, { checkReader: reader?.check });
+  reader?.finish();
   if (option === "--scale") {
     const samples = await verifyRecovery(browser, root, {
       vaultScale: { count: 1000, pageSize: 20, passes: 3 },

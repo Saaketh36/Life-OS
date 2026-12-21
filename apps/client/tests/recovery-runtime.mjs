@@ -3,7 +3,7 @@ import { simulatedVault, verifyVaultFiles } from "./vault-storage-runtime.mjs";
 import assert from "node:assert/strict";
 const origin = "http://localhost:4173";
 // Use an isolated browser and an export built with the synthetic Supabase URL below.
-export async function verifyRecovery(browser, root, { onReportLayout, vaultScale } = {}) {
+export async function verifyRecovery(browser, root, { onReportLayout, vaultScale, checkReader } = {}) {
   const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
   try {
     // Playwright's global service worker blocker accesses navigator.serviceWorker
@@ -299,6 +299,7 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     const button = (name) => page.getByRole("button", { name, exact: true });
     const text = (name) => page.getByText(name, { exact: true });
     await page.goto(origin + "/login");
+    await checkReader?.(page, "login", ["Email", "Password", "Sign in"]);
     await page.getByLabel("Email", { exact: true }).fill(user.email);
     await page.getByLabel("Email", { exact: true }).press("Enter");
     const pw = page.getByLabel("Password", { exact: true });
@@ -433,6 +434,7 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     await page.goto(origin + "/vault");
     const phrase = "Synthetic vault phrase 123";
     const input = page.getByLabel("Vault passphrase", { exact: true });
+    await checkReader?.(page, "setup", ["Vault passphrase", "Confirm Vault passphrase", "Create encrypted Vault"]);
     await input.fill(phrase);
     await page.getByLabel("Confirm Vault passphrase", { exact: true }).fill(phrase);
     await button("Create encrypted Vault").click();
@@ -444,6 +446,7 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     await page.waitForURL("**/home");
     await page.getByRole("tab", { name: /Vault/ }).click();
     await text("Unlock your Vault").waitFor();
+    await checkReader?.(page, "locked Vault", ["Vault passphrase", "Unlock Vault", "Use recovery key"]);
     await input.fill(phrase + "x");
     await button("Unlock Vault").click();
     await page.getByText(/Check capitalization and spaces/).waitFor();
@@ -452,7 +455,7 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     await text("Storage").waitFor();
     assert.equal(creates, 1);
     console.log("Synthetic setup, tab lock, safe unlock error and correct retry passed");
-    await verifyVaultFiles(page, vault, phrase);
+    await verifyVaultFiles(page, vault, phrase, checkReader);
     await page.goto(origin + "/home");
     await button("Check Vault storage").waitFor();
     const beforeCheck = usageReads;
@@ -529,6 +532,7 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     // Full navigation below restores the native constructor.
     await page.setViewportSize({ width: 320, height: 740 });
     await page.goto(origin + "/quick-add");
+    await checkReader?.(page, "Quick Add", ["Add expense", "Add income", "Transfer money"]);
     await button("Add expense").click();
     await page.waitForURL(url => url.pathname === "/finance" && url.searchParams.get("action") === "Add expense");
     for (const width of [320, 360, 412]) {
@@ -616,6 +620,7 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     const merchant = page.getByLabel("Merchant mapping", { exact: true });
     const reset = button("Reset this device's classification settings");
     const remove = button("Remove Merchant mappings Local Rail");
+    await checkReader?.(page, "classification", ["Merchant mapping", "keyword", "Training example"]);
     await merchant.fill("Local Rail", { timeout: 8000 });
     assert.equal(await button("Synthetic Salary").count(), 0);
     await button("Synthetic Travel").click();

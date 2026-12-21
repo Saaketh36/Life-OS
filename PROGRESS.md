@@ -1231,3 +1231,7 @@ The final pass opened Transaction history, Accounts, Categories, Budgets and ins
 
 ## 2026-12-21 10:06:36 IST · PC-only recovery and offline handoff
 Wiped the synthetic source key, unlocked the encrypted backup with the recovery key on a fresh backend, restored twice and verified one entry with exact UTF-8 bytes. Two owners queued distinct expenses in a shared SQLite file. The second owner synced only their own while the first was suspended. The first resumed after reauthentication. A final restart replayed neither receipt. Both test files passed, 35 cases total. The owner selected PC-only testing. No phone changes.
+
+## 2026-12-21 10:12:38 IST · PC accessibility verification
+
+230/230 client tests passed. Edge synthetic suite passed. All 20 expected labels across seven screens appeared in virtual speech and the accessibility tree. Nine targeted axe rules reported no violations. Login, Vault setup, locked Vault, recovery, permanent delete confirmation, Quick Add and classification were covered. Dialog checks measure action reachability. Android TalkBack, device recovery and offline account switching remain open. No phone changes or web deployment.

@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 10:06:36 IST
+Last updated 2026-12-21 10:12:38 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Run isolated Edge screen-reader checks on the synthetic client
+**Current task** · PC verification complete. Device-only checks remain open by owner preference
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -19,14 +19,16 @@ Checks require full acceptance. Partial implementations stay open.
 - [x] Statement Import — device PDF, XLSX and CSV mapping, production 012, authenticated API import, replay and rollback passed
 - [ ] Reminders and insights — in-app Finance checks passed, delivery pending
 - [ ] Unified dashboard — synthetic and device smoke checks passed, acceptance pending
-- [ ] Offline sync — OnePlus restart and single posting passed, owner isolation pending
-- [ ] UI refinement — Quick Add keyboard and touch targets passed, 130% text checks passed on Quick Add, screen reader pending
+- [ ] Offline sync — OnePlus restart and single posting passed, PC owner isolation passed, device handoff pending
+- [ ] UI refinement — Quick Add keyboard and touch targets passed, 130% text checks passed on Quick Add, virtual reader passed, Android TalkBack pending
 - [ ] Security, performance and regression — physical checks pending
 - [ ] V1 release readiness — acceptance incomplete
 - [ ] Web publication deferred by owner until after V1
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 10:12:38 IST · 230/230 client tests passed. Edge synthetic suite passed. All 20 expected labels across seven screens appeared in virtual speech and the accessibility tree. Nine targeted axe rules reported no violations.
 
 - 2026-12-21 10:06:36 IST · 35 focused tests passed. Recovery-only restore reproduced a note exactly once. Switching offline queues across restarts preserved and isolated both owners.
 

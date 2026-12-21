@@ -82,3 +82,15 @@ A four-week mean dampens a single spike but lags a steady rise. The flat baselin
 - Preview 78dbac37 passed the paired PDF and JPEG test and owner-reported biometric unlock. Preview ba6ea2a8 passed all six 48 dp target checks. Confirm the Cancel action on the final APK with a disposable Vault item.
 - The final [inventory](../../supabase/scripts/vault_storage_inventory.sql) returned to zero after the owner removed all three test entries. PNG and exact Unicode checks passed locally. See the [runtime report](ANDROID_RUNTIME_TEST_REPORT.md) for the scope of physical testing.
 - Migration 012 passed the hosted postflight. Authenticated import and rollback were verified with a temporary account and cleanup was confirmed. The browser suite also covered passphrase rotation, recovery and two simultaneous synthetic owners. Physical screen-reader, offline account transition, recovery and final APK checks remain open. Web publication is deferred.
+
+### Isolated virtual screen reader
+
+Use the synthetic export in `$out` and the existing Playwright Core setup in `LIFEOS_BROWSER_TOOLS`. Install the optional checks outside the application.
+
+```powershell
+$env:LIFEOS_A11Y_TOOLS = Join-Path $env:TEMP 'lifeos-tools/a11y-v1'
+npm install --prefix "$env:LIFEOS_A11Y_TOOLS" --ignore-scripts --no-audit --no-fund @guidepup/virtual-screen-reader@0.33.0 axe-core@4.14.1 esbuild@0.28.2
+node --experimental-strip-types scripts/web/check-client.mjs "$out" --reader
+```
+
+The harness compares expected text with Guidepup virtual speech and the browser accessibility tree. It runs nine axe rules on each screen. Inside a focused dialog the reader checks reachability of the required actions. Keyboard cancellation and focus are tested separately. Android TalkBack speech and gesture navigation still require device verification.

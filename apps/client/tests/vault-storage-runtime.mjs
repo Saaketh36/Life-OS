@@ -66,7 +66,7 @@ export function simulatedVault(owner, origin) {
   return { backend, state, handle, rejectUpload() { rejectNext = true; }, loseUploadResponse() { interrupt = true; } };
 }
 
-export async function verifyVaultFiles(page, vault, phrase) {
+export async function verifyVaultFiles(page, vault, phrase, checkReader) {
   const button = name => page.getByRole("button", { name, exact: true });
   const message = text => page.getByText(text, { exact: true }).waitFor();
   const { state } = vault;
@@ -99,6 +99,9 @@ export async function verifyVaultFiles(page, vault, phrase) {
       if (description === "Secure note") {
         assert.equal(await dialog.getByText("Local QA", { exact: true }).count(), 1);
         assert.equal(await dialog.getByText(expected.toString(), { exact: true }).count(), 0);
+      }
+      if (description === "Secure note" && key === "Escape") {
+        await checkReader?.(page, "delete confirmation", ["Cancel", "Confirm permanent delete"]);
       }
       const cancel = dialog.getByRole("button", { name: "Cancel", exact: true });
       assert.equal(await cancel.evaluate(e => document.activeElement === e), true, "Cancel must have initial focus");
@@ -220,6 +223,7 @@ export async function verifyVaultFiles(page, vault, phrase) {
   await message(deadline);
   await reopen();
   await button("Use recovery key").click();
+  await checkReader?.(page, "recovery", ["Recovery key", "Unlock with recovery key", "Use passphrase"]);
   await page.getByLabel("Recovery key", { exact: true }).fill(code);
   await button("Unlock with recovery key").click();
   await message(deadline);
