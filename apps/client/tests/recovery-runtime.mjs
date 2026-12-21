@@ -136,6 +136,8 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
         }
         case "/rest/v1/rpc/reconcile_vault_uploads":
           return reply([]);
+        case "/rest/v1/rpc/update_vault_envelope":
+          return vault.handle(r, url, reply);
         case "/rest/v1/rpc/get_vault_envelope":
           return reply(vault.state.envelope);
         case "/rest/v1/rpc/get_vault_usage":

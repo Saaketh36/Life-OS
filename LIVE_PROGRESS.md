@@ -1,12 +1,12 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-20 23:25:28 IST
+Last updated 2026-12-21 09:27:38 IST
 
 **Phase** · Statement import rehearsal and V1 release checks
 
-**Current task** · Verify private Vault fallback and prepare hosted Statement Import approval
+**Current task** · Verify configured Statement Import and prepare release candidates
 
-**Status** · Isolated PostgreSQL 17.12 restore and migration 012 passed. Hosted 012 not applied.
+**Status** · Production 001–012 verified. Authenticated import acceptance pending.
 
 ## Phase checklist
 
@@ -15,8 +15,8 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Advanced Finance — local SQL passed, configured checks pending
 - [ ] Expense classification — mode selection and touch targets passed, accuracy acceptance pending
 - [ ] Seven-day forecast — incomplete histories passed in Edge and on OnePlus, accuracy acceptance pending
-- [ ] Digital Vault — PDF, JPEG, note sync, biometric unlock and cleanup passed. Recovery remains open
-- [ ] Statement Import — device PDF, XLSX and CSV mapping passed, hosted import pending
+- [ ] Digital Vault — PDF, JPEG, note sync, biometric unlock and cleanup passed. Synthetic recovery passed. Device recovery open
+- [ ] Statement Import — device PDF, XLSX and CSV mapping passed, 012 deployed, authenticated import pending
 - [ ] Reminders and insights — in-app Finance checks passed, delivery pending
 - [ ] Unified dashboard — synthetic and device smoke checks passed, acceptance pending
 - [ ] Offline sync — OnePlus restart and single posting passed, owner isolation pending
@@ -27,6 +27,12 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — preview installed, acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 09:27:38 IST · Approved migration 012 deployed. Pre/post checks and protected fingerprint match. Follow-up dry run found no pending migrations.
+
+- 2026-12-21 09:26:36 IST · Synthetic Edge passed Vault rotation, previous passphrase rejection, recovery and exact Unicode export. Production rollout approved for 012 only.
+
+- 2026-12-21 09:24:41 IST · No Android device detected. Production migration 012 pending explicit approval.
 
 - 2026-12-20 23:25:28 IST · Preview ba6ea2a8 passed tab navigation, restart, locked Vault, keyboard, reports, import resume and six 48 dp targets. Forecast correctly withheld estimate. Read-only hosted checks passed.
 
@@ -68,7 +74,7 @@ Checks require full acceptance. Partial implementations stay open.
 - TypeScript passed. Client tests 228 passed, zero failed or skipped. Web guard tests 2 passed.
 - Latest Android Hermes and 28 static web routes passed. The submitted snapshot matched 125 archive files.
 - Isolated Edge passed route recovery, Vault storage and cleanup, reminder privacy, CSV and 1,000-entry checks.
-- Restored synthetic 011 backup upgraded through 012. Capacity, replay and rollback passed. Hosted 012 remains undeployed.
+- Restored synthetic 011 backup upgraded through 012. Capacity, replay and rollback passed. Hosted rollout completed on 21 December.
 - Preview 78dbac37 passed static package, backup, SQLCipher and bundle checks. See the [APK hash](docs/architecture/ANDROID_RUNTIME_TEST_REPORT.md).
 - Installed 78dbac37 passed launch, session restoration, ten Finance routes, Home summaries and CSV mapping.
 
@@ -89,17 +95,17 @@ Checks require full acceptance. Partial implementations stay open.
 
 - Verify recovery and account isolation under controlled conditions.
 - Check the revised Vault Cancel action with a disposable test item only.
-- Complete hosted import acceptance only after the backup and migration gates.
+- Use an authorized disposable owner for hosted import, duplicate replay and rollback checks.
 
 ## Blockers
 
 - Preview ba6ea2a8 installed and verified. The Quick Add route fix landed after this preview.
 - Recovery, hosted interruption, owner isolation and final accessibility checks remain open.
-- Project linked and preflight passed. Configured application checks and explicit migration approval remain open.
+- Project linked and preflight passed. Configured signed-in application checks remain open.
 
 ## Owner actions
 
-- Keep the private backup and checkpoint together outside Git. Review rollout evidence before approving migration.
+- Keep the private backup and checkpoint together outside Git. Preserve the pre-012 archive for recovery.
 - Do not repeat Vault setup. Keep recovery material and credentials private.
 
 Detailed evidence is in [PROGRESS.md](PROGRESS.md) and [V1 validation](docs/architecture/V1_VALIDATION.md).

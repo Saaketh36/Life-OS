@@ -190,7 +190,41 @@ export async function verifyVaultFiles(page, vault, phrase) {
   await button("Unlock Vault").click();
   await message(deadline);
   console.log("Vault expiry date review, cancel, lock privacy and fresh unlock passed");
+  // Rotate only the disposable fixture and keep its recovery code in memory.
+  const nextPhrase = phrase + " replacement";
+  const revision = state.envelope.revision;
+  await page.getByLabel("New Vault passphrase", { exact: true }).fill(nextPhrase);
+  await page.getByLabel("Confirm new Vault passphrase", { exact: true }).fill(nextPhrase);
+  await button("Rotate passphrase and recovery key").click();
+  await message("Save your recovery key");
+  const code = await page.getByText(/^[a-f0-9]{64}$/i).innerText();
+  const confirmRotation = button("Confirm and rotate unlock settings");
+  assert.equal(await confirmRotation.isDisabled(), true);
+  assert.equal(state.envelope.revision, revision);
+  await page.getByText(/I saved the recovery key separately/).click();
+  await confirmRotation.click();
+  await page.getByText(/Unlock settings updated/).waitFor();
+  assert.equal(state.envelope.revision, revision + 1);
+  async function reopen() {
+    await page.goto("http://localhost:4173/vault");
+    await message("Unlock your Vault");
+    assert.equal(await page.getByText(deadline, { exact: true }).count(), 0);
+  }
+  await reopen();
+  const pass = page.getByLabel("Vault passphrase", { exact: true });
+  await pass.fill(phrase);
+  await button("Unlock Vault").click();
+  await page.getByText(/Check capitalization and spaces/).waitFor();
+  await pass.fill(nextPhrase);
+  await button("Unlock Vault").click();
+  await message(deadline);
+  await reopen();
+  await button("Use recovery key").click();
+  await page.getByLabel("Recovery key", { exact: true }).fill(code);
+  await button("Unlock with recovery key").click();
+  await message(deadline);
   await checkAndDelete(Buffer.from(note), "Secure note");
+  console.log("Vault rotation, old passphrase rejection and byte-exact recovery passed");
   assert.equal(await page.getByLabel("Secure note content", { exact: true }).isEditable(), true);
   console.log("Vault PDF, JPEG, PNG and UTF-8 note exported byte-for-byte. Mock usage returned to zero.");
 }

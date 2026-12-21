@@ -1,6 +1,6 @@
 # LifeOS V1 implementation map
 
-Working tree reviewed on 14 December 2026. [Live progress](../../LIVE_PROGRESS.md) distinguishes the latest local code from the installed phone build. The owner reports hosted migrations 001–011. The [statement import migration](../../supabase/migrations/202612020012_finance_statement_import.sql) remains a local draft.
+Working tree reviewed on 14 December 2026. [Live progress](../../LIVE_PROGRESS.md) distinguishes the latest local code from the installed phone build. Production migrations 001–012 were verified on 21 December 2026. See [Statement Import](../../STATEMENT_IMPORT.md) for rollout evidence and remaining acceptance checks.
 
 ## Runtime boundaries
 
