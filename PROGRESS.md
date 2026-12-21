@@ -1327,3 +1327,6 @@ Reproduced the stale Vault loading indicator with an isolated failed read on 024
 
 ## 2026-12-21 20:45:20 IST · V1 web release
 Edge passed 51 signed-out URLs including real loopback redirects and recovery controls at four widths. All three artifact tests passed. Verified 74 files in the Pages ZIP documented in DEPLOYMENT.md. Public release awaits address approval and hosted checks. Storage deferred.
+
+## 2026-12-21 21:34:07 IST · V1 web release
+Oracle Micro with a 50 GB boot disk is running. The private Nginx listener passed 73 file comparisons, 38 bookmark redirects, 51 signed-out Edge routes and recovery UI checks at four widths via SSH. No public HTTP or HTTPS access. Public address, TLS, hosted sign-in and email recovery remain pending. Supabase and Vault storage unchanged.

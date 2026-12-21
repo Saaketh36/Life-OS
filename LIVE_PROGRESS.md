@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 20:45:20 IST
+Last updated 2026-12-21 21:34:07 IST
 
 **Phase** · V1 web release verification
 
-**Current task** · V1 web candidate ready for address confirmation
+**Current task** · Oracle private staging verified, awaiting public address approval
 
 **Status** · Production 001–012 verified. Android 1.0.0 build 2 installed and hash verified. Full acceptance remains open.
 
@@ -25,6 +25,8 @@ Last updated 2026-12-21 20:45:20 IST
 - 2026-12-21 20:39:46 IST · Reproduced the stale Vault loading indicator with an isolated failed read on 0243021. Corrected header now reports Status unavailable, and retry restores Setup required without creating a Vault. The rebuilt browser regression passed those assertions. Added signed-out entry, trailing slash and bookmark checks.
 
 - 2026-12-21 20:45:20 IST · Edge passed 51 signed-out URLs including real loopback redirects and recovery controls at four widths. All three artifact tests passed. Verified 74 files in the Pages ZIP documented in DEPLOYMENT.md. Public release awaits address approval and hosted checks. Storage deferred.
+
+- 2026-12-21 21:34:07 IST · Oracle Micro with a 50 GB boot disk is running. The private Nginx listener passed 73 file comparisons, 38 bookmark redirects, 51 signed-out Edge routes and recovery UI checks at four widths via SSH. No public HTTP or HTTPS access. Public address, TLS, hosted sign-in and email recovery remain pending. Supabase and Vault storage unchanged.
 
 ## Phase checklist
 

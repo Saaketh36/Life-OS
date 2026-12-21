@@ -9,6 +9,10 @@ import { verifyExport } from "./verify-export.mjs";
 const root = resolve(process.argv[2] ?? "");
 if (!process.argv[2]) throw Error("Supply a configured web export directory.");
 await verifyExport(root);
+const tunnel = process.argv[3];
+if (tunnel !== undefined) {
+  assert.ok(/^[1-9]\d{0,4}$/.test(tunnel) && Number(tunnel) <= 65535, "Invalid loopback port");
+}
 const tools = createRequire(resolve(process.env.LIFEOS_BROWSER_TOOLS ?? ".", "package.json"));
 const { chromium } = tools("playwright-core");
 const files = new Set((await readdir(root, { recursive: true })).map(p => p.replaceAll("\\", "/")));
@@ -40,8 +44,8 @@ const server = createServer(async (req, res) => {
   res.end(await readFile(join(root, file)));
 });
 try {
-  await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
-  const origin = "http://127.0.0.1:" + server.address().port;
+  if (!tunnel) await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+  const origin = "http://127.0.0.1:" + (tunnel ?? server.address().port);
   const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: 360, height: 800 } });
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
@@ -92,6 +96,6 @@ try {
   }
   console.log(routes.length + " signed-out routes showed sign-in without live requests.");
 } finally {
-  server.close();
+  if (server.listening) server.close();
   await browser.close();
 }

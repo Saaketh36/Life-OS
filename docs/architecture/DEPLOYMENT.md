@@ -75,3 +75,12 @@ Run `node scripts/web/check-signed-out.mjs DIRECTORY` with the same public varia
 ## 2026-12-21 20:45:14 IST · Pages candidate
 
 Run `node scripts/web/prepare-pages.mjs DIRECTORY` before the signed-out check. Keep _redirects at the archive root to handle trailing slashes and nested index.html bookmarks. Use LifeOS-Web-1.0.0-2b8b088-pages.zip (74 verified files, SHA-256 92E2C18DF6C721AA12882B8DADD671804258EC192BF8A44C30CDE2067042AA6F). This supersedes the earlier archive without redirects. Confirm the public address before publishing. Verify HTTPS, bookmarked routes, Supabase redirects, sign-in and email recovery on the approved host.
+
+## 2026-12-21 21:33:26 IST · Oracle private V1 staging
+
+The selected host is an Oracle Always Free E2.1.Micro in the home region with one 50 GB boot disk. The static client uses the existing Supabase backend. Keep SSH restricted to the operator address and verify its host key against the Oracle console. Keep credentials, tunnel details and build archives outside Git.
+
+1. Use the verified 74-file candidate above. After preparing the redirect rules, run `node scripts/web/private-nginx.mjs DIRECTORY` with the same public export variables. Save stdout only on success. This generates a loopback-only Nginx server block.
+2. Compare the archive digest on the host before extraction. Serve only the extracted web directory at `/srv/lifeos/web`. Disable the default site, check `nginx -t` and confirm the sole web listener is 127.0.0.1:8080.
+3. Forward an unused local loopback port through SSH to that listener. Run `node scripts/web/check-signed-out.mjs DIRECTORY PORT` using that local port. The default without PORT still uses a local simulation.
+4. Public release requires address approval, TLS with automatic renewal, scoped ingress, Supabase redirect review and hosted authentication checks. Keep this private configuration for rollback. No automatic publication from Git.
