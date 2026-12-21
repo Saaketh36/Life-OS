@@ -5,11 +5,12 @@ import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { verifyExport } from "./verify-export.mjs";
 
-// Check the configured bundle without a session, public hosting or live API access.
+// Check the configured bundle without a session or live API access.
 const root = resolve(process.argv[2] ?? "");
 if (!process.argv[2]) throw Error("Supply a configured web export directory.");
 await verifyExport(root);
-const tunnel = process.argv[3];
+const live = process.argv[3] === "--production";
+const tunnel = live ? undefined : process.argv[3];
 if (tunnel !== undefined) {
   assert.ok(/^[1-9]\d{0,4}$/.test(tunnel) && Number(tunnel) <= 65535, "Invalid loopback port");
 }
@@ -44,8 +45,8 @@ const server = createServer(async (req, res) => {
   res.end(await readFile(join(root, file)));
 });
 try {
-  if (!tunnel) await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
-  const origin = "http://127.0.0.1:" + (tunnel ?? server.address().port);
+  if (!live && !tunnel) await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+  const origin = live ? "https://lifeos36.vercel.app" : "http://127.0.0.1:" + (tunnel ?? server.address().port);
   const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: 360, height: 800 } });
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
@@ -94,7 +95,7 @@ try {
     assert.equal(errors, 0, "Page exception at " + path);
     assert.equal(external, 0, "Unexpected outbound request at " + path);
   }
-  console.log(routes.length + " signed-out routes showed sign-in without live requests.");
+  console.log(routes.length + " signed-out routes showed sign-in without external API requests.");
 } finally {
   if (server.listening) server.close();
   await browser.close();

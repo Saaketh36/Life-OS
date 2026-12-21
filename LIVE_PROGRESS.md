@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 22:07:56 IST
+Last updated 2026-12-21 22:13:59 IST
 
 **Phase** · V1 web release verification
 
-**Current task** · LifeOS V1 Vercel release preparation
+**Current task** · LifeOS V1 live on Vercel Hobby
 
 **Status** · Production 001–012 verified. Android 1.0.0 build 2 installed and hash verified. Full acceptance remains open.
 
@@ -29,6 +29,8 @@ Last updated 2026-12-21 22:07:56 IST
 - 2026-12-21 21:34:07 IST · Oracle Micro with a 50 GB boot disk is running. The private Nginx listener passed 73 file comparisons, 38 bookmark redirects, 51 signed-out Edge routes and recovery UI checks at four widths via SSH. No public HTTP or HTTPS access. Public address, TLS, hosted sign-in and email recovery remain pending. Supabase and Vault storage unchanged.
 
 - 2026-12-21 22:07:56 IST · Vercel Hobby selected. Name remains LifeOS. All four export tests passed and 73 prepared asset hashes match the release ZIP. Oracle stays private. Vercel authentication, domain confirmation and live verification pending.
+
+- 2026-12-21 22:13:59 IST · Published https://lifeos36.vercel.app with HTTPS. Verified 51 signed-out routes, recovery UI at four widths, 38 redirects, direct files and transaction fallback. Added the exact Supabase password-reset callback and preserved prior settings. Real-account sign-in and recovery email remain unverified. Oracle stays private.
 
 ## Phase checklist
 

@@ -1333,3 +1333,6 @@ Oracle Micro with a 50 GB boot disk is running. The private Nginx listener passe
 
 ## 2026-12-21 22:07:56 IST · V1 web release
 Vercel Hobby selected. Name remains LifeOS. All four export tests passed and 73 prepared asset hashes match the release ZIP. Oracle stays private. Vercel authentication, domain confirmation and live verification pending.
+
+## 2026-12-21 22:13:59 IST · V1 web release
+Published https://lifeos36.vercel.app with HTTPS. Verified 51 signed-out routes, recovery UI at four widths, 38 redirects, direct files and transaction fallback. Added the exact Supabase password-reset callback and preserved prior settings. Real-account sign-in and recovery email remain unverified. Oracle stays private.

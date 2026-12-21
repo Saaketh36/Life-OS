@@ -92,3 +92,9 @@ Vercel replaces Oracle as the web release target. The Oracle VM remains private 
 Run `node scripts/web/prepare-vercel.mjs EXPORT NEW_PROJECT_DIRECTORY` with the verified public client variables. Use a fresh isolated directory outside Git, separate from the export. The generated Build Output API v3 package contains 73 static files and 41 routing rules for this release, including bookmark redirects and the transaction fallback. Compare static files against the approved archive excluding _redirects.
 
 Verify the personal Hobby scope and deployment protection before upload. Use only the generated project directory with `vercel deploy --prebuilt`. Do not upload the workspace or create an unprotected preview. Confirm the public address before production. Recheck HTTPS, bookmark routes, asset loading, Supabase redirects and account recovery on the approved host.
+
+## 2026-12-21 22:13:58 IST · LifeOS V1 public release
+
+The owner approved https://lifeos36.vercel.app on Vercel Hobby. Release from staging 5271562 used the verified prebuilt output. Deployment dpl_2xpXBXMjGtZvNeA2Ub8AG2QuavoX was promoted after a protected staging check. The temporary automation bypass was revoked and its absence verified. Keep the Oracle fallback private. Git pushes do not publish this release automatically.
+
+Supabase now allows the exact https://lifeos36.vercel.app/reset-password callback. The default site URL and prior redirects were preserved. To repeat the signed-out checks, run `node scripts/web/check-signed-out.mjs DIRECTORY --production` with the original verified export including _redirects and public build variables. This loads the fixed public origin and blocks external API requests. Live checks passed for 51 signed-out URLs, four recovery layouts, 38 redirects with queries, 72 direct files and the transaction route fallback to index.html. Signed-in checks and a real email round trip remain unverified for this hostname.
