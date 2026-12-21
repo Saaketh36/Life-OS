@@ -155,3 +155,11 @@ Expense, income, transfer, merchant, keyword and training example controls measu
 Built from staging 9f312f9 with the internal preview profile. Includes the Quick Add authentication fix. Local output/LifeOS-V1-3f5fc3cd.apk is 128,215,976 bytes. SHA-256 9AC7348C65065968D91A1AD23112860914ED4071F17F700FAE48B18BF5587A6E. Package com.lifeos.personal retains Android version 0.1.0, code 1, target SDK 36. The application version is unchanged, so identify the APK by digest.
 
 Android Build Tools 35 apksigner verified both this candidate and the previous installed preview artifact. The signer certificate SHA-256 matches. The configured endpoint is present and test configuration is absent. Backup policy and SQLCipher markers passed for all four libraries. Expo reported nine of fifteen Android builds used, zero overage. ADB did not detect the phone. No installation or physical acceptance is claimed for this build. Web publication remains deferred.
+
+## 2026-12-21 09:58:31 IST · 3f5fc3cd installed on OnePlus
+
+In-place update retained the signed-in session and app data. The Android helper and separate device hash check matched the approved APK. Three cold activity starts took 179, 172 and 160 ms. These are launch timings only. Tab selection passed for Home, Finance and Vault. Vault displayed its locked screen with the biometric option.
+
+At 560 dpi and temporary font scale 1.3 the four tab controls, three Quick Add options, three transaction types and amount input each measured at least 168 px in both dimensions. Each group stayed on screen without overlapping targets. Keyboard display and dismissal passed. Restored and verified scale 1.0. This measures control bounds, not spoken feedback.
+
+Statement Import displayed the file chooser action and empty history after refresh. History returned after background and resume. Classification targets measured 168 px high and Training example exposed selected state. Financial reports loaded the summary. Forecast withheld an estimate due to limited history. No crash or ANR reason in 16 retained exits. No personal transaction created and no Vault secrets entered.

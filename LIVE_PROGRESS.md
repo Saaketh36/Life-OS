@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 09:49:11 IST
+Last updated 2026-12-21 09:58:31 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Install and verify candidate 3f5fc3cd when the OnePlus reconnects
+**Current task** · Complete remaining Finance route checks and record device acceptance
 
 **Status** · Production 001–012 verified. Authenticated import API accepted. Device checks remain.
 
@@ -20,13 +20,19 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Reminders and insights — in-app Finance checks passed, delivery pending
 - [ ] Unified dashboard — synthetic and device smoke checks passed, acceptance pending
 - [ ] Offline sync — OnePlus restart and single posting passed, owner isolation pending
-- [ ] UI refinement — Quick Add keyboard and touch targets passed, screen reader and large text pending
+- [ ] UI refinement — Quick Add keyboard and touch targets passed, 130% text checks passed on Quick Add, screen reader pending
 - [ ] Security, performance and regression — physical checks pending
 - [ ] V1 release readiness — acceptance incomplete
 - [ ] Web publication deferred by owner until after V1
-- [ ] Android release — signed APK verified, final installation and physical acceptance pending
+- [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 09:58:31 IST · Installed 3f5fc3cd. At 130% scale 11 controls met the 48 dp minimum without overlap. Keyboard dismissed. Scale restored to 100%. Import history, classification, reports and forecast routing passed.
+
+- 2026-12-21 09:55:05 IST · In-place install and repeated hash verification passed. Signed-in dashboard, three cold starts, tab selection and locked Vault passed.
+
+- 2026-12-21 09:53:25 IST · OnePlus connected and both the installed preview and candidate hashes match.
 
 - 2026-12-21 09:49:11 IST · Signed APK 3f5fc3cd verified with Android apksigner. Same signer as ba6ea2a8. TypeScript, 228 client tests, two export guards and 12 simulated Android focus checks passed.
 
@@ -105,13 +111,13 @@ Checks require full acceptance. Partial implementations stay open.
 
 - Verify recovery and account isolation under controlled conditions.
 - Check the revised Vault Cancel action with a disposable test item only.
-- Install 3f5fc3cd in place and verify the installed APK hash, session continuity and navigation.
+- Complete controlled physical recovery and offline owner transition checks.
 
 ## Blockers
 
-- Candidate 3f5fc3cd includes the Quick Add route fix. ADB has no device. Last verified installed preview is ba6ea2a8.
+- Installed 3f5fc3cd includes the Quick Add route fix. Signed-in Quick Add passed on the OnePlus.
 - Recovery, hosted interruption, owner isolation and final accessibility checks remain open.
-- Authenticated import RPCs passed on the hosted project. Final device UI verification remains open.
+- Authenticated import RPCs passed on the hosted project. Updated APK loaded import history after resume.
 
 ## Owner actions
 
