@@ -1210,3 +1210,9 @@ Owner approved one final free Android build. Expo accepted 3f5fc3cd from 9f312f9
 
 ## 2026-12-21 09:38:09 IST · Browser account isolation
 Extended the simulated sign-in handler with a second owner. Both tabs shared local storage and maintained separate session storage. The second owner began without mappings and saved a distinct merchant. Reloading the original tab retained its mapping without showing the second mapping. Full synthetic Edge suite passed. No live accounts involved.
+
+## 2026-12-21 09:49:11 IST · [V1 Android candidate 3f5fc3cd](https://expo.dev/accounts/mandava_saak/projects/lifeos/builds/3f5fc3cd-b041-4d00-8ceb-8d452fc04a0a)
+
+Built from staging 9f312f9 with the internal preview profile. Includes the Quick Add authentication fix. Local output/LifeOS-V1-3f5fc3cd.apk is 128,215,976 bytes. SHA-256 9AC7348C65065968D91A1AD23112860914ED4071F17F700FAE48B18BF5587A6E. Package com.lifeos.personal retains Android version 0.1.0, code 1, target SDK 36. The application version is unchanged, so identify the APK by digest.
+
+Android Build Tools 35 apksigner verified both this candidate and the previous installed preview artifact. The signer certificate SHA-256 matches. The configured endpoint is present and test configuration is absent. Backup policy and SQLCipher markers passed for all four libraries. Expo reported nine of fifteen Android builds used, zero overage. ADB did not detect the phone. No installation or physical acceptance is claimed for this build. Web publication remains deferred.

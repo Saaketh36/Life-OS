@@ -67,7 +67,7 @@ Classical machine learning and statistical forecasting are approved for V1. SLMs
 
 Defer configurable Automation Engine features, SLM integration, agentic personal assistant, Intelligent Digital Vault, RAG and advanced ML forecasting. Do not begin detailed V2 planning or model selection during V1 implementation.
 
-## 12 December 2026 — current checklist (supersedes earlier status)
+## 12 December 2026 — historical checklist
 
 - [x] Vault Android crash source correction and static regression
 - [ ] Fixed APK and full Vault runtime acceptance
@@ -126,7 +126,7 @@ Defer configurable Automation Engine features, SLM integration, agentic personal
 - [x] Check picker cancellation and background clearing on device
 - [x] OnePlus preview 644e5b3b allowed CSV selection and displayed all six columns
 - [ ] Verify local terminal newline fix in a future preview
-- [ ] Complete authorized hosted import acceptance after migration and backup approvals
+- [x] Complete authorized hosted import acceptance after migration and backup approvals
 
 - [x] Owner verified repeated Vault locking and passphrase unlock on tab changes and app reopen on OnePlus 644e5b3b
 
@@ -136,5 +136,13 @@ Defer configurable Automation Engine features, SLM integration, agentic personal
 - [x] Check Vault PDF, PNG and Unicode note with isolated browser Storage, interrupted response, manual retry and cleanup
 - [x] Verify expiry review stays in the unlocked view and cancellation sends no metadata update
 - [x] Compare monthly income and expense bars on a single scale and hide results when report dates change
-- [ ] Verify binary transport on Android in a candidate newer than 041f105d
-- [ ] Complete authorized hosted synthetic interoperability and post-cleanup inventory after a fresh empty baseline
+- [x] Verify binary transport on Android in a candidate newer than 041f105d (PDF and JPEG on 78dbac37)
+- [x] Complete authorized hosted synthetic PDF and JPEG transfers and post-cleanup inventory. See the Android runtime report.
+
+## 21 December 2026 · Release verification
+
+- [x] Verify migration 012 against the private checkpoint, then exercise the hosted import API with a disposable owner and confirm cleanup.
+- [x] Test Vault credential rotation and recovery in the isolated browser, including an exact note export.
+- [x] Check classification rule isolation across two concurrent synthetic browser sessions.
+- [ ] Verify the final Android candidate on the target phone. See [current acceptance](LIVE_PROGRESS.md).
+- [ ] Publish the web client only after V1 acceptance and separate approval.

@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 09:38:09 IST
+Last updated 2026-12-21 09:49:11 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Verify the final Android artifact and signing identity
+**Current task** · Install and verify candidate 3f5fc3cd when the OnePlus reconnects
 
 **Status** · Production 001–012 verified. Authenticated import API accepted. Device checks remain.
 
@@ -24,9 +24,11 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Security, performance and regression — physical checks pending
 - [ ] V1 release readiness — acceptance incomplete
 - [ ] Web publication deferred by owner until after V1
-- [ ] Android release — preview installed, acceptance pending
+- [ ] Android release — signed APK verified, final installation and physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 09:49:11 IST · Signed APK 3f5fc3cd verified with Android apksigner. Same signer as ba6ea2a8. TypeScript, 228 client tests, two export guards and 12 simulated Android focus checks passed.
 
 - 2026-12-21 09:38:09 IST · Edge regression passed two separate synthetic sessions sharing browser storage. Each retained its own merchant rule after reload. Native account handoff remains unverified.
 
@@ -103,11 +105,11 @@ Checks require full acceptance. Partial implementations stay open.
 
 - Verify recovery and account isolation under controlled conditions.
 - Check the revised Vault Cancel action with a disposable test item only.
-- Verify final APK package, signature compatibility and device update.
+- Install 3f5fc3cd in place and verify the installed APK hash, session continuity and navigation.
 
 ## Blockers
 
-- Preview ba6ea2a8 installed and verified. The Quick Add route fix landed after this preview.
+- Candidate 3f5fc3cd includes the Quick Add route fix. ADB has no device. Last verified installed preview is ba6ea2a8.
 - Recovery, hosted interruption, owner isolation and final accessibility checks remain open.
 - Authenticated import RPCs passed on the hosted project. Final device UI verification remains open.
 

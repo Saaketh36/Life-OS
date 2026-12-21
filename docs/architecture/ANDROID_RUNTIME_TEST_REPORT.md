@@ -149,3 +149,9 @@ ADB lost the phone before installation. Resume with the approved in-place update
 The in-place upgrade preserved sign-in. The installed base APK matched the recorded digest. No app data cleared. Home, Finance and Vault reported selected tab state. Vault opened locked. Cold activity times 221, 202 and 173 ms measure launch, not interaction readiness. No crash or ANR reasons appeared in 16 retained exit records.
 
 Expense, income, transfer, merchant, keyword and training example controls measured 168 px high at 560 dpi (48 dp). Keyword selection worked. The keyboard appeared and Back dismissed it. Financial reports loaded. The forecast withheld an estimate because more history was needed. Statement Import survived background and resume, and Back returned to Finance. No financial writes. Private unlock and recovery remain distinct from these checks.
+
+## 2026-12-21 09:49:11 IST · [V1 Android candidate 3f5fc3cd](https://expo.dev/accounts/mandava_saak/projects/lifeos/builds/3f5fc3cd-b041-4d00-8ceb-8d452fc04a0a)
+
+Built from staging 9f312f9 with the internal preview profile. Includes the Quick Add authentication fix. Local output/LifeOS-V1-3f5fc3cd.apk is 128,215,976 bytes. SHA-256 9AC7348C65065968D91A1AD23112860914ED4071F17F700FAE48B18BF5587A6E. Package com.lifeos.personal retains Android version 0.1.0, code 1, target SDK 36. The application version is unchanged, so identify the APK by digest.
+
+Android Build Tools 35 apksigner verified both this candidate and the previous installed preview artifact. The signer certificate SHA-256 matches. The configured endpoint is present and test configuration is absent. Backup policy and SQLCipher markers passed for all four libraries. Expo reported nine of fifteen Android builds used, zero overage. ADB did not detect the phone. No installation or physical acceptance is claimed for this build. Web publication remains deferred.

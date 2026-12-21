@@ -77,8 +77,8 @@ A four-week mean dampens a single spike but lags a steady rise. The flat baselin
 - A Web Crypto client and a Node crypto client open the same synthetic Vault using canonically equivalent Unicode passphrases. The two clients exchange a PDF, PNG and Unicode note, verify exact bytes, and confirm zero simulated usage after each removal. This uses a local test backend.
 - The local suite has 228 passing tests. Edge verified that the forecast fetches only ID, kind, amount, timestamp and status. Complete synthetic history produced seven estimates. Partial or duplicate history produced none. Preview 78dbac37 was submitted after 219 passed. Cleanup validation, account rechecks and the Cancel-first confirmation are local changes made after that submission. Edge verified Enter and Escape each retain the PDF, PNG and note, restore focus and make no deletion request. Explicit confirmation then removed each synthetic item.
 
-## Remaining acceptance
+## 21 December 2026 · Acceptance update
 
-- Preview 78dbac37 passed the paired PDF and JPEG test and owner-reported biometric unlock. Retest the later deletion checks and classification tap targets on a future approved build.
+- Preview 78dbac37 passed the paired PDF and JPEG test and owner-reported biometric unlock. Preview ba6ea2a8 passed all six 48 dp target checks. Confirm the Cancel action on the final APK with a disposable Vault item.
 - The final [inventory](../../supabase/scripts/vault_storage_inventory.sql) returned to zero after the owner removed all three test entries. PNG and exact Unicode checks passed locally. See the [runtime report](ANDROID_RUNTIME_TEST_REPORT.md) for the scope of physical testing.
-- Keep database migration, additional build and web publication approvals separate. The owner has confirmed deployment only through 011. Physical screen-reader, offline account transition, recovery and final release checks remain open.
+- Migration 012 passed the hosted postflight. Authenticated import and rollback were verified with a temporary account and cleanup was confirmed. The browser suite also covered passphrase rotation, recovery and two simultaneous synthetic owners. Physical screen-reader, offline account transition, recovery and final APK checks remain open. Web publication is deferred.

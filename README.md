@@ -40,7 +40,7 @@ The web server is for local development. For tests that need no Supabase account
 
 ## Release boundaries
 
-The owner confirmed hosted migrations through 011 and the Vault postcheck. Physical setup, relocking and passphrase unlock passed on earlier previews. Hosted file interoperability and cleanup, import deployment, Android acceptance and publication remain open. Production operations, EAS submissions and publication have separate approval gates. The cost target remains ₹0.
+Production migrations 001–012 passed verification. A temporary account confirmed authenticated Statement Import, replay, history and rollback. Cleanup restored the original data fingerprint. Earlier Android previews passed PDF and JPEG transfer and biometric checks. See the [validation record](docs/architecture/V1_VALIDATION.md) for outstanding device checks. Web publication is deferred until V1 acceptance. The cost target remains ₹0.
 
 ## Read in this order
 1. [Project context and decision status](PROJECT_CONTEXT.md)
