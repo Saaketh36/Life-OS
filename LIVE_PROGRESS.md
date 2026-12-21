@@ -1,12 +1,12 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 09:58:31 IST
+Last updated 2026-12-21 10:00:00 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Complete remaining Finance route checks and record device acceptance
+**Current task** · Controlled Vault, offline account transition and screen-reader acceptance
 
-**Status** · Production 001–012 verified. Authenticated import API accepted. Device checks remain.
+**Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
 ## Phase checklist
 
@@ -27,6 +27,8 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 10:00:00 IST · All ten Finance destinations opened on 3f5fc3cd. Final Home return, installed digest and restored scale verified. No crash or ANR in 16 retained exit records.
 
 - 2026-12-21 09:58:31 IST · Installed 3f5fc3cd. At 130% scale 11 controls met the 48 dp minimum without overlap. Keyboard dismissed. Scale restored to 100%. Import history, classification, reports and forecast routing passed.
 
@@ -111,11 +113,11 @@ Checks require full acceptance. Partial implementations stay open.
 
 - Verify recovery and account isolation under controlled conditions.
 - Check the revised Vault Cancel action with a disposable test item only.
-- Complete controlled physical recovery and offline owner transition checks.
+- Evaluate screen-reader output, delivery and forecast accuracy separately from navigation.
 
 ## Blockers
 
-- Installed 3f5fc3cd includes the Quick Add route fix. Signed-in Quick Add passed on the OnePlus.
+- Installed 3f5fc3cd passed signed-in Quick Add. Test owner switching only with isolated accounts.
 - Recovery, hosted interruption, owner isolation and final accessibility checks remain open.
 - Authenticated import RPCs passed on the hosted project. Updated APK loaded import history after resume.
 

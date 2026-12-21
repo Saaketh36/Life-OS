@@ -1224,3 +1224,7 @@ In-place update retained the signed-in session and app data. The Android helper 
 At 560 dpi and temporary font scale 1.3 the four tab controls, three Quick Add options, three transaction types and amount input each measured at least 168 px in both dimensions. Each group stayed on screen without overlapping targets. Keyboard display and dismissal passed. Restored and verified scale 1.0. This measures control bounds, not spoken feedback.
 
 Statement Import displayed the file chooser action and empty history after refresh. History returned after background and resume. Classification targets measured 168 px high and Training example exposed selected state. Financial reports loaded the summary. Forecast withheld an estimate due to limited history. No crash or ANR reason in 16 retained exits. No personal transaction created and no Vault secrets entered.
+
+## 2026-12-21 10:00:00 IST · Finance navigation on 3f5fc3cd
+
+The final pass opened Transaction history, Accounts, Categories, Budgets and insights, Recurring transactions and Savings goals. Each rendered its expected heading without a visible load-error or retry label. Android Back returned to Finance. Together with the previous four routes, all ten Finance destinations opened. Returned to Home. Final installed digest matched, text scale remained 1.0 and the 16 retained exit records contained zero crash and ANR reasons. These are routing and rendering checks. They do not establish financial accuracy, offline owner isolation, assistive speech or device recovery.
