@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 16:42:55 IST
+Last updated 2026-12-21 16:55:13 IST
 
 **Phase** · V1 Android release candidate
 
-**Current task** · Internal APK c49083fc building on Expo. Verify hash, install in place and run physical checks.
+**Current task** · Expo build c49083fc in progress. Verify installed identity and physical navigation after upgrade.
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -15,6 +15,8 @@ Last updated 2026-12-21 16:42:55 IST
 - 2026-12-21 16:40:30 IST · Finance deck and Vault seal use a shared aurora. Restore moved below documents. Corrected a Finance link style error and verified both shortcuts. TypeScript and 238 tests passed. Verified all 128 EAS archive inputs. Preview increments the remote Android version code. One free testing build authorized.
 
 - 2026-12-21 16:42:55 IST · EAS confirmed 1.0.0 build 2 for c3afe9a, internal preview. Final synthetic Edge regression and reader suite passed including the new Vault ordering and state assertions. Finance shortcuts passed. OnePlus Android 17 baseline had zero package crash or ANR exit records. Screen locked while waiting.
+
+- 2026-12-21 16:55:13 IST · Added permanent 320px Finance deck regression coverage and verified both navigation targets and keyboard returns. Synthetic browser run with 1,000 Vault items produced median unlock of 3,952 ms and filter of 67 ms across three runs. OnePlus 0.1.0 pre-upgrade tab navigation and transaction history returned successfully. No account switch or record writes.
 
 ## Phase checklist
 

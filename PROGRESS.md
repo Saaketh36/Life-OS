@@ -1312,3 +1312,6 @@ Finance deck and Vault seal use a shared aurora. Restore moved below documents. 
 
 ## 2026-12-21 16:42:55 IST · V1 Android release candidate
 EAS confirmed 1.0.0 build 2 for c3afe9a, internal preview. Final synthetic Edge regression and reader suite passed including the new Vault ordering and state assertions. Finance shortcuts passed. OnePlus Android 17 baseline had zero package crash or ANR exit records. Screen locked while waiting.
+
+## 2026-12-21 16:55:13 IST · V1 Android release candidate
+Added permanent 320px Finance deck regression coverage and verified both navigation targets and keyboard returns. Synthetic browser run with 1,000 Vault items produced median unlock of 3,952 ms and filter of 67 ms across three runs. OnePlus 0.1.0 pre-upgrade tab navigation and transaction history returned successfully. No account switch or record writes.

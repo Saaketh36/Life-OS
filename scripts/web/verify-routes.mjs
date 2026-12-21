@@ -165,6 +165,15 @@ export async function verifyRoutes(browser, root) {
       await returnFromDirectLink("Back to Finance", "/finance");
     }
     await checkHeading("Finance");
+    for (const [label, route] of [["Accounts", "/finance-accounts"], ["Transaction history", "/finance-history"]]) {
+      const shortcut = page.getByText(label, { exact: true });
+      await shortcut.click({ timeout: 8000 });
+      await page.waitForURL(origin + route, { timeout: 8000 });
+      await checkHeading(label);
+      await returnFromDirectLink("Back to Finance", "/finance");
+      await checkHeading("Finance");
+    }
+    console.log("Polar Finance account and history shortcuts passed at 320px");
     await page.goto(origin + "/quick-add");
     await page.getByRole("dialog").getByRole("button", { name: "Add expense" }).waitFor();
     await checkHeading("Quick Add");
