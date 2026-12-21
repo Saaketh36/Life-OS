@@ -367,7 +367,11 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
       await peerButton("Dismiss reminder 2 of 2").waitFor();
       await button("Dismiss reminder 1 of 2").waitFor();
       await context.setOffline(true);
-      await button("Dismiss reminder 1 of 2").click();
+      await page.setViewportSize({ width: 360, height: 800 });
+    await page.getByText("Reminders", { exact: true }).click();
+    await page.waitForFunction(() => [...document.querySelectorAll('[aria-label="Dismiss reminder 1 of 2"]')]
+      .some(el => el.getBoundingClientRect().top >= 0 && el.getBoundingClientRect().bottom <= innerHeight));
+    await button("Dismiss reminder 1 of 2").click();
       await peerButton("Dismissed on this device (1)").click();
       await peerButton("Restore reminder 1 of 1").click();
       await button("Dismiss reminder 2 of 2").waitFor();
@@ -563,6 +567,8 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     console.log("Reminder target sizes, reload, restore and hidden balances passed");
 
     await text("Show balances to see Finance reminders here.").waitFor();
+    assert.equal(await text("2 active").count(), 0);
+    assert.equal(await button("Show seven-day forecast").count(), 0);
     const reminderSwitch = page.getByLabel("In-app reminders", { exact: true });
     await reminderSwitch.click();
     await text("Could not confirm the change. Refresh to check the saved setting.").waitFor();

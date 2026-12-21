@@ -1,20 +1,21 @@
 # Design system
-Reference: the user-provided image showing three dark finance screens on a pale lavender background. Its app surfaces, contour lines, violet balance accents and compact overview cards inform LifeOS. The lavender outer canvas is presentation styling, not the app background. No wallet-sharing, currency trading or card-brand imagery is copied.
+## Polar (18) — approved V1 direction
+Use midnight navy, cyan light and high-contrast white text. Layer Vault and Reminders behind Finance. Keep the aurora decorative and show the actual forecast in text. Keep amounts and reminder counts private when balances are hidden. Zenith (20), with an orbital horizon and city lights, is a future alternate only.
 
 ## Visual tokens
 | Token | Value | Usage |
 |---|---|---|
-| background / secondary | #111111 / #151515 | App canvas / navigation |
-| surface / elevated | #1C1C1E / #29272D | Cards / sheets |
-| accent / deep / soft | #C477EF / #8B4DC6 / #D9B5F8 | Active state / gradient / gentle emphasis |
-| text / secondary text | #F5F5F5 / #AAA6AF | Main / small secondary text |
+| background / secondary | #030B14 / #071421 | App canvas / navigation |
+| surface / elevated | #0C1B2B / #142B40 | Cards / sheets |
+| accent / deep / soft | #64DAFF / #167595 / #AAE8FF | Active state / gradient / gentle emphasis |
+| text / secondary text | #F5FAFF / #ACC1D4 | Main / small secondary text |
 | muted reference | #939098 | Decorative or large low-priority text only after contrast check |
-| border | #303036 | Decorative card separation |
-| success / warning / error | #4ADE80 / #FBBF24 / #F87171 | Financial meaning and explicit status |
+| border | #28435A | Decorative card separation |
+| success / warning / error | #52E8B7 / #FBBF24 / #FF8585 | Financial meaning and explicit status |
 | spacing | 4, 8, 12, 16, 24, 32 | Shared spacing scale |
 | radius | 12 controls; 16 compact cards; 24 hero/sheets | Limited shape system |
 
-Use #111111 text on solid accent buttons. Deep violet alone is not the standard background for small text. Decorative borders may be subtle; meaningful input/focus boundaries must meet non-text contrast requirements. Test actual combinations, including gradients, before implementation sign-off.
+Use #111111 text on solid accent buttons. Deep teal alone is not the standard background for small text. Decorative borders may be subtle; meaningful input/focus boundaries must meet non-text contrast requirements. Test actual combinations, including gradients, before implementation sign-off.
 
 ## Typography
 Locally bundled Manrope: regular 400, medium 500, semibold 600, bold 700. Amounts use tabular numerals. Mobile hierarchy: hero amount 32/40, title 24/32, section 18/26, body 16/24, label 14/20, supporting 12/18 only for nonessential compact metadata. Desktop hero 40/48. System fallback while fonts load. Do not copy the reference's very small chart labels.
@@ -37,14 +38,14 @@ Feature components remain local until two real usages need the same behavior. Re
 - Contrast targets: 4.5:1 normal text, 3:1 large text and meaningful UI boundaries; verify via automated checks and manual review.
 - Support system text scaling to 200% without hiding actions; flexible card height and no clipped currency values.
 - Announce save success/error and sync state politely; move focus to first invalid field.
-- Web: logical keyboard order, visible violet focus ring with sufficient contrast, Escape closes sheet, trap focus in modal and restore trigger focus.
+- Web: logical keyboard order, visible cyan focus ring with sufficient contrast, Escape closes sheet, trap focus in modal and restore trigger focus.
 - Android: TalkBack order, Back closes sheet before leaving screen, keyboard never covers amount/save, safe bottom inset.
 - Graphs expose title, period, units and data-table alternative. Income/expense use label/sign as well as color.
 - Motion: 150–220 ms feedback; respect reduced motion; no animated contour backgrounds.
 - Privacy toggle masks values consistently; screen reader receives “Balance hidden,” not the underlying amount.
 
 ## Data visualization
-Use violet for a single primary series, neutral comparison, restrained green/red only with labels for financial direction. Render straight segments initially; avoid smoothing that invents peaks. Axis labels, zero baseline where meaningful, selected point tooltip and summary/table view. No FX trading graph or invented trend on an empty account.
+Use cyan for a single primary series, neutral comparison, restrained green/red only with labels for financial direction. Render straight segments initially; avoid smoothing that invents peaks. Axis labels, zero baseline where meaningful, selected point tooltip and summary/table view. No FX trading graph or invented trend on an empty account.
 
 ## Representative layouts
 [WIREFRAMES.html](docs/design/WIREFRAMES.html) contains static mobile Home, Finance, Quick Add, Vault and desktop dashboard boards. Its Automation board is a V2 reference only and is not part of V1 navigation or implementation. All values are synthetic. Screen-by-screen requirements and non-happy states are in [SCREEN_MAP.md](SCREEN_MAP.md).

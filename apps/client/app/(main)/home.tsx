@@ -1,9 +1,10 @@
+import { PolarDeck } from "@/features/dashboard/PolarDeck";
 import { VaultOverview } from "@/features/dashboard/VaultOverview";
 import { SpendingReview } from "@/features/finance/components/SpendingReview";
 import { offlineFinance } from "@/features/finance/offline/service";
 import { useAuthOwner } from "@/features/auth/AuthBoundary";
 import { ActivityRow } from "@/features/finance/components/ActivityRow";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from "react";
 import { reportingDayChanged } from "@/features/dashboard/dashboardData";
 import { Alert, AppState, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import ArrowDownLeft from "lucide-react-native/icons/arrow-down-left";
@@ -21,7 +22,7 @@ import {
 } from "@/features/dashboard/dashboardRepository";
 import { loadSevenDayForecast } from "@/features/finance/data/financeForecastRepository";
 import { formatPaise } from "@/features/finance/domain/money";
-import { ActionButton, AppText, Card, HeroCard } from "@/shared/components/Primitives";
+import { ActionButton, AppText, Card } from "@/shared/components/Primitives";
 import { colors } from "@/shared/theme/tokens";
 
 import { recurringItems, goals } from "@/features/finance/data/financeAdvanced";
@@ -95,22 +96,28 @@ function ForecastPreview() {
     if (attempt && !failed)
       return <ActivityIndicator color={colors.accent} accessibilityLabel="Loading forecast" />;
     return (
-      <ActionButton
-        secondary
-        label={failed ? "Forecast unavailable · Retry" : "Show seven-day forecast"}
+      <Pressable
+        accessibilityRole="button"
+        style={{ minHeight: 48, justifyContent: "center" }}
         onPress={() => {
           setFailed(false);
           setAttempt((value) => value + 1);
         }}
-      />
+      >
+        <AppText style={s.balanceLabel}>{failed ? "Forecast unavailable · Retry" : "Show seven-day forecast"}</AppText>
+      </Pressable>
     );
   }
 
   const last = forecast.days[6];
+  const net = forecast.days.reduce((sum, day) => sum + BigInt(day.expected_net_minor), 0n);
   return (
     <View>
       {forecast.status === "available" && last && (
         <>
+          <AppText style={s.balanceLabel}>
+            7-day forecast  {net > 0n ? "+" : ""}{safeMoney(net.toString(), false)}
+          </AppText>
           <AppText style={s.muted}>Estimated balance on {last.date}</AppText>
           <AppText style={s.metric}>{safeMoney(last.projected_balance_minor, false)}</AppText>
           <AppText style={s.muted}>
@@ -128,6 +135,8 @@ function ForecastPreview() {
 }
 
 export default function Home() {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offsets = useRef({ overview: 0, side: 0 });
   const owner = useAuthOwner();
   const [signingOut, setSigningOut] = useState(false);
   async function signOut() {
@@ -315,12 +324,12 @@ export default function Home() {
   const today = safeDate(new Date(), timeZone, { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
+    <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
       <View style={s.top}>
         <View style={s.greeting}>
           <AppText style={s.muted}>{today}</AppText>
           <AppText accessibilityRole="header" style={s.title}>
-            {data?.profile.display_name ? `Welcome, ${data.profile.display_name}` : "Overview"}
+            LifeOS
           </AppText>
         </View>
         <Pressable
@@ -356,9 +365,12 @@ export default function Home() {
         </Card>
       ) : null}
 
-      <View style={s.overview}>
+      <View style={s.overview} onLayout={e => { offsets.current.overview = e.nativeEvent.layout.y; }}>
         <View style={s.summary}>
-          <HeroCard>
+          <PolarDeck
+            count={!hidden && !loading && !error && preferences?.notifications_enabled ? insights.length : undefined}
+            onReminders={() => scroll.current?.scrollTo({ y: offsets.current.overview + offsets.current.side })}
+          >
             <View style={s.rowHead}>
               <AppText style={s.balanceLabel}>Total balance</AppText>
               {data && (
@@ -374,6 +386,35 @@ export default function Home() {
                 {data ? safeMoney(data.summary.balance_minor, hidden) : "—"}
               </AppText>
             )}
+            {data && !hidden && !loading && !error && <ForecastPreview />}
+          </PolarDeck>
+          <View style={s.rowHead}>
+            <AppText style={s.section}>Recent activity</AppText>
+            <Link href="/finance-history" style={s.link}>
+              View history
+            </Link>
+          </View>
+          {loading ? (
+            <ActivityIndicator color={colors.accent} />
+          ) : data?.recent_transactions.length ? (
+            data.recent_transactions
+              .slice(0, 5)
+              .map((transaction) => (
+                <ActivityRow
+                  key={transaction.id}
+                  transaction={transaction}
+                  timezone={timeZone}
+                  hidden={hidden}
+                />
+              ))
+          ) : (
+            <Card>
+              <AppText style={s.muted}>
+                {error ? "Activity unavailable." : "Your transactions will appear here."}
+              </AppText>
+            </Card>
+          )}
+          <Card>
             <View style={s.cashFlow}>
               <View style={s.stat}>
                 <View style={s.statLabel}>
@@ -400,16 +441,15 @@ export default function Home() {
                 {data ? safeMoney(data.summary.net_savings_minor, hidden) : "—"}
               </AppText>
             </View>
-          </HeroCard>
+          </Card>
           {data && !hidden && !loading && !error && (
             <>
               <VaultOverview />
-              <ForecastPreview />
               <SpendingReview zone={data.profile.reporting_timezone} asOf={data.as_of} />
             </>
           )}
         </View>
-        <View style={s.side}>
+        <View style={s.side} onLayout={e => { offsets.current.side = e.nativeEvent.layout.y; }}>
           {preferences?.notifications_enabled &&
             !hidden &&
             !loading &&
@@ -559,33 +599,6 @@ export default function Home() {
           )}
         </View>
       </View>
-      <View style={s.rowHead}>
-        <AppText style={s.section}>Recent activity</AppText>
-        <Link href="/finance-history" style={s.link}>
-          View history
-        </Link>
-      </View>
-      {loading ? (
-        <ActivityIndicator color={colors.accent} />
-      ) : data?.recent_transactions.length ? (
-        data.recent_transactions
-          .slice(0, 5)
-          .map((transaction) => (
-            <ActivityRow
-              key={transaction.id}
-              transaction={transaction}
-              timezone={timeZone}
-              hidden={hidden}
-            />
-          ))
-      ) : (
-        <Card>
-          <AppText style={s.muted}>
-            {error ? "Activity unavailable." : "Your transactions will appear here."}
-          </AppText>
-        </Card>
-      )}
-
       <Link href="/quick-add" style={s.quick}>
         ＋ Add a transaction
       </Link>
@@ -614,12 +627,12 @@ const s = StyleSheet.create({
     flexWrap: "wrap",
     gap: 12,
     paddingVertical: 14,
-    borderColor: "#584361",
+    borderColor: "#24435D",
     borderTopWidth: 1,
     borderBottomWidth: 1,
   },
   statLabel: { flexDirection: "row", alignItems: "center", gap: 4 },
-  detail: { fontSize: 14, color: "#D9CDDF" },
+  detail: { fontSize: 14, color: "#C5DAEC" },
   net: { fontWeight: "600", fontVariant: ["tabular-nums"] },
   icon: {
     minWidth: 48,
@@ -627,11 +640,11 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 24,
-    backgroundColor: colors.elevated,
+    backgroundColor: colors.secondary,
   },
   muted: { color: colors.secondaryText },
   title: { fontSize: 25, lineHeight: 32, fontWeight: "700", color: colors.text },
-  balance: { fontSize: 34, lineHeight: 43, fontWeight: "700", color: colors.text, marginVertical: 4 },
+  balance: { fontSize: 39, lineHeight: 49, fontWeight: "700", color: colors.text, marginVertical: 4 },
   stat: { flexGrow: 1, flexBasis: 110, gap: 4 },
   metric: {
     fontSize: 18,

@@ -1299,3 +1299,7 @@ OnePlus 3f5fc3cd showed in-app reminders and hid details with balances hidden. R
 ## 2026-12-21 15:24:29 IST · Record public model holdout and OnePlus browser verification
 
 238 client tests, two export guards, TypeScript, synthetic browser suite, 17 configured signed-out routes and four recovery widths passed. Local Android Hermes export passed. Edge and OnePlus Chrome produced identical public benchmark results across 18471 purchases and 464 agency-weeks. Local EAS archive inspection verified all 125 client files. Usage check showed nine of fifteen Android builds used. No new build submitted, no owner sign-out and no publication.
+
+## 2026-12-21 16:18:49 IST · Polar dashboard
+Selected design 18. Zenith (20) remains a design reference only. The new dashboard links to Finance and Vault, scrolls to reminders and keeps forecast reads on demand. Other routes inherit shared colors. No migration or APK changes.
+Local checks passed using the installed TypeScript compiler, 238 client tests, synthetic Expo web export and scripts/web/check-client.mjs with --reader. Separate Edge checks covered the reminder shortcut at 320, 390 and 1280 pixels, the forecast action and both route links. Native visual and TalkBack checks remain open.
