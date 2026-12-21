@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 11:57:06 IST
+Last updated 2026-12-21 12:17:42 IST
 
 **Phase** · V1 release verification
 
-**Current task** · PC pass complete. Device acceptance and representative accuracy checks remain open
+**Current task** · Browser account and reminder checks passed. Android-specific evidence remains open
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 12:17:42 IST · Reproduced stale reminder history across open Edge tabs. The focused dashboard now reads the latest saved history on storage changes for its account. Dismiss and restore propagated offline without reload. Same-tab local sign-out and switch back kept reminder history and session classification rules isolated. Synthetic Edge reader suite, TypeScript, web export and 25 focused tests passed. No hosted accounts, publication or phone access.
+
+- 2026-12-21 12:11:14 IST · Web uses browser sessions. The encrypted Finance outbox runs only on Android. Browser evidence remains separate.
 
 - 2026-12-21 11:57:06 IST · 233/233 client tests passed. Across eight synthetic weeks, including current and future rows left forecasts unchanged. With daily expenses increasing by INR 1, the weekday mean overstated week-end balances by INR 129.50. See V1 validation for reproduction and limitations. Android Hermes export succeeded locally and 17 configured web routes required login. No deployment, APK build or phone interaction.
 

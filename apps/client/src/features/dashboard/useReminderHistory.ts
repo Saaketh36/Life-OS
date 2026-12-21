@@ -29,7 +29,18 @@ export function useReminderHistory() {
       }
     }
     void load(storageKey);
-    return () => { active = false; };
+    // Web storage events arrive only in other documents. Re-read the latest
+    // value so delayed events cannot roll back a newer dismissal or restore.
+    function syncTab(event: StorageEvent) {
+      if (storageKey && (event.key === storageKey || event.key === null)) {
+        void load(storageKey);
+      }
+    }
+    if (Platform.OS === "web") window.addEventListener("storage", syncTab);
+    return () => {
+      active = false;
+      if (Platform.OS === "web") window.removeEventListener("storage", syncTab);
+    };
   }, [storageKey]));
 
   async function change(id: string, dismiss: boolean) {

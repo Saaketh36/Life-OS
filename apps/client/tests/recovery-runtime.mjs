@@ -37,9 +37,10 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
       app_metadata: {},
     };
     const otherUser = { ...user, id: "20000000-0000-4000-8000-000000000002", email: "second@example.test" };
+    const tokenExpiry = Math.floor(Date.now() / 1000) + 3600;
     const tokenFor = (identity) => [
       "header",
-      JSON.stringify({ sub: identity.id, role: identity.role, exp: Math.floor(Date.now() / 1000) + 3600 }),
+      JSON.stringify({ sub: identity.id, role: identity.role, exp: tokenExpiry }),
       "signature",
     ]
       .map((s) => Buffer.from(s).toString("base64url"))
@@ -102,7 +103,7 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
           assert.equal(req.headers().authorization, undefined);
           return reply({ name: "GoTrue" });
         case "/auth/v1/user":
-          return reply(user);
+          return reply(req.headers().authorization === "Bearer " + tokenFor(otherUser) ? otherUser : user);
         case "/rest/v1/profiles":
           return reply({ reporting_timezone: "Asia/Kolkata" });
         case "/rest/v1/user_preferences":
@@ -335,6 +336,32 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
       assert.deepEqual(errors, []);
       return result;
     }
+    // Separate browser sessions share local reminder storage for the same owner.
+    async function login(tab, identity) {
+      await tab.goto(origin + "/login");
+      await tab.getByLabel("Email", { exact: true }).fill(identity.email);
+      await tab.getByLabel("Password", { exact: true }).fill("synthetic-password-only");
+      await tab.getByRole("button", { name: "Sign in", exact: true }).click();
+      await tab.waitForURL("**/home");
+    }
+    const peer = await context.newPage();
+    try {
+      peer.setDefaultTimeout(9000);
+      await login(peer, user);
+      const peerButton = name => peer.getByRole("button", { name, exact: true });
+      await peerButton("Dismiss reminder 2 of 2").waitFor();
+      await button("Dismiss reminder 1 of 2").waitFor();
+      await context.setOffline(true);
+      await button("Dismiss reminder 1 of 2").click();
+      await peerButton("Dismissed on this device (1)").click();
+      await peerButton("Restore reminder 1 of 1").click();
+      await button("Dismiss reminder 2 of 2").waitFor();
+      assert.equal(await button("Dismissed on this device (1)").count(), 0);
+    } finally {
+      await context.setOffline(false);
+      await peer.close();
+    }
+    console.log("Offline same-owner web tabs mirrored reminder dismissal and restore without reload");
     await page.goto(origin + "/vault");
     await text("Set up your Vault").waitFor();
     await page.getByRole("tab", { name: /Finance/ }).click();
@@ -666,11 +693,7 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     const second = await context.newPage();
     try {
       second.setDefaultTimeout(10000);
-      await second.goto(origin + "/login");
-      await second.getByLabel("Email", { exact: true }).fill(otherUser.email);
-      await second.getByLabel("Password", { exact: true }).fill("synthetic-password-only");
-      await second.getByRole("button", { name: "Sign in", exact: true }).click();
-      await second.waitForURL("**/home");
+      await login(second, otherUser);
       await second.goto(origin + "/finance-classification");
       const secondMerchant = second.getByLabel("Merchant mapping", { exact: true });
       await secondMerchant.waitFor();
@@ -758,6 +781,36 @@ export async function verifyRecovery(browser, root, { onReportLayout, vaultScale
     await page.goto(origin + "/home");
     await button("Sign in").waitFor();
     console.log("Narrow session sign-out stayed local and protected Home on re-entry");
+    await login(page, otherUser);
+    await button("Dismiss reminder 1 of 2").click();
+    await button("Dismissed on this device (1)").waitFor();
+    checkingClassification = true;
+    await page.goto(origin + "/finance-classification");
+    // A closed tab's sessionStorage is gone. Seed a rule in this tab so
+    // account isolation cannot pass simply because the tab was discarded.
+    await merchant.waitFor();
+    assert.equal(await text("None saved.").count(), 3);
+    await merchant.fill("Other Bus");
+    await button("Synthetic Travel").click();
+    await button("Save locally").click();
+    await button("Remove Merchant mappings Other Bus").waitFor();
+    await page.reload();
+    await button("Remove Merchant mappings Other Bus").waitFor();
+    checkingClassification = false;
+    assert.deepEqual(classificationWrites, []);
+    await page.goto(origin + "/home");
+    await signOut.click();
+    await button("Sign in").waitFor();
+    await login(page, user);
+    await button("Dismiss reminder 2 of 2").waitFor();
+    assert.equal(await button("Dismissed on this device (1)").count(), 0);
+    checkingClassification = true;
+    await page.goto(origin + "/finance-classification");
+    await button("Synthetic Travel").waitFor();
+    assert.equal(await text("None saved.").count(), 3);
+    assert.equal(await button("Remove Merchant mappings Other Bus").count(), 0);
+    assert.deepEqual(logouts, [["POST", "local"], ["POST", "local"]]);
+    console.log("Same-tab account switching isolated reminder history and classification rules");
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

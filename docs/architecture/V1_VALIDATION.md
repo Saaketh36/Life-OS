@@ -104,3 +104,9 @@ Run `node scripts/web/check-signed-out.mjs "$out"` against a local web export wi
 Run `node --experimental-strip-types --test tests/seven-day-forecast.test.mjs` from `apps/client`. The rolling test evaluates eight non-overlapping seven-day horizons. Each day has a recurring weekday expense plus ₹1 more spending per elapsed day. The four-week weekday mean looks back 17.5 days on average for the first six forecasts and 24.5 for the seventh because today is incomplete. It therefore understates daily spending by ₹18.50 on average and overstates each closing weekly balance by ₹129.50 in this scenario. Adding current or future transactions to the input must leave every result unchanged.
 
 This measures the known lag of the current method on a controlled trend. These numbers do not estimate an actual user's forecast error. Real-world acceptance still needs representative held-out transaction history.
+
+### Browser reminder and account isolation
+
+The synthetic Edge suite opens two independently signed-in tabs for one synthetic user. After both dashboards load, Playwright switches the browser context offline. A dismissal in the first tab and a restore in the second must propagate without reload. The test restores connectivity in cleanup. The browser uses local storage within one browser profile and origin. This test covers already-open pages, not offline startup or cross-device delivery.
+
+The same suite signs out locally, switches to a second synthetic user in the same tab and then returns to the first user. It checks each account’s reminder history and classification rules. The server responses are fixtures. Android SQLCipher outbox behavior still needs separate device evidence.

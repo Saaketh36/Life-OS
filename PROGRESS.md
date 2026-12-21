@@ -1259,3 +1259,7 @@ The 320px Forgot password link measured 39px high before the fix. Both recovery 
 ## 2026-12-21 11:57:06 IST · Measure forecast lag and verify isolation from future transactions
 
 233/233 client tests passed. Across eight synthetic weeks, including current and future rows left forecasts unchanged. With daily expenses increasing by INR 1, the weekday mean overstated week-end balances by INR 129.50. See V1 validation for reproduction and limitations. Android Hermes export succeeded locally and 17 configured web routes required login. No deployment, APK build or phone interaction.
+
+## 2026-12-21 12:17:42 IST · Sync web reminder history across tabs and verify account isolation
+
+Reproduced stale reminder history across open Edge tabs. The focused dashboard now reads the latest saved history on storage changes for its account. Dismiss and restore propagated offline without reload. Same-tab local sign-out and switch back kept reminder history and session classification rules isolated. Synthetic Edge reader suite, TypeScript, web export and 25 focused tests passed. No hosted accounts, publication or phone access.
