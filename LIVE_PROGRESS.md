@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 10:00:00 IST
+Last updated 2026-12-21 10:06:36 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Controlled Vault, offline account transition and screen-reader acceptance
+**Current task** · Run isolated Edge screen-reader checks on the synthetic client
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 10:06:36 IST · 35 focused tests passed. Recovery-only restore reproduced a note exactly once. Switching offline queues across restarts preserved and isolated both owners.
+
+- 2026-12-21 10:05:05 IST · Owner selected isolated PC verification only. No phone profile or accessibility settings changed.
 
 - 2026-12-21 10:00:00 IST · All ten Finance destinations opened on 3f5fc3cd. Final Home return, installed digest and restored scale verified. No crash or ANR in 16 retained exit records.
 

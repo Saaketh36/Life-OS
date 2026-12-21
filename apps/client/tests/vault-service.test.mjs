@@ -481,3 +481,35 @@ test("changing account during a cleanup request stops removal before Storage", a
     assert.equal(removals, 0);
   }
 });
+
+test("fresh Vault restores a note from the encrypted backup with only the recovery key", async () => {
+  const source = createVaultService(fakeBackend(), cryptoPort);
+  const setup = await source.initialize(PASSPHRASE);
+  const plaintext = new TextEncoder().encode("Recovery fixture — café");
+  const item = await source.prepareItem(OWNER, setup.masterKey, plaintext.slice(), {
+    version: 1, title: "Recovered note", fileName: null, mimeType: "text/plain", category: "fixture",
+    tags: [], expiryDate: null, updatedAt: "2026-11-27T00:00:00Z",
+  }, "note", null);
+  await source.uploadPrepared(item);
+  const files = new Map();
+  await source.createEncryptedBackup(OWNER, setup.masterKey, async (name, data) => files.set(name, data.slice()));
+  wipeVaultKey(setup.masterKey);
+  const proof = { kind: "recovery", value: setup.recoveryKey };
+  const manifest = files.get("lifeos-vault-backup.json");
+  const backend = fakeBackend();
+  const target = createVaultService(backend, cryptoPort);
+  const key = await target.unlockBackup(OWNER, manifest, proof);
+  try {
+    const read = async name => files.get(name).slice();
+    const result = await target.restoreEncryptedBackup(OWNER, key, manifest, proof, read);
+    assert.equal(result.restoredEntries, 1);
+    const retry = await target.restoreEncryptedBackup(OWNER, key, manifest, proof, read);
+    assert.equal(retry.alreadyPresent, 1);
+    const { entries } = await target.loadItems(OWNER, key);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].metadata.title, "Recovered note");
+    const opened = await target.openItem(OWNER, key, entries[0].row);
+    try { assert.deepEqual(opened.plaintext, plaintext); }
+    finally { opened.plaintext.fill(0); }
+  } finally { wipeVaultKey(key); }
+});

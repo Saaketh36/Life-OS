@@ -1228,3 +1228,6 @@ Statement Import displayed the file chooser action and empty history after refre
 ## 2026-12-21 10:00:00 IST · Finance navigation on 3f5fc3cd
 
 The final pass opened Transaction history, Accounts, Categories, Budgets and insights, Recurring transactions and Savings goals. Each rendered its expected heading without a visible load-error or retry label. Android Back returned to Finance. Together with the previous four routes, all ten Finance destinations opened. Returned to Home. Final installed digest matched, text scale remained 1.0 and the 16 retained exit records contained zero crash and ANR reasons. These are routing and rendering checks. They do not establish financial accuracy, offline owner isolation, assistive speech or device recovery.
+
+## 2026-12-21 10:06:36 IST · PC-only recovery and offline handoff
+Wiped the synthetic source key, unlocked the encrypted backup with the recovery key on a fresh backend, restored twice and verified one entry with exact UTF-8 bytes. Two owners queued distinct expenses in a shared SQLite file. The second owner synced only their own while the first was suspended. The first resumed after reauthentication. A final restart replayed neither receipt. Both test files passed, 35 cases total. The owner selected PC-only testing. No phone changes.

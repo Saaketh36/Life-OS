@@ -393,3 +393,34 @@ test("failed snapshot invalidation rolls back the receipt and replays one ledger
   assert.deepEqual({ ...(await row()) }, { receipt: receipt.transaction_id, payload: "" });
   assert.deepEqual((await db.getAllAsync("SELECT owner FROM snapshot")).map((r) => r.owner), [other]);
 });
+
+test("account switch across restarts syncs only the active owner and retains suspended work", async t => {
+  const db = fixture(t);
+  const first = randomUUID(), second = randomUUID();
+  const secondExpense = { ...expense, accountId: randomUUID(), categoryId: randomUUID(), note: "Second fixture" };
+  await enqueue(db, owner, first, expense);
+  await replay(db, owner, async () => { throw new FinanceActionError("28000", "expired"); }, 1);
+  db.restart();
+  await enqueue(db, other, second, secondExpense);
+  assert.deepEqual((await listPending(db, other)).map(row => row.id), [second]);
+  await resumeAfterSignIn(db, other);
+  const sent = [];
+  const send = async (id, payload) => {
+    sent.push([id, payload.note]);
+    return { ...receipt, transaction_id: randomUUID() };
+  };
+  assert.equal(await replay(db, other, send, 20000), 1);
+  assert.equal(await replay(db, owner, send, 20001), 0);
+  assert.deepEqual(sent, [[second, secondExpense.note]]);
+  db.restart();
+  assert.deepEqual(await listPending(db, other), []);
+  assert.deepEqual((await listPending(db, owner)).map(row => row.id), [first]);
+  assert.equal((await resumeAfterSignIn(db, owner)).changes, 1);
+  assert.equal(await replay(db, owner, send, 30000), 1);
+  db.restart();
+  for (const id of [owner, other]) {
+    assert.deepEqual(await listPending(db, id), []);
+    assert.equal(await replay(db, id, send, 40000), 0);
+  }
+  assert.deepEqual(sent, [[second, secondExpense.note], [first, expense.note]]);
+});
