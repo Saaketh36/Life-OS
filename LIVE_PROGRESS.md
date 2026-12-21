@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 10:12:38 IST
+Last updated 2026-12-21 10:46:05 IST
 
 **Phase** · V1 release verification
 
-**Current task** · PC verification complete. Device-only checks remain open by owner preference
+**Current task** · Android account handoff awaiting decision on global sign-out. Owner session preserved
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,8 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 10:46:05 IST · OnePlus 3f5fc3cd dashboard recovered on retry. Both Vault unlock fields masked. TalkBack focused LifeOS, a biometric prompt opened during gesture testing and cancellation left Vault locked. Restored accessibility service list, enabled state and touch exploration. Speech and gesture order remain unverified. Client tests 230/230 passed after source copy fix.
 
 - 2026-12-21 10:12:38 IST · 230/230 client tests passed. Edge synthetic suite passed. All 20 expected labels across seven screens appeared in virtual speech and the accessibility tree. Nine targeted axe rules reported no violations.
 

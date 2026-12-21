@@ -1235,3 +1235,7 @@ Wiped the synthetic source key, unlocked the encrypted backup with the recovery 
 ## 2026-12-21 10:12:38 IST · PC accessibility verification
 
 230/230 client tests passed. Edge synthetic suite passed. All 20 expected labels across seven screens appeared in virtual speech and the accessibility tree. Nine targeted axe rules reported no violations. Login, Vault setup, locked Vault, recovery, permanent delete confirmation, Quick Add and classification were covered. Dialog checks measure action reachability. Android TalkBack, device recovery and offline account switching remain open. No phone changes or web deployment.
+
+## 2026-12-21 10:46:05 IST · Android locked Vault and TalkBack
+
+OnePlus 3f5fc3cd dashboard recovered on retry. Both Vault unlock fields masked. TalkBack focused LifeOS, a biometric prompt opened during gesture testing and cancellation left Vault locked. Restored accessibility service list, enabled state and touch exploration. Speech and gesture order remain unverified. Client tests 230/230 passed after source copy fix. The installed app displayed a generic failure after cancellation. Source now explains that biometric unlock did not complete and offers alternate unlock methods. This change requires a future build for device verification. Returned to Home. No personal sign-out or test accounts created. Full device recovery and offline account handoff remain open.

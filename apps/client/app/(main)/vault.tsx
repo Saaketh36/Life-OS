@@ -75,6 +75,7 @@ const ERROR_TEXT: Record<string, string> = {
 };
 
 function safeMessage(error: unknown): string {
+  if (error instanceof Error && error.message === "VAULT_BIOMETRIC_UNLOCK_FAILED") return "Biometric unlock did not complete. Your Vault is still locked. Try again or use your passphrase or recovery key.";
   if (error instanceof VaultActionError) return ERROR_TEXT[error.code] ?? "The Vault action could not be completed. Check the connection and retry.";
   if (error instanceof Error && error.message === "PASSPHRASE_REQUIREMENTS") return ERROR_TEXT.PASSPHRASE_REQUIREMENTS;
   if (error instanceof Error && error.message === "INVALID_RECOVERY_KEY") return "Recovery keys contain 64 hexadecimal characters. Check the saved key and retry.";
