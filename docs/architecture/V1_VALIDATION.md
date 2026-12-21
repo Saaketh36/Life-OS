@@ -94,3 +94,7 @@ node --experimental-strip-types scripts/web/check-client.mjs "$out" --reader
 ```
 
 The harness compares expected text with Guidepup virtual speech and the browser accessibility tree. It runs nine axe rules on each screen. Inside a focused dialog the reader checks reachability of the required actions. Keyboard cancellation and focus are tested separately. Android TalkBack speech and gesture navigation still require device verification.
+
+### Signed-out release candidate
+
+Run `node scripts/web/check-signed-out.mjs "$out"` against a local web export with the matching public Supabase URL and publishable key in the build environment. Keep the synthetic and configured exports separate. The release guard rejects synthetic configuration. The test browser blocks external requests, opens password recovery and returns without submitting the form. It measures seven controls at 320, 360, 412 and 1280 pixels, then checks protected routes with an empty session. This check does not send a password reset email.

@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 10:53:02 IST
+Last updated 2026-12-21 10:55:52 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Review login and password recovery touch targets
+**Current task** · PC verification complete for this checkpoint. Device and real-world acceptance remain open
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -27,6 +27,8 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 10:55:52 IST · The 320px Forgot password link measured 39px high before the fix. Both recovery navigation links now have 48px minimum targets. Email input can grow with text and the recovery heading has a header role. All seven controls passed at 320, 360, 412 and 1280px. All 17 signed-out routes required login. TypeScript, 232/232 client tests and local Android Hermes export passed. No APK build, phone changes or publication in this checkpoint.
 
 - 2026-12-21 10:53:02 IST · All 232 tests passed including Telugu and Hindi mixed-script classification with confirmation and unknown input abstention, plus 21 projected days spanning leap day, year rollover and US daylight saving. Synthetic patterns cannot establish accuracy on real spending. Edge medians for 1,000 synthetic Vault entries over three runs were 3849 ms unlock and 50 ms filtering with 20 rendered. The release guard rejected synthetic configuration as expected. All 17 protected routes in a separately configured local export required login without live requests.
 
@@ -123,14 +125,14 @@ Checks require full acceptance. Partial implementations stay open.
 
 ## Upcoming
 
-- Verify recovery and account isolation under controlled conditions.
+- Device follow-up requires the new client with session-only sign-out. Use isolated accounts for recovery and offline handoff.
 - Check the revised Vault Cancel action with a disposable test item only.
 - Evaluate screen-reader output, delivery and forecast accuracy separately from navigation.
 
 ## Blockers
 
-- Installed 3f5fc3cd passed signed-in Quick Add. Test owner switching only with isolated accounts.
-- Recovery, hosted interruption, owner isolation and final accessibility checks remain open.
+- Installed 3f5fc3cd predates session-only sign-out, updated biometric feedback and recovery target improvements. Leave the owner signed in.
+- Device recovery, hosted interruption, account isolation, TalkBack speech and reminder delivery remain open. PC simulations are recorded separately.
 - Authenticated import RPCs passed on the hosted project. Updated APK loaded import history after resume.
 
 ## Owner actions

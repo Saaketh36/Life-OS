@@ -1247,3 +1247,7 @@ Dashboard sign-out now explicitly targets this session. Edge at 320px confirmed 
 ## 2026-12-21 10:53:02 IST · Cover calendar boundaries and multilingual expense suggestions
 
 All 232 tests passed including Telugu and Hindi mixed-script classification with confirmation and unknown input abstention, plus 21 projected days spanning leap day, year rollover and US daylight saving. Synthetic patterns cannot establish accuracy on real spending. Edge medians for 1,000 synthetic Vault entries over three runs were 3849 ms unlock and 50 ms filtering with 20 rendered. The release guard rejected synthetic configuration as expected. All 17 protected routes in a separately configured local export required login without live requests.
+
+## 2026-12-21 10:55:52 IST · Enlarge account recovery targets and verify four screen widths
+
+The 320px Forgot password link measured 39px high before the fix. Both recovery navigation links now have 48px minimum targets. Email input can grow with text and the recovery heading has a header role. All seven controls passed at 320, 360, 412 and 1280px. All 17 signed-out routes required login. TypeScript, 232/232 client tests and local Android Hermes export passed. No APK build, phone changes or publication in this checkpoint.

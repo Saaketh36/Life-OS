@@ -173,5 +173,5 @@ const s = StyleSheet.create({
     marginBottom: 12,
   },
   error: { color: colors.error },
-  link: { color: colors.softViolet, padding: 10, textAlign: "center" },
+  link: { color: colors.softViolet, minHeight: 48, lineHeight: 24, padding: 12, textAlign: "center" },
 });

@@ -35,6 +35,32 @@ try {
     if (req.isNavigationRequest()) return route.fulfill({ path: join(root, "index.html") });
     return route.abort();
   });
+  async function checkTargets(controls, width) {
+    for (const control of controls) {
+      await control.waitFor();
+      const box = await control.boundingBox();
+      assert.ok(box && box.height >= 48 && box.width >= 48 && box.x >= 0 && box.x + box.width <= width,
+        control.toString() + " target at " + width + "px " + JSON.stringify(box));
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  }
+  for (const width of [320, 360, 412, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto(origin + "/login");
+    const forgot = page.getByRole("link", { name: "Forgot password?" });
+    await checkTargets([page.getByLabel("Email", { exact: true }), page.getByLabel("Password", { exact: true }),
+      page.getByRole("button", { name: "Sign in", exact: true }), forgot], width);
+    await forgot.click();
+    const back = page.getByRole("link", { name: /Back to sign in/ });
+    await checkTargets([back, page.getByLabel("Account email"),
+      page.getByRole("button", { name: "Send recovery link" })], width);
+    await back.click();
+    await forgot.waitFor();
+    assert.equal(errors, 0);
+    assert.equal(external, 0);
+  }
+  console.log("Account recovery round trip and 48px targets passed at four widths.");
+  await page.setViewportSize({ width: 360, height: 800 });
   for (const path of routes.sort()) {
 
     await page.goto(origin + path);

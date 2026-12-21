@@ -28,12 +28,12 @@ export default function Recover() {
   }
   return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.wrap}>
     <Link href="/login" style={s.link}>← Back to sign in</Link>
-    <AppText style={s.title}>Reset password</AppText>
+    <AppText accessibilityRole="header" style={s.title}>Reset password</AppText>
     <AppText style={s.muted}>Enter your account email to request a recovery link.</AppText>
-    <Card><TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" accessibilityLabel="Account email" placeholder="you@example.com" placeholderTextColor={colors.secondaryText} style={s.input}/>
+    <Card><TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" autoCorrect={false} accessibilityLabel="Account email" placeholder="you@example.com" placeholderTextColor={colors.secondaryText} style={s.input}/>
       <ActionButton disabled={busy} label={busy ? "Sending…" : "Send recovery link"} onPress={send}/>
       {!!message && <AppText accessibilityRole="alert">{message}</AppText>}
     </Card>
   </ScrollView>;
 }
-const s = StyleSheet.create({wrap:{flexGrow:1,justifyContent:"center",padding:20,gap:16,maxWidth:500,width:"100%",alignSelf:"center"},title:{fontSize:29,fontWeight:"700"},muted:{color:colors.secondaryText},link:{color:colors.softViolet,paddingVertical:12},input:{height:50,borderColor:colors.border,borderWidth:1,borderRadius:12,color:colors.text,paddingHorizontal:12,marginBottom:12}});
+const s = StyleSheet.create({wrap:{flexGrow:1,justifyContent:"center",padding:20,gap:16,maxWidth:500,width:"100%",alignSelf:"center"},title:{fontSize:29,fontWeight:"700"},muted:{color:colors.secondaryText},link:{color:colors.softViolet,minHeight:48,lineHeight:24,paddingVertical:12},input:{minHeight:52,fontSize:16,paddingVertical:10,borderColor:colors.border,borderWidth:1,borderRadius:12,color:colors.text,paddingHorizontal:12,marginBottom:12}});
