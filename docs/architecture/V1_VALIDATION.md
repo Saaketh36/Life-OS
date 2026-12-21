@@ -169,3 +169,32 @@ foreach ($period in 12,201609,201610) {
   node scripts/web/public-accuracy.mjs $source $period
 }
 ```
+
+### Longer history and description prefix follow-up
+
+The earlier experiments above describe their original commits. Use `--previous` to reproduce 5ecdc16 (the four-week blend), `--baseline` for c279e1f and no flag for the current candidate. The same benchmark harness, rows and cohort definitions apply to each arm. The model code was frozen at 4895c28 before evaluating April, May and June 2017. All five previously scored months became development data.
+
+The latest forecast averages two same-weekday estimates based on the most recent four weeks and all eight weeks. Each estimate blends 75% median and 25% mean. A single final integer division preserves minor units. Each half needs at least 12 posted income or expense entries across at least three weeks. Missing older coverage falls back to four weeks. Sparse recent history withholds the forecast. The browser suite covers a 56-day query over the 2,000-row cap falling back to a fresh 28-day query. Incomplete pages or duplicate IDs do not qualify.
+
+The new classification fallback only runs when the local statistical model would abstain. Two complete opening words must match multiple distinct saved descriptions with a single active expense label. The words must contain at least six letters combined. Exact matches, references and explicit rules keep their priority. The user still has to confirm the suggestion.
+
+| Test month | Purchases | Suggestions before → after | Correct before → after | Agency-weeks | Weekly WAPE before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| April 2017 | 5,449 | 3,311 → 3,341 | 3,265 → 3,295 | 152 | 43.92% → 41.92% |
+| May 2017 | 5,952 | 3,458 → 3,494 | 3,419 → 3,455 | 148 | 41.68% → 40.60% |
+| June 2017 | 7,070 | 4,247 → 4,276 | 4,160 → 4,188 | 164 | 46.09% → 45.61% |
+| Pooled | 18,471 | 11,016 → 11,111 | 10,844 → 10,938 | 464 | 44.16% → 43.08% |
+
+All 464 windows qualified for the longer history. Weekly absolute error fell 2.43% relative to the previous version. Daily WAPE moved from 73.51% to 70.85%. Suggestion coverage rose from 59.64% to 60.15%. Both precision figures round to 98.44%. The fallback added 94 correct and one incorrect suggestion. Coverage for previously unseen vendor strings rose from 23.36% to 24.34%. These are public institutional outflows with simulated saved examples. Household accuracy and performance on sparse records remain unverified. Do not compare these scores directly with earlier months as evidence of improvement.
+
+Use the January through June files in the [FY2017 public catalog](https://catalog.data.gov/dataset/purchase-card-pcard-fiscal-year-2017). Preserve the published filename spelling of febuary. Only the continuous 2017 period is used. Its training data does not cross the gap in 2016.
+
+```powershell
+$dir = Join-Path $env:TEMP 'lifeos-tools/ok-fy2017'
+foreach ($period in 201704,201705,201706) {
+  node scripts/web/public-accuracy.mjs $dir $period --previous
+  node scripts/web/public-accuracy.mjs $dir $period
+}
+```
+
+An additional one-off check ran the bundled candidate functions in Chrome on the OnePlus through a temporary USB loopback server. The aggregate result objects matched Edge exactly in all three months. The test server and forwarding routes were removed. This did not replace the APK or validate native storage, speech or biometric recovery.

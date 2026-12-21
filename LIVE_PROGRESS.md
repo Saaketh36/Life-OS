@@ -1,10 +1,10 @@
 # LifeOS V1 live progress
 
-Last updated 2026-12-21 15:16:41 IST
+Last updated 2026-12-21 15:24:29 IST
 
 **Phase** · V1 release verification
 
-**Current task** · Evaluate frozen Finance candidate on April through June 2017 and run full regression
+**Current task** · Web and USB browser checks complete. Additional APK requires separate approval.
 
 **Status** · Production 001–012 verified. Android 3f5fc3cd installed and navigation verified. Full acceptance remains open.
 
@@ -13,8 +13,8 @@ Last updated 2026-12-21 15:16:41 IST
 Checks require full acceptance. Partial implementations stay open.
 
 - [ ] Advanced Finance — hosted report and balance checks passed, broader acceptance pending
-- [ ] Expense classification — public holdout coverage 57.32% and precision 98.52%, personal accuracy open
-- [ ] Seven-day forecast — public weekly WAPE 46.43% vs 48.25% before, personal accuracy open
+- [ ] Expense classification — April–June holdout coverage 60.15%, precision 98.44%, personal accuracy open
+- [ ] Seven-day forecast — April–June public WAPE 43.08% vs 44.16% before, personal accuracy open
 - [ ] Digital Vault — PDF, JPEG, note sync, biometric unlock and cleanup passed. Synthetic recovery passed. Device recovery open
 - [x] Statement Import — device PDF, XLSX and CSV mapping, production 012, authenticated API import, replay and rollback passed
 - [ ] Reminders and insights — in-app Finance checks passed, delivery pending
@@ -27,6 +27,10 @@ Checks require full acceptance. Partial implementations stay open.
 - [ ] Android release — installed and hash verified, remaining physical acceptance pending
 
 ## Latest tests
+
+- 2026-12-21 15:24:29 IST · 238 client tests, two export guards, TypeScript, synthetic browser suite, 17 configured signed-out routes and four recovery widths passed. Local Android Hermes export passed. Edge and OnePlus Chrome produced identical public benchmark results across 18471 purchases and 464 agency-weeks. Local EAS archive inspection verified all 125 client files. Usage check showed nine of fifteen Android builds used. No new build submitted, no owner sign-out and no publication.
+
+- 2026-12-21 15:22:50 IST · All 238 client tests, two export checks, the full synthetic Edge suite and TypeScript passed. OnePlus Chrome matched Edge on April, May and June public benchmark metrics. Temporary USB routes removed, launcher and accessibility settings restored. Installed APK unchanged.
 
 - 2026-12-21 15:16:41 IST · OnePlus 3f5fc3cd showed in-app reminders and hid details with balances hidden. Restored original state and launcher. TalkBack focused the locked Vault, but item order and speech remain unverified. Restored accessibility settings. New models blend four and eight weeks only if both halves qualify. Prefix fallback needs multiple distinct examples and one category. 27 focused tests, TypeScript and synthetic export passed. Public development set only so far.
 

@@ -1295,3 +1295,7 @@ Android Hermes compilation and configured web export passed. Account recovery ro
 ## 2026-12-21 15:16:41 IST · Blend qualified forecast windows and extend reviewed category suggestions
 
 OnePlus 3f5fc3cd showed in-app reminders and hid details with balances hidden. Restored original state and launcher. TalkBack focused the locked Vault, but item order and speech remain unverified. Restored accessibility settings. New models blend four and eight weeks only if both halves qualify. Prefix fallback needs multiple distinct examples and one category. 27 focused tests, TypeScript and synthetic export passed. Public development set only so far.
+
+## 2026-12-21 15:24:29 IST · Record public model holdout and OnePlus browser verification
+
+238 client tests, two export guards, TypeScript, synthetic browser suite, 17 configured signed-out routes and four recovery widths passed. Local Android Hermes export passed. Edge and OnePlus Chrome produced identical public benchmark results across 18471 purchases and 464 agency-weeks. Local EAS archive inspection verified all 125 client files. Usage check showed nine of fifteen Android builds used. No new build submitted, no owner sign-out and no publication.
